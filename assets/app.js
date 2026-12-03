@@ -56,7 +56,6 @@ function topbar(active) {
   const admin = ME && (ME.role === 'admin' || ME.role === 'viewer');
   const av = ME.avatar ? `<img src="${esc(ME.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initials(ME.name));
   const links = `<a href="#/" class="${active === 'home' ? 'on' : ''}">Home</a>
-      ${ME.role !== 'none' ? `<a href="${CFG.exam}" target="_blank" rel="noopener">Exams ↗</a>` : ''}
       ${admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${ME.role === 'viewer' ? 'Overview' : 'Admin'}</a>` : ''}`;
   return `<header class="top">
     <a href="#/" aria-label="Home" class="row" style="text-decoration:none;gap:10px"><img class="logo" src="assets/brand/zica-mark-clean.png" alt="ZICA"><b style="font-family:var(--disp);letter-spacing:-.02em;font-size:18px">Production Portal</b></a>
@@ -92,7 +91,7 @@ function viewLogin(err) {
         ${err ? `<div class="chip bad" role="alert">${esc(err)}</div>` : ''}
         <div class="hint">Only students and faculty approved by the Academic Head get in. New here? Sign in, then tap “Request access”.</div>
       </div>
-      <div class="stage"><img class="mascot fade" src="assets/art/hero-login.webp" alt="ZICA student mascot at a drawing tablet with his robot buddy" width="900" height="643"></div>
+      <div class="stage"><img class="mascot" src="assets/art/hero-login.webp" alt="ZICA student mascot at a drawing tablet with his robot buddy" width="900" height="643"></div>
     </section></div>`, () => {
     $('#themeBtn').addEventListener('click', toggleTheme);
     $('#gBtn').addEventListener('click', async (e) => {
@@ -125,7 +124,7 @@ function viewGate() {
       <div class="row wrapx"><button class="btn" id="reqBtn" disabled>Request access</button><span class="hint" id="reqHint">Choose a production first.</span></div>
       ${pend.length ? `<div class="chip warn">${pend.length} request${pend.length > 1 ? 's' : ''} waiting for the Academic Head</div>` : ''}`}
     </div>
-    <div class="stage"><img class="mascot fade" src="assets/art/wave.webp" alt="Waving ZICA student mascot" width="900" height="667"></div>
+    <div class="stage"><img class="mascot" src="assets/art/wave.webp" alt="Waving ZICA student mascot" width="900" height="667"></div>
   </section></div>`, () => {
     wireTop();
     $$('#pick .opt').forEach((b) => b.addEventListener('click', () => { $$('#pick .opt').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); sel = b.dataset.id; $('#reqBtn').disabled = false; $('#reqHint').textContent = ''; }));
@@ -146,7 +145,7 @@ function worldCard(ev) {
   const line = ev.cap === 'student' ? 'Your work, your pace' : ev.cap === 'faculty' ? 'Review and guide' : ev.cap === 'viewer' ? 'View only' : 'All yours';
   return `<a class="pc w${k} pop" href="#/e/${esc(ev.id)}"><span class="tag">${k === '2d' ? 'LIVE · 2D' : 'LIVE · 3D'}</span><h3>${esc(shortName(ev))}</h3><span class="muted">${esc(k === '2d' ? 'From storyboard to screen' : 'Build a brand from scratch')} · ${esc(line)}</span>
     <div style="margin-top:auto"><div class="bar"><b data-w="${done}"></b></div><div class="muted" style="margin-top:8px;font-size:13px">${h ? `${h.totals.approved} of ${h.totals.assets} assets approved` : 'Loading progress…'}</div></div>
-    <img class="mini mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="" style="${k === '3d' ? 'width:26%' : ''}"></a>`;
+    <img class="mini" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt=""></a>`;
 }
 
 function viewHome() {
@@ -159,11 +158,10 @@ function viewHome() {
       <div class="copy"><span class="eyebrow">${esc(greet)}</span><h1>Hi ${esc(ME.name.split(' ')[0])}, ready to ship something great?</h1>
         <p class="muted">Everything you do here is saved the moment you do it.</p>
         <div class="row wrapx"><span class="chip br">${esc(roleLabel())}</span><span class="chip">${ME.events.length} production${ME.events.length === 1 ? '' : 's'}</span></div></div>
-      <div class="stage" style="max-width:420px;margin:auto"><img class="mascot fade" src="assets/art/wave.webp" alt="Waving ZICA student mascot" width="900" height="667"></div>
+      <div class="stage" style="max-width:420px;margin:auto"><img class="mascot" src="assets/art/wave.webp" alt="Waving ZICA student mascot" width="900" height="667"></div>
     </section>
     <h2 style="margin:18px 0 14px">Your portals</h2>
     <div class="grid2" id="portals">${ME.events.map(worldCard).join('')}
-      <a class="pc ex pop" href="${CFG.exam}" target="_blank" rel="noopener"><span class="tag">EXAMS</span><h3>Exam portal</h3><span class="muted">Eligibility, booking and results. Same Google sign-in, no new password.</span><span class="btn sm ghost" style="margin-top:auto;align-self:flex-start;background:#ffffff26;color:#fff;box-shadow:none">Open exams ↗</span></a>
       ${locked.map((e) => `<a class="pc dash pop" href="#/request"><span class="chip">New production?</span><h3>${esc(shortName(e))}</h3><span class="muted">You are not part of this one yet. Tap once and the Academic Head decides.</span><span class="btn sm" style="margin-top:auto;align-self:flex-start">Request access</span></a>`).join('')}
     </div>
     <div class="card" style="margin-top:22px"><div class="eyebrow">Coming next</div><h3 style="margin:8px 0 4px">Uploads, timers and team chat</h3><p class="muted" style="margin:0">Your current portal keeps handling these until the switch. Nothing is lost, and nothing here changes your work.</p></div>
@@ -196,9 +194,9 @@ async function viewEvent(id) {
       <div class="row wrapx" style="gap:24px;align-items:flex-end"><div style="flex:1;min-width:260px"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : 'War Room'}</span>
         <h1 style="margin:8px 0 8px;color:#fff">${esc(ev.name)}</h1><div style="opacity:.9;max-width:52ch">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : 'Build a brand from scratch, asset by asset.'))}</div>
         <div class="row wrapx" style="margin-top:14px"><span class="chip" style="color:#fff;border-color:#fff5;background:#0003">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${ev.end ? `<span class="chip" style="color:#fff;border-color:#fff5;background:#0003">Ends ${esc(new Date(ev.end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</span>` : ''}</div></div>
-        <img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="" style="width:${k === '2d' ? '260px' : '150px'}"></div></section>
+        <img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt=""></div></section>
     <div class="grid2" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.map(([l, n]) => `<div class="card stat pop"><div class="hud">${esc(l)}</div><div class="n" data-n="${+n || 0}">0</div></div>`).join('')}</div>
-    <h2 style="margin:30px 0 12px">${staff ? 'Overview' : (k === '2d' ? 'My scenes and assets' : 'My assets')}</h2>
+    ${staff ? '' : `<h2 style="margin:30px 0 12px">${k === '2d' ? 'My scenes and assets' : 'My assets'}</h2>`}
     ${staff ? '' : `<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${mineHtml}</div>`}
     ${teamHtml}
     <div class="card" style="margin-top:26px"><div class="eyebrow">Arriving next</div><p class="muted" style="margin:8px 0 0">Uploads with a live percentage bar, the timer, team chat and e-mail alerts are being moved over now. Until the switch, keep using the current portal for those.</p></div>
@@ -261,3 +259,5 @@ async function route() {
 addEventListener('hashchange', route);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !ME) route(); if (ev === 'SIGNED_OUT') { ME = null; route(); } });
 route();
+
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 8), { passive: true });
