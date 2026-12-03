@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZICA Production Portal</title><link rel="icon" href="assets/brand/icon-64.png">
+<style>
+:root{--ink:#0e0f14;--tx:#f2f3f7;--mute:#9399ad;--or:#ff6a00;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;overflow:hidden;text-align:center;padding:24px}
+.glow{position:fixed;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;animation:drift 40s ease-in-out infinite alternate}
+.g1{background:radial-gradient(circle,#ff6a00,transparent 65%);top:-30vmax;right:-20vmax}
+.g2{background:radial-gradient(circle,#5a6078,transparent 65%);bottom:-35vmax;left:-25vmax;animation-delay:-20s}
+@keyframes drift{to{transform:translate(6vmax,5vmax)}}
+.grid{position:fixed;inset:auto -20% -10% -20%;height:55vh;background-image:linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px);background-size:64px 64px;transform:perspective(500px) rotateX(62deg);transform-origin:bottom;mask-image:linear-gradient(to top,#000,transparent 85%);pointer-events:none}
+main{position:relative;max-width:560px;animation:cut .6s var(--ease) both}
+@keyframes cut{from{opacity:0;transform:translateY(14px)}}
+img{max-width:min(360px,80vw);height:auto}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:26px 0 10px;letter-spacing:-.02em}
+h1 b{color:var(--or)}
+p{color:var(--mute);margin:0 auto 22px;max-width:44ch}
+.bar{height:6px;border-radius:99px;background:#ffffff1a;overflow:hidden;max-width:300px;margin:0 auto}
+.bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,var(--or),#ffb26b);animation:run 2.2s var(--ease) infinite}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+small{display:block;margin-top:18px;color:#6c728a;font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.08em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="grid"></div>
+<main>
+<img src="assets/brand/zica-horizontal-dark.png" alt="ZICA">
+<h1>The new Production Portal is <b>almost here</b></h1>
+<p>Faster, smoother and built for 3D War Room and 2D Movie Fiesta. Your current portal keeps working until the switch.</p>
+<div class="bar" role="progressbar" aria-label="Setting up"><i></i></div>
+<small>SETTING UP · NOTHING IS LOST</small>
+</main></body></html>
