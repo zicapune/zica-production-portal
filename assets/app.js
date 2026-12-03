@@ -353,22 +353,115 @@ function chatSync(preferId) {
   if (!CH.ev) { chatSetEvent(want); } else if (CH.ev !== want && preferId) { chatSetEvent(want); } else chatHead();
 }
 
+/* ---------- uploads: Drive through the helper script, live % bar ---------- */
+const fmtSize = (b) => { b = +b || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
+const driveView = (id) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+async function bridge(action, body) {
+  const url = ME?.bridge; if (!url) throw new Error('Uploads are not switched on yet.');
+  const { data: { session } } = await sb.auth.getSession(); if (!session) throw new Error('Please sign in again.');
+  let res; try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: session.access_token, ...body }) }); } catch (e) { throw new Error('Could not reach the upload helper. Check your internet.'); }
+  let j; try { j = await res.json(); } catch (e) { throw new Error('The upload helper did not answer properly. Try again in a minute.'); }
+  if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j;
+}
+function putDirect(session, file, onP) {
+  return new Promise((resolve, reject) => { const x = new XMLHttpRequest(); x.open('PUT', session); x.upload.onprogress = (e) => { if (e.lengthComputable) onP(e.loaded, e.total); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? resolve(true) : reject(new Error('direct ' + x.status))); x.onerror = () => reject(new Error('direct blocked')); x.send(file); });
+}
+async function putProxy(session, file, onP) {
+  const STEP = 2 * 1024 * 1024; let pos = 0;
+  while (pos < file.size) {
+    const end = Math.min(file.size, pos + STEP), u8 = new Uint8Array(await file.slice(pos, end).arrayBuffer()); let bin = '';
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    await bridge('chunk', { session, start: pos, total: file.size, data: btoa(bin) }); pos = end; onP(pos, file.size);
+  }
+}
+async function doUpload({ kind, event, asset, file, link, note, onP }) {
+  const mime = file ? (file.type || 'application/octet-stream') : '';
+  if (!file) return bridge('finish', { kind, event, asset, link, note });
+  const base = { kind, event, asset, fileName: file.name, mime, size: file.size };
+  let st = await bridge('start', base);
+  const fin = (x) => bridge('finish', { ...base, name: x.name, version: x.version, startedAt: x.startedAt, link, note });
+  try { await putDirect(st.session, file, onP); }
+  catch (e) {
+    try { return await fin(st); } catch (e2) { /* the file really is not there: use the slower, safer route */ }
+    st = await bridge('start', base); await putProxy(st.session, file, onP);
+  }
+  onP(file.size, file.size); return fin(st);
+}
+function uploadUi(box, file, run) {   // shows the live bar inside `box` (.upprog) while run() works
+  const prog = $('.upprog', box), bar = $('.bar b', prog), txt = $('.upt', prog), t0 = Date.now(); prog.hidden = false; bar.style.transition = 'width .25s linear'; bar.style.width = '0%';
+  const warn = (e) => { e.preventDefault(); e.returnValue = ''; }; addEventListener('beforeunload', warn);
+  const onP = (l, t) => { const p = Math.min(100, Math.round(l / t * 100)), sp = l / Math.max(1, (Date.now() - t0) / 1000); bar.style.width = p + '%'; txt.textContent = p >= 100 ? 'Finishing up… saving and sending alerts' : `${p}% · ${fmtSize(l)} of ${fmtSize(t)} · ${fmtSize(sp)}/s`; };
+  onP(0, file.size);
+  return run(onP).finally(() => removeEventListener('beforeunload', warn));
+}
+function modal(html, wire) {
+  const o = document.createElement('div'); o.className = 'mdl'; o.innerHTML = `<div class="mbox" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(o);
+  const close = () => o.remove(); o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-x]')) close(); });
+  document.addEventListener('keydown', function esc_(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc_); } }); wire?.(o, close); return o;
+}
+function preview(id, name) {
+  modal(`<div class="row" style="margin-bottom:10px"><b style="flex:1;word-break:break-word">${esc(name || 'Preview')}</b><a class="btn sm ghost" href="${esc(driveView(id))}" target="_blank" rel="noopener">Open in Drive ↗</a><button class="btn sm" data-x>Close</button></div>
+    <iframe class="pv" src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" allow="autoplay" title="Preview"></iframe>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">If Google says you need access, sign in to Google with your approved e-mail or ask your faculty.</p>`);
+}
+const acceptFor = (cat) => (/storyboard/i.test(cat || '') ? '.zip,.jpg,.jpeg,.png,application/zip,image/jpeg,image/png' : '');
+const hintFor = (cat) => (/storyboard/i.test(cat || '') ? 'ZIP, JPG or PNG' : 'Any file: zip, image, video, PDF');
+let EVT_REFRESH = null;
+async function refreshEvent(id) { const y = scrollY; delete HOMES[id]; await viewEvent(id, y); }
+
 /* ---------- event page ---------- */
-async function viewEvent(id) {
+async function viewEvent(id, keepY) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
-  const k = kindOf(ev); setWorld(k); viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
-  let h = HOMES[id]; if (!h) { const { data, error } = await sb.rpc('prod_event_home', { p_event: id }); if (error || !data?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } h = HOMES[id] = data; }
-  const t = h.totals || {}, staff = h.cap !== 'student';
-  const tiles = staff
-    ? [['Assets', t.assets], ['Approved', t.approved], ['In progress', t.inprogress], ['Waiting for a student', t.todo]]
+  const k = kindOf(ev); setWorld(k); if (keepY === undefined) viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
+  const need = !HOMES[id];
+  const [hr, wr, qr, fr] = await Promise.all([
+    need ? sb.rpc('prod_event_home', { p_event: id }) : Promise.resolve({ data: HOMES[id] }),
+    sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), k === '3d' ? Promise.resolve(null) : Promise.resolve(null)]);
+  const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
+  const t = h.totals || {}, staff = h.cap !== 'student', work = wr.data?.work || {}, Q = staff && qr.data?.ok ? qr.data : null;
+  let FS = null; if (k === '3d') { const r = staff ? await sb.rpc('prod_final_overview', { p_event: id }) : await sb.rpc('prod_final_state', { p_event: id }); FS = r.data?.ok ? r.data : null; }
+  const canUp = !!ME.bridge, tiles = staff
+    ? [['Assets', t.assets], ['Approved', t.approved], ['In progress', t.inprogress], ['Waiting for review', Q ? Q.queue.length : 0]]
     : [['My assets', h.mine.length], ['Approved', h.mine.filter((m) => m.status === 'Complete').length], ['Under review', h.mine.filter((m) => m.status === 'Submitted').length], ['Sent back', h.mine.filter((m) => m.status === 'Send Back').length]];
+  const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
   const mineHtml = h.mine.length ? h.mine.map((m, i) => {
-    const st = { Complete: ['ok', 'Approved'], Submitted: ['br', 'In review'], 'In Progress': ['br', 'In progress'], Assigned: ['', 'Assigned'], 'Send Back': ['warn', 'Sent back'] }[m.status] || ['', m.status];
-    return `<div class="card stripe hover pop" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms"><div class="thumb" style="${m.thumb ? `background-image:url('${esc(m.thumb)}')` : ''}">${m.thumb ? '' : esc((m.asset_id || '').slice(0, 8))}</div>
+    const st = { Complete: ['ok', 'Approved'], Submitted: ['br', 'In review'], 'In Progress': ['br', 'In progress'], Assigned: ['', 'Assigned'], 'Send Back': ['warn', 'Sent back'], Rejected: ['bad', 'Not accepted'] }[m.status] || ['', m.status];
+    const w = work[m.asset_id] || { subs: [] }, subs = w.subs || [], note = (m.status === 'Send Back' || m.status === 'Rejected') && w.review?.comments;
+    const upLabel = subs.length ? 'New version' : 'Upload my work';
+    return `<div class="card stripe hover pop" data-asset="${esc(m.asset_id)}" data-cat="${esc(m.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms"><div class="thumb" style="${m.thumb ? `background-image:url('${esc(m.thumb)}')` : ''}">${m.thumb ? '' : esc((m.asset_id || '').slice(0, 8))}</div>
       <div class="row" style="margin:12px 0 6px;align-items:flex-start"><h3 style="flex:1">${esc(m.name || m.asset_id)}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
       <div class="muted" style="font-size:13px;margin-bottom:10px;font-weight:700">${esc(m.category || '')}${m.stage ? ' · ' + esc(m.stage) : ''}</div>
-      <div class="bar"><b data-w="${pct(m.progress)}"></b></div><div class="muted logged" data-a="${esc(m.asset_id)}" style="font-size:12px;margin-top:8px;font-weight:700"></div></div>`; }).join('')
+      <div class="bar"><b data-w="${pct(m.progress)}"></b></div><div class="muted logged" data-a="${esc(m.asset_id)}" style="font-size:12px;margin-top:8px;font-weight:700"></div>
+      ${note ? `<div class="callout"><b>${m.status === 'Rejected' ? 'Faculty note' : 'Sent back'}</b>${esc(note)}</div>` : ''}
+      ${m.status === 'Submitted' ? `<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">Waiting for faculty review. You can still upload a newer version.</div>` : ''}
+      ${m.status === 'Complete' ? '' : `<div class="up"><input type="file" hidden ${acceptFor(m.category) ? `accept="${acceptFor(m.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${upLabel}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(m.category)) : 'Uploads switch on soon'}</span>
+        <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div>`}
+      ${subs.length ? `<details class="subs"><summary>${subs.length} upload${subs.length > 1 ? 's' : ''} so far</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Drive ↗</a></span></div>`).join('')}</details>` : ''}
+    </div>`; }).join('')
     : `<div class="card" style="grid-column:1/-1;text-align:center;padding:36px 20px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="110" style="margin-bottom:10px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
+
+  const qHtml = Q ? `<span class="sec" data-c="4">Waiting for review (${Q.queue.length})</span>${Q.queue.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))">${Q.queue.map((x, i) => `<div class="card stripe qcard pop" data-asset="${esc(x.asset_id)}" data-name="${esc(x.name || x.asset_id)}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 30}ms">
+        <div class="thumb" style="${x.thumb ? `background-image:url('${esc(x.thumb)}')` : ''}">${x.thumb ? '' : esc(x.asset_id)}</div>
+        <h3 style="margin:10px 0 2px">${esc(x.name || x.asset_id)}</h3><div class="muted" style="font-size:13px;font-weight:700">${esc((x.students || []).join(', '))}${x.version ? ' · v' + x.version : ''}${x.at ? ' · ' + esc(dt(x.at)) : ''}</div>
+        <div class="row wrapx" style="margin-top:10px;gap:8px">${x.file_id ? `<button class="btn sm ghost" data-pv="${esc(x.file_id)}" data-nm="${esc(x.file_name || x.name)}">Preview</button><a class="btn sm ghost" href="${esc(driveView(x.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : '<span class="muted">No file recorded</span>'}</div>
+        ${Q.can_review ? `<div class="rvbtns"><button class="btn ok sm" data-rv="Approved">Approve</button><button class="btn sm" data-rv="Send Back" style="--btn:#FFB300;color:#1B1B2F">Send back</button><button class="btn ghost sm" data-rv="Rejected">Reject</button></div>` : ''}</div>`).join('')}</div>` : `<div class="card" style="text-align:center;padding:26px"><img src="assets/art/thumbsup.webp" alt="" width="90"><h3 style="margin-top:6px">All caught up</h3><p class="muted" style="margin:4px 0 0">Nothing is waiting for review.</p></div>`}
+      ${Q.recent.length ? `<details class="card subs" style="margin-top:14px"><summary>Recently reviewed (${Q.recent.length})</summary>${Q.recent.map((r) => `<div class="sub"><span><b>${esc(r.name || r.asset_id)}</b> · ${esc(r.decision)} by ${esc(r.by)}${r.comments ? ` · “${esc(r.comments)}”` : ''}</span><span class="muted">${esc(dt(r.at))}</span></div>`).join('')}</details>` : ''}` : '';
+
+  const finalStu = (FS && !staff) ? (() => {
+    const s = FS.state, can = s === 'none' || s === 'approved';
+    const done = s !== 'none' ? `<div class="callout ok"><b>Submitted ${esc(dt(FS.at))}</b>${esc(FS.file_name || 'Drive link')}${FS.link ? ` · <a href="${esc(FS.link)}" target="_blank" rel="noopener">link</a>` : ''}${FS.count > 1 ? ` · version ${FS.count}` : ''}</div>` : '';
+    return `<span class="sec" data-c="3">Final submission</span><div class="card" id="finalCard">${done}
+      ${can ? `<p class="muted" style="margin:6px 0 12px">${s === 'approved' ? 'Your resubmit was approved. ' : ''}Put everything in <b>one ZIP</b> (any size) and/or paste a Drive link. It is saved to Drive with your name.</p>
+        <div class="up"><input type="file" id="finFile" hidden accept=".zip,application/zip,application/x-zip-compressed"><button class="btn sm ghost" id="finPick" ${canUp ? '' : 'disabled'}>Choose ZIP</button><span class="muted" id="finName" style="font-size:13px;font-weight:700">${canUp ? 'No file chosen' : 'Uploads switch on soon'}</span></div>
+        <input id="finLink" placeholder="Optional: Google Drive link (https://…)" style="margin:10px 0" aria-label="Drive link"><input id="finNote" placeholder="Optional note for your faculty" aria-label="Note">
+        <div class="upprog" id="finProg" hidden><div class="bar"><b></b></div><div class="upt"></div></div>
+        <button class="btn" id="finSend" style="margin-top:12px" ${canUp ? '' : 'disabled'}>📦 Submit final work</button>`
+      : s === 'pending' ? '<p class="muted" style="margin:6px 0 0;font-weight:700">Your resubmit request is waiting for the Academic Head.</p>'
+      : `<p class="muted" style="margin:6px 0 12px">Your final work is locked after submitting. Need to change it? Ask for a resubmit.${s === 'declined' ? ' (Your last request was declined.)' : ''}</p><button class="btn sm ghost" id="finReq">Request resubmit</button>`}</div>`; })() : '';
+  const finalStaff = (FS && staff) ? `<span class="sec" data-c="3">Final submissions</span>${FS.requests.length ? `<div class="card" style="margin-bottom:14px"><b>Resubmit requests</b><div style="display:grid;gap:10px;margin-top:10px">${FS.requests.map((r) => `<div class="rq" data-req="${esc(r.id)}"><div style="flex:1;min-width:180px"><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">${esc(r.reason || 'No reason given')}</div></div>${FS.can_decide ? '<button class="btn ok sm" data-fr="1">Approve</button><button class="btn ghost sm" data-fr="0">Decline</button>' : ''}</div>`).join('')}</div></div>` : ''}
+    <div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Submitted</th><th>File</th><th>Note</th></tr></thead><tbody>${FS.latest.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.count > 1 ? ` <span class="chip">v${f.count}</span>` : ''}</td><td>${esc(dt(f.at))}</td><td>${f.file_id ? `<button class="lnk" data-pv="${esc(f.file_id)}" data-nm="${esc(f.file_name)}">Preview</button> <a href="${esc(driveView(f.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : ''}${f.link ? ` <a href="${esc(f.link)}" target="_blank" rel="noopener">Link ↗</a>` : ''}</td><td class="muted">${esc(f.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nobody has submitted yet.</td></tr>'}</tbody></table></div>` : '';
+
   const teamHtml = staff ? `<span class="sec" data-c="3">${k === '2d' ? 'The crew' : 'Squad status'}</span><div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
   const open = h.mine.filter((m) => m.status !== 'Complete');
   const timerHtml = !staff ? `<div class="card stripe" id="timerCard" style="--tc:var(--c2)"><div class="row"><b style="flex:1;font-size:17px">Work timer</b><span class="chip" id="tmToday">0m today</span></div>
@@ -388,11 +481,67 @@ async function viewEvent(id) {
       <div class="mascotrow"><img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
     <div class="grid tiles" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n" data-n="${+n || 0}">0</div></div>`).join('')}</div>
-    <div class="evgrid ${staff ? 'solo' : ''}"><div class="main">
-      ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))">${mineHtml}</div>`}
-      ${teamHtml}
+    <div class="evgrid ${staff ? 'solo' : ''}"><div class="main" id="evMain">
+      ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))">${mineHtml}</div>`}
+      ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
     </div>${staff ? '' : `<aside class="side">${timerHtml}</aside>`}</div>
-  </div>`, () => { wireTop(); liveInit(id, h); chatSync(id); });
+  </div>`, () => { wireTop(); liveInit(id, h); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
+}
+
+function wireEvent(id, k, FS) {
+  const main = $('#evMain'); if (!main) return;
+  main.addEventListener('click', async (e) => {
+    const pv = e.target.closest('[data-pv]'); if (pv) { preview(pv.dataset.pv, pv.dataset.nm); return; }
+    const ub = e.target.closest('.upBtn'); if (ub) { $('input[type=file]', ub.closest('.up')).click(); return; }
+    const rv = e.target.closest('[data-rv]'); if (rv) { reviewDialog(id, rv.closest('.qcard'), rv.dataset.rv); return; }
+    const fr = e.target.closest('[data-fr]'); if (fr) {
+      const row = fr.closest('[data-req]'); $$('button', row).forEach((x) => { x.disabled = true; });
+      const { data } = await sb.rpc('prod_final_resolve', { p_request: row.dataset.req, p_approve: fr.dataset.fr === '1' });
+      if (!data?.ok) { toast(data?.error || 'Could not save.'); $$('button', row).forEach((x) => { x.disabled = false; }); return; }
+      toast(fr.dataset.fr === '1' ? 'Approved. The student can resubmit.' : 'Declined.'); row.remove(); return;
+    }
+    if (e.target.id === 'finPick') $('#finFile').click();
+    if (e.target.id === 'finReq') {
+      modal(`<h3 style="margin-bottom:8px">Request a resubmit</h3><p class="muted" style="margin:0 0 10px">Tell the Academic Head why, in a line.</p><textarea id="rqWhy" rows="3" maxlength="300" placeholder="e.g. I found a texture mistake"></textarea><div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><button class="btn ghost sm" data-x>Cancel</button><button class="btn sm" id="rqGo">Send request</button></div>`, (o, close) => {
+        $('#rqGo', o).addEventListener('click', async (ev2) => { ev2.currentTarget.disabled = true; const { data } = await sb.rpc('prod_final_request', { p_event: id, p_reason: $('#rqWhy', o).value }); if (!data?.ok) { toast(data?.error || 'Could not send.'); ev2.currentTarget.disabled = false; return; } close(); toast('Request sent. The Academic Head will decide.'); refreshEvent(id); });
+      });
+    }
+    if (e.target.id === 'finSend') {
+      const file = $('#finFile').files[0], link = $('#finLink').value.trim(), note = $('#finNote').value.trim(); if (!file && !link) { toast('Choose a ZIP or paste a Drive link.'); return; }
+      const btn = e.target; btn.disabled = true; const box = $('#finalCard');
+      try { const run = (onP) => doUpload({ kind: 'final', event: id, asset: '', file, link, note, onP }); if (file) { const p = $('#finProg'); await uploadUi(box, file, run); void p; } else await run(() => {});
+        const r = btn.getBoundingClientRect(); confetti(r.left + 40, r.top); toast('Final work submitted. Thank you!'); refreshEvent(id);
+      } catch (er) { btn.disabled = false; toast(er.message); $('#finProg') && ($('#finProg').hidden = true); }
+    }
+  });
+  main.addEventListener('change', async (e) => {
+    if (e.target.id === 'finFile') { $('#finName').textContent = e.target.files[0] ? `${e.target.files[0].name} · ${fmtSize(e.target.files[0].size)}` : 'No file chosen'; return; }
+    const inp = e.target; if (inp.type !== 'file' || !inp.closest('.up')) return;
+    const card = inp.closest('[data-asset]'), file = inp.files[0]; inp.value = ''; if (!file || !card) return;
+    const up = inp.closest('.up'), btn = $('.upBtn', up); btn.disabled = true;
+    try { await uploadUi(up, file, (onP) => doUpload({ kind: 'asset', event: id, asset: card.dataset.asset, file, onP }));
+      const r = btn.getBoundingClientRect(); confetti(r.left + 40, r.top); toast('Uploaded. Your faculty has been alerted.'); refreshEvent(id);
+    } catch (er) { btn.disabled = false; $('.upprog', up).hidden = true; toast(er.message); }
+  });
+}
+
+function reviewDialog(eventId, card, decision) {
+  const name = card.dataset.name, asset = card.dataset.asset, need = decision !== 'Approved';
+  const verb = { Approved: 'Approve', 'Send Back': 'Send back', Rejected: 'Reject' }[decision];
+  modal(`<h3 style="margin-bottom:4px">${verb}: ${esc(name)}</h3><p class="muted" style="margin:0 0 10px">${need ? 'Add a short note. The student sees it and gets it by e-mail.' : 'Optional note for the student.'}</p>
+    <textarea id="rvNote" rows="4" maxlength="800" placeholder="${need ? 'What should they fix?' : 'Nice work!'}"></textarea>
+    <div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><button class="btn ghost sm" data-x>Cancel</button><button class="btn ${decision === 'Approved' ? 'ok' : ''} sm" id="rvGo">${verb}</button></div>`, (o, close) => {
+    $('#rvNote', o).focus();
+    $('#rvGo', o).addEventListener('click', async (e) => {
+      const b = e.currentTarget, note = $('#rvNote', o).value.trim(); if (need && !note) { toast('Please add a short note first.'); return; }
+      b.disabled = true; const { data } = await sb.rpc('prod_qa_review', { p_event: eventId, p_asset: asset, p_decision: decision, p_comment: note });
+      if (!data?.ok) { toast(data?.error || 'Could not save the review.'); b.disabled = false; return; }
+      close(); if (decision === 'Approved') { const r = card.getBoundingClientRect(); confetti(r.left + 60, r.top + 40); }
+      card.style.transition = '.35s'; card.style.opacity = '0'; card.style.transform = 'scale(.96)'; setTimeout(() => refreshEvent(eventId), 380);
+      toast(decision === 'Approved' ? 'Approved. Telling the student…' : decision === 'Send Back' ? 'Sent back. Telling the student…' : 'Rejected. Telling the student…');
+      if (ME.bridge) bridge('notify', { event: eventId, asset }).then((r) => toast(r.mailed ? `Student e-mailed${r.mailed > 1 ? ` (+${r.mailed - 1} teammates)` : ''}.` : 'Saved. No e-mail was sent (switched off or unsubscribed).')).catch(() => toast('Saved. The e-mail could not be sent right now.'));
+    });
+  });
 }
 
 /* ---------- admin ---------- */
