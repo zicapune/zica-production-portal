@@ -173,6 +173,123 @@ async function loadHomes() {
   if (location.hash === '' || location.hash === '#/' || location.hash === '#') { const p = $('#portals'); if (p) { $$('.pc[href^="#/e/"]', p).forEach((a) => { const id = decodeURIComponent(a.getAttribute('href').slice(4)); const ev = ME.events.find((e) => e.id === id); if (ev && HOMES[id]) a.outerHTML = worldCard(ev).replace('pop', ''); }); countUps(p); } }
 }
 
+/* ---------- live bits: presence, timer, chat ---------- */
+const LIVE = { t: [] };
+function stopLive() { LIVE.t.forEach(clearInterval); LIVE.t = []; }
+const EMOJIS = ['😀', '😂', '🥹', '😍', '😎', '🤔', '👍', '👏', '🙌', '🔥', '🎉', '💯', '❤️', '✨', '🎨', '🎬', '🖌️', '🧊', '🚀', '😴', '😭', '🙏'];
+const REACTS = ['👍', '❤️', '🔥', '😂', '🎉', '👏'];
+const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
+const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
+const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
+
+async function liveInit(id, h, k) {
+  stopLive();
+  const student = h.cap === 'student';
+  let TS = { active: null, per_asset: {}, today_min: 0 }, off = 0;
+  /* presence */
+  const beat = async () => {
+    if (document.hidden) return;
+    const { data } = await sb.rpc('prod_beat', { p_event: id }); const el = $('#online'); if (!el || !data?.ok) return;
+    const on = data.online || [], f = on.filter((x) => x.role === 'faculty').length, a = on.filter((x) => x.role === 'admin').length, st = on.filter((x) => x.role === 'student').length;
+    el.innerHTML = `<span class="chip" style="color:#fff;border-color:#fff5;background:#0003"><i class="live"></i>${a ? 'Academic Head online · ' : ''}${f} faculty · ${st} student${st === 1 ? '' : 's'} online</span>`;
+  };
+  beat(); LIVE.t.push(setInterval(beat, 25000));
+  /* timer */
+  const paintLogged = () => $$('.logged').forEach((e) => { const m = TS.per_asset[e.dataset.a]; e.textContent = m ? `${fmtMin(m)} logged` : 'No time logged yet'; });
+  const paintTimer = () => {
+    const c = $('#tmClock'); if (!c) return; const act = TS.active;
+    $('#tmIdle').hidden = !!act; $('#tmRun').hidden = !act;
+    if (act) { c.textContent = clock(Date.now() + off - act.started); $('#tmWhat').textContent = `${act.asset_name || act.asset_id}${act.stage ? ' · ' + act.stage : ''}`; }
+    $('#tmToday').textContent = `${fmtMin(TS.today_min)} today`; paintLogged();
+  };
+  const loadTimer = async () => { const { data } = await sb.rpc('prod_timer_state', { p_event: id }); if (data?.ok) { TS = data; off = data.active ? data.active.now - Date.now() : 0; paintTimer(); } };
+  if (student) {
+    await loadTimer(); LIVE.t.push(setInterval(paintTimer, 1000)); LIVE.t.push(setInterval(loadTimer, 60000));
+    $('#tmStart')?.addEventListener('click', async (e) => {
+      const sel = $('#tmPick'); if (!sel.value) { toast('Pick what you are working on first.'); return; }
+      const b = e.currentTarget; b.disabled = true; const { data } = await sb.rpc('prod_timer_start', { p_event: id, p_asset: sel.value, p_stage: sel.selectedOptions[0].dataset.stage || '' });
+      b.disabled = false; if (!data?.ok) { toast(data?.error || 'Could not start the timer.'); return; } toast('Timer running. It is saved as you go.'); await loadTimer();
+    });
+    $('#tmStop')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget; b.disabled = true; const had = TS.active ? Date.now() + off - TS.active.started : 0; await sb.rpc('prod_timer_stop', { p_event: id }); b.disabled = false;
+      const r = b.getBoundingClientRect(); confetti(r.left + 30, r.top); toast(`Saved ${fmtMin(had / 60000)}. Nice work.`); await loadTimer();
+    });
+  }
+  /* chat */
+  const { data: ppl } = await sb.rpc('prod_people', { p_event: id }); const people = ppl || []; const byId = Object.fromEntries(people.map((x) => [x.id, x]));
+  const CH = { after: 0, msgs: [], reacts: {}, can: true, tag: {} };
+  const box = $('#chMsgs'); if (!box) return;
+  const renderText = (t) => esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(byId[uid]?.name || 'someone')}</span>`).replace(/\n/g, '<br>');
+  const bubble = (m) => {
+    let body;
+    if (m.kind === 'img') { const [path, name] = String(m.text).split('|'); body = /^chat\//.test(path) ? `<a href="${esc(pubUrl(path))}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(pubUrl(path))}" alt="${esc(name || 'picture')}"></a>` : `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
+    else if (m.kind === 'sticker') body = '<span class="muted">sent a sticker</span>'; else body = renderText(m.text);
+    const rs = (CH.reacts[m.id] || []).map((r) => `<button class="rx ${r.mine ? 'me' : ''}" data-m="${esc(m.id)}" data-e="${esc(r.e)}">${r.e} ${r.n}</button>`).join('');
+    const del = (m.mine || h.cap === 'admin') ? `<button class="mdel" data-del="${esc(m.id)}" aria-label="Delete message" title="Delete">×</button>` : '';
+    return `<div class="msg ${m.mine ? 'mine' : ''}" data-id="${esc(m.id)}"><div class="bub">${m.mine ? '' : `<div class="who">${esc(m.name)}${m.role !== 'student' ? ` <i class="rl">${m.role === 'admin' ? 'Academic Head' : 'Faculty'}</i>` : ''}</div>`}${body}<div class="meta">${new Date(m.time_ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}${del}</div></div>
+      <div class="rxs">${rs}${CH.can ? `<span class="rxadd"><button class="rx add" aria-label="React">☺</button><span class="rxpick">${REACTS.map((e) => `<button data-m="${esc(m.id)}" data-e="${e}">${e}</button>`).join('')}</span></span>` : ''}</div></div>`;
+  };
+  let lastSig = '';
+  const paintChat = () => {
+    const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts]); if (sig === lastSig) return; lastSig = sig;
+    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    box.innerHTML = CH.msgs.length ? CH.msgs.map(bubble).join('') : '<div class="muted" style="text-align:center;padding:40px 10px">No messages yet. Say hi 👋</div>';
+    if (near) box.scrollTop = box.scrollHeight;
+  };
+  const poll = async (first) => {
+    if (document.hidden && !first) return;
+    const { data } = await sb.rpc('prod_chat_list', { p_event: id, p_after: first ? 0 : CH.after }); if (!data?.ok) return;
+    CH.can = data.can_post; CH.reacts = data.reacts || {}; const seen = new Set(CH.msgs.map((m) => m.id));
+    (data.messages || []).forEach((m) => { if (!seen.has(m.id)) CH.msgs.push(m); CH.after = Math.max(CH.after, m.time_ms); });
+    CH.msgs = CH.msgs.slice(-150); paintChat();
+    const foot = $('#chFoot'); if (foot) foot.hidden = !CH.can; const ro = $('#chRO'); if (ro) ro.hidden = CH.can;
+  };
+  await poll(true); box.scrollTop = box.scrollHeight; LIVE.t.push(setInterval(() => poll(false), 4000));
+  box.addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-e]'); const d = e.target.closest('[data-del]');
+    if (r) { await sb.rpc('prod_chat_react', { p_msg: r.dataset.m, p_emoji: r.dataset.e }); lastSig = ''; await poll(false); }
+    if (d) { await sb.rpc('prod_chat_delete', { p_msg: d.dataset.del }); CH.msgs = CH.msgs.filter((m) => m.id !== d.dataset.del); lastSig = ''; paintChat(); }
+  });
+  const inp = $('#chIn'), send = $('#chSend');
+  const doSend = async (kind, text) => {
+    send.disabled = true; const { data } = await sb.rpc('prod_chat_send', { p_event: id, p_text: text, p_kind: kind }); send.disabled = false;
+    if (!data?.ok) { toast(data?.error || 'Could not send.'); return false; } await poll(false); box.scrollTop = box.scrollHeight; return true;
+  };
+  const sendText = async () => {
+    let t = inp.value.trim(); if (!t) return; Object.entries(CH.tag).sort((a, b) => b[0].length - a[0].length).forEach(([n, uid]) => { t = t.split('@' + n).join('@[' + uid + ']'); });
+    if (await doSend('text', t)) { inp.value = ''; CH.tag = {}; inp.style.height = ''; }
+  };
+  send.addEventListener('click', sendText);
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); } });
+  inp.addEventListener('input', () => {
+    inp.style.height = 'auto'; inp.style.height = Math.min(110, inp.scrollHeight) + 'px';
+    const m = inp.value.slice(0, inp.selectionStart).match(/@([^\s@]{0,20})$/); const pop = $('#tagPop');
+    if (!m) { pop.hidden = true; return; }
+    const q = m[1].toLowerCase(), list = people.filter((x) => x.name.toLowerCase().includes(q)).slice(0, 6);
+    pop.hidden = !list.length; pop.innerHTML = list.map((x) => `<button data-u="${esc(x.id)}" data-n="${esc(x.name)}">${esc(x.name)} <i>${esc(x.role)}</i></button>`).join('');
+  });
+  $('#tagPop').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-u]'); if (!b) return; const pos = inp.selectionStart, before = inp.value.slice(0, pos).replace(/@([^\s@]{0,20})$/, '@' + b.dataset.n + ' ');
+    inp.value = before + inp.value.slice(pos); CH.tag[b.dataset.n] = b.dataset.u; $('#tagPop').hidden = true; inp.focus();
+  });
+  $('#emBtn').addEventListener('click', () => { $('#emPop').hidden = !$('#emPop').hidden; });
+  $('#emPop').innerHTML = EMOJIS.map((e) => `<button>${e}</button>`).join('');
+  $('#emPop').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp.value += b.textContent; inp.focus(); });
+  $('#imBtn').addEventListener('click', () => $('#imFile').click());
+  $('#imFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!/^image\//.test(f.type)) { toast('Please choose a picture.'); return; }
+    const prog = $('#chUp'); prog.hidden = false; prog.firstElementChild.style.width = '15%';
+    try {
+      const bmp = await createImageBitmap(f); const sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); prog.firstElementChild.style.width = '45%';
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.82)); const path = `chat/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: 'image/jpeg' }); prog.firstElementChild.style.width = '85%';
+      if (error) throw error; const ok = await doSend('img', `${path}|${f.name.slice(0, 60)}|${blob.size}`); prog.firstElementChild.style.width = '100%'; if (ok) toast('Picture sent.');
+    } catch (er) { toast('Could not upload that picture. Try a smaller one.'); }
+    setTimeout(() => { prog.hidden = true; prog.firstElementChild.style.width = '0'; }, 600);
+  });
+}
+
 async function viewEvent(id) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
   const k = kindOf(ev); setWorld(k); viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
@@ -186,21 +303,35 @@ async function viewEvent(id) {
     return `<div class="card hover pop"><div class="thumb" style="${m.thumb ? `background-image:url('${esc(m.thumb)}')` : ''}">${m.thumb ? '' : esc((m.asset_id || '').slice(0, 8))}</div>
       <div class="row" style="margin:12px 0 6px"><h3 style="flex:1">${esc(m.name || m.asset_id)}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
       <div class="muted" style="font-size:13px;margin-bottom:10px">${esc(m.category || '')}${m.stage ? ' · ' + esc(m.stage) : ''}</div>
-      <div class="bar"><b data-w="${pct(m.progress)}"></b></div></div>`; }).join('')
+      <div class="bar"><b data-w="${pct(m.progress)}"></b></div><div class="muted logged" data-a="${esc(m.asset_id)}" style="font-size:12px;margin-top:8px"></div></div>`; }).join('')
     : `<div class="card" style="grid-column:1/-1;text-align:center;padding:40px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="120" style="margin-bottom:10px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
   const teamHtml = staff ? `<h2 style="margin:30px 0 12px">${k === '2d' ? 'The crew' : 'Squad status'}</h2><div class="card" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Student</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
+  const open = h.mine.filter((m) => m.status !== 'Complete');
+  const timerHtml = !staff ? `<div class="card" id="timerCard"><div class="row"><span class="eyebrow" style="flex:1">Work timer</span><span class="chip" id="tmToday">0m today</span></div>
+      <div id="tmIdle"><p class="muted" style="margin:8px 0 12px;font-size:14px">Pick what you are working on and press start. It saves as you go, and pauses by itself if you close the page.</p>
+        <select id="tmPick" class="sel" aria-label="What are you working on">${open.length ? open.map((m) => `<option value="${esc(m.asset_id)}" data-stage="${esc(m.stage || '')}">${esc(m.name || m.asset_id)}</option>`).join('') : '<option value="">Nothing assigned yet</option>'}</select>
+        <button class="btn" id="tmStart" style="width:100%;margin-top:10px" ${open.length ? '' : 'disabled'}>Start timer</button></div>
+      <div id="tmRun" hidden><div class="clock" id="tmClock">00:00:00</div><div class="muted" id="tmWhat" style="margin-bottom:10px"></div><button class="btn ok" id="tmStop" style="width:100%">Stop and save</button></div></div>` : '';
+  const chatHtml = `<div class="card chat" id="chat"><div class="row" style="margin-bottom:10px"><span class="eyebrow" style="flex:1">${k === '2d' ? 'Crew chat' : 'Squad chat'}</span><span class="chip">${esc(shortName(ev))}</span></div>
+      <div class="msgs" id="chMsgs" aria-live="polite"><div class="muted" style="text-align:center;padding:40px 10px">Loading messages…</div></div>
+      <div class="bar" id="chUp" hidden style="margin:8px 0 0"><b style="width:0"></b></div>
+      <div id="chRO" class="muted" hidden style="padding:12px 4px;font-size:13px">You can read this chat but not post in it.</div>
+      <div id="chFoot" class="composer"><div class="pop2" id="tagPop" hidden></div><div class="pop2 em" id="emPop" hidden></div>
+        <button class="ic2" id="emBtn" aria-label="Add emoji">☺</button><button class="ic2" id="imBtn" aria-label="Add a picture">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>'}</button><input type="file" id="imFile" accept="image/*" hidden>
+        <textarea id="chIn" rows="1" maxlength="1000" placeholder="Message… type @ to tag" aria-label="Message"></textarea><button class="btn sm" id="chSend">Send</button></div></div>`;
   show(`<div class="wrap">${topbar('home')}
     <section class="banner pop"><span class="claq">${k === '2d' ? 'SCENE 01 · TAKE 01' : 'MISSION BRIEF // LIVE'}</span>
       <div class="row wrapx" style="gap:24px;align-items:flex-end"><div style="flex:1;min-width:260px"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : 'War Room'}</span>
         <h1 style="margin:8px 0 8px;color:#fff">${esc(ev.name)}</h1><div style="opacity:.9;max-width:52ch">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : 'Build a brand from scratch, asset by asset.'))}</div>
-        <div class="row wrapx" style="margin-top:14px"><span class="chip" style="color:#fff;border-color:#fff5;background:#0003">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${ev.end ? `<span class="chip" style="color:#fff;border-color:#fff5;background:#0003">Ends ${esc(new Date(ev.end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</span>` : ''}</div></div>
+        <div class="row wrapx" style="margin-top:14px"><span class="chip" style="color:#fff;border-color:#fff5;background:#0003">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${ev.end ? `<span class="chip" style="color:#fff;border-color:#fff5;background:#0003">Ends ${esc(new Date(ev.end).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))}</span>` : ''}<span id="online"></span></div></div>
         <img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt=""></div></section>
     <div class="grid2" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.map(([l, n]) => `<div class="card stat pop"><div class="hud">${esc(l)}</div><div class="n" data-n="${+n || 0}">0</div></div>`).join('')}</div>
-    ${staff ? '' : `<h2 style="margin:30px 0 12px">${k === '2d' ? 'My scenes and assets' : 'My assets'}</h2>`}
-    ${staff ? '' : `<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${mineHtml}</div>`}
-    ${teamHtml}
-    <div class="card" style="margin-top:26px"><div class="eyebrow">Arriving next</div><p class="muted" style="margin:8px 0 0">Uploads with a live percentage bar, the timer, team chat and e-mail alerts are being moved over now. Until the switch, keep using the current portal for those.</p></div>
-  </div>`, wireTop);
+    <div class="evgrid"><div class="main">
+      ${staff ? '' : `<h2 style="margin:30px 0 12px">${k === '2d' ? 'My scenes and assets' : 'My assets'}</h2><div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${mineHtml}</div>`}
+      ${teamHtml}
+      <div class="card" style="margin-top:26px"><div class="eyebrow">Arriving next</div><p class="muted" style="margin:8px 0 0">Uploads with a live percentage bar, QA approvals and e-mail alerts are being moved over now. Until the switch, keep using the current portal for those.</p></div>
+    </div><aside class="side">${timerHtml}${chatHtml}</aside></div>
+  </div>`, () => { wireTop(); liveInit(id, h, k); });
 }
 
 async function viewAdmin() {
@@ -245,7 +376,7 @@ async function load() {
   ME = data;
 }
 async function route() {
-  backdrop();
+  stopLive(); backdrop();
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { ME = null; return viewLogin(); }
   if (!ME) { viewLoading(); try { await load(); } catch (e) { return viewLogin('We could not reach the portal. Check your internet and try again.'); } }
