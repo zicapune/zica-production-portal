@@ -197,7 +197,7 @@ async function liveCrew(id, staff) {
   const ini = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const paint = () => {
     const box = $('#liveBox'); if (!box || !LS) return;
-    const chips = LS.running.map((r) => `<div class="wchip${r.mine ? ' me' : ''}"><span class="lav">${esc(ini(r.name))}</span><span>${r.mine ? 'You' : esc(firstName(r.name))} · ${esc(r.asset_name || r.asset_id)}${r.stage ? ' · ' + esc(r.stage) : ''}</span><b class="lclock" data-s="${+r.started}">00:00:00</b></div>`).join('');
+    const MAXC = 8, chips = LS.running.slice(0, MAXC).map((r) => `<div class="wchip${r.mine ? ' me' : ''}"><span class="lav">${esc(ini(r.name))}</span><span>${r.mine ? 'You' : esc(firstName(r.name))} · ${esc(nice(r.asset_name, r.asset_id))}${r.stage ? ' · ' + esc(r.stage) : ''}</span><b class="lclock" data-s="${+r.started}">00:00:00</b></div>`).join('') + (LS.running.length > MAXC ? `<div class="wchip more">+${LS.running.length - MAXC} more</div>` : '');
     box.innerHTML = `<div class="strip"><span class="sl"><i class="live"></i>Working now${LS.running.length ? ' (' + LS.running.length + ')' : ''}</span><div class="chips">${chips || '<span class="muted" style="font-size:13px;font-weight:700">Nobody is on the clock yet. Start a step to be first!</span>'}</div></div>`;
     if (staff) $$('#crewTbl tr[data-name]').forEach((tr) => {
       const c = LS.crew.find((x) => x.name === tr.dataset.name); if (!c) return; const run = LS.running.some((r) => r.email === c.email), on = c.seen && LS.now - c.seen < 120000;
@@ -460,7 +460,8 @@ function modal(html, wire) {
   const close = () => o.remove(); o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('[data-x]')) close(); });
   document.addEventListener('keydown', function esc_(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc_); } }); wire?.(o, close); return o;
 }
-function preview(id, name) {
+async function preview(id, name) {
+  await ensureAccess(id);
   modal(`<div class="row" style="margin-bottom:10px"><b style="flex:1;word-break:break-word">${esc(name || 'Preview')}</b><a class="btn sm ghost" href="${esc(driveView(id))}" target="_blank" rel="noopener">Open in Drive ↗</a><button class="btn sm" data-x>Close</button></div>
     <iframe class="pv" src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" allow="autoplay" title="Preview"></iframe>
     <p class="muted" style="font-size:12px;margin:8px 0 0">If Google says you need access, sign in to Google with your approved e-mail or ask your faculty.</p>`);
@@ -493,7 +494,7 @@ function stageHtml(c, s, locked) {
   if ((redo && run) || (!redo && run)) cls += ' st-active'; else if (redo) cls += ' st-redo'; else if (s.status === 'done') cls += ' st-done'; else if (s.status === 'locked' || !mine) cls += ' st-locked';
   if (locked) ctl = s.status === 'done' ? '<span class="hint">✓ Done</span>' : '';
   else if (s.status === 'locked') ctl = `<span class="hint">${mine ? 'Locked' : (holder ? 'Locked · ' + esc(firstName(holder)) + '’s' : 'Locked')}</span>`;
-  else if (redo) ctl = run ? A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok') : '<span class="hint warn">QA: redo</span>' + A('start', 'Redo') + A('done', 'Done', 'ok');
+  else if (redo) ctl = run ? A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok') : '<span class="hint warn">QA: redo</span><span class="bt2">' + A('start', 'Redo') + A('done', 'Done', 'ok') + '</span>';
   else if (s.status === 'done') ctl = `<span class="hint">✓ Done${s.by ? ' · ' + esc(firstName(s.by)) : ''}</span>`;
   else if (!mine) ctl = `<span class="hint">${holder ? 'With ' + esc(firstName(holder)) : 'Open · not assigned'}</span>`;
   else if (run) ctl = A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok');
@@ -510,7 +511,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
     const dueHtml = dl === null ? '' : `<span class="chip ${dl < 0 ? 'bad' : dl <= 2 ? 'warn' : ''}">📅 ${dl < 0 ? 'Overdue since ' : dl === 0 ? 'Due today ' : dl === 1 ? 'Due tomorrow ' : 'Due '}${esc(dt(c.due))}</span>`;
     return `<div class="card stripe pop acard" data-asset="${esc(c.asset_id)}" data-cat="${esc(c.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms">
       <div class="ahead"><div class="thumb" style="${c.thumb ? `background-image:url('${esc(c.thumb)}')` : ''}">${c.thumb ? '' : esc(c.asset_id)}</div>
-        <div style="min-width:0"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="flex:1">${esc(c.name || c.asset_id)}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
+        <div style="min-width:0"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="flex:1">${esc(nice(c.name, c.asset_id))}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
           <div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">${esc(c.asset_id)} · ${esc(c.category || '')}</div>
           <div class="row wrapx" style="gap:6px;margin-top:8px">${dueHtml}${sumMin > 0 ? `<span class="chip">⏱ ${fmtMin(sumMin)} so far</span>` : ''}</div></div></div>
       ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
@@ -528,6 +529,139 @@ function cardsHtml(cards, work, k, canUp, dt) {
 }
 
 /* ---------- event page ---------- */
+
+/* ---------- names, Drive access, activity feed, achievements, asset library, roster ---------- */
+const nice = (n, id) => { let t = String(n || id || ''); if (id && t.indexOf(id) === 0) t = t.slice(id.length); t = t.replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/_v\d+$/i, '').replace(/^[_\s-]+/, '').replace(/_/g, ' ').trim(); return t || String(id || n || ''); };
+const fmtH = (h) => { h = +h || 0; return h < 1 ? Math.round(h * 60) + ' min' : (Math.round(h * 10) / 10) + ' h'; };
+const ACCESS = new Set(); let CUR_EV = null;
+async function ensureAccess(fileId) {          // the helper shares an old Drive file with this person (only if the database says it is theirs to see)
+  if (!fileId || ACCESS.has(fileId) || !ME?.bridge || !CUR_EV) return;
+  try { await bridge('access', { event: CUR_EV, file: fileId }); ACCESS.add(fileId); } catch (e) { /* the file may already be shared, or the helper is an older version: just try opening it */ }
+}
+async function openFile(fileId, url) {         // opens the tab straight away (pop-up blockers), then points it at Drive once access is ready
+  const w = window.open('', '_blank'); if (w) w.document.write('<p style="font:16px system-ui;padding:30px">Getting your access…</p>');
+  await ensureAccess(fileId); const u = url || driveView(fileId); if (w) w.location.href = u; else location.href = u;
+}
+const dayTime = (t) => { const d = new Date(t), now = new Date(), same = d.toDateString() === now.toDateString(); const hm = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }); return same ? hm : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) + ' · ' + hm; };
+const pk = (arr, seed) => arr[Math.abs(seed | 0) % arr.length];
+
+function actMsg(it) {
+  const n = it.name || 'Someone', a = it.asset ? nice(it.asset) : 'an asset', st = it.stage ? ' — ' + it.stage : '', sd = it.id || it.t, to = it.to_name || '', cnt = it.count > 1;
+  switch (it.type) {
+    case 'started': return { k: 'info', t: pk([`▶ ${n} just started working on ${a}${st}`, `▶ ${n} is on it: ${a}${st}`, `▶ ${n} pressed Start on ${a}${st}. The clock is ticking`], sd) };
+    case 'paused': return { k: 'info', t: pk([`⏸ ${n} paused ${a}. A well-earned breather`, `⏸ ${n} is taking a quick break from ${a}`, `⏸ ${a} is resting while ${n} recharges`], sd) };
+    case 'stage_done': return { k: 'cheer', t: pk([`✅ ${n} finished “${it.stage}” on ${a}`, `✅ “${it.stage}” done by ${n} (${a})`, `✅ ${n} just ticked off “${it.stage}”: ${a}`], sd) };
+    case 'all_done': return { k: 'cheer', t: pk([`🎉 ${n} completed every step of ${a}!`, `🎉 ${a}: all steps done by ${n}. Applause!`, `🎉 ${n} has crossed the finish line on ${a}`], sd) };
+    case 'interest': return it.stage === 'collab-ask' ? { k: 'info', t: `🤝 ${n} is open to sharing ${a} with another student` } : { k: 'info', t: pk([`💡 ${n} showed interest in ${a}`, `💡 ${n} raised a hand for ${a}. Nice initiative`], sd) };
+    case 'event_extended': return { k: 'cheer', t: `📅 Good news: the event now runs until ${it.asset || 'a later date'}. More time, more glory!` };
+    case 'staff_joined': return { k: 'cheer', t: `🎓 ${a} (Faculty) just joined this event. Let the work do the talking!` };
+    case 'assets_added': return { k: 'cheer', t: pk([`🆕 ${n} added ${cnt ? it.count + ' new assets' : 'a new asset'}. Show your interest!`, `🆕 Fresh on the board: ${cnt ? it.count + ' new assets' : 'a new asset'} from ${n}`], sd) };
+    case 'submitted': return { k: 'info', t: pk([`📤 ${n} submitted ${a} for QA. Fingers crossed!`, `📤 ${a} is now in the QA queue, sent in by ${n}`, `📤 ${n} hit Submit on ${a}. The review begins`], sd) };
+    case 'assigned': return it.forMe ? { k: 'cheer', t: `📌 New for you: ${cnt ? it.count + ' assets' : a}. Open My assets to get started` } : { k: 'info', t: `${n} assigned ${cnt ? it.count + ' assets' : a}${to ? ' to ' + to : ''}` };
+    case 'unassigned': return it.forMe ? { k: 'info', t: `↩ ${a}${it.stage ? ' (' + it.stage + ')' : ''} was released from you by ${n}` } : { k: 'info', t: `${n} released ${a}${it.stage ? ' (' + it.stage + ')' : ''}${to ? ' from ' + to : ''}` };
+    case 'approved': return { k: 'cheer', t: pk([`🏆 ${a}${to ? ' by ' + to : ''} passed QA. Approved by ${n}. This is what great work looks like!`, `🏆 ${n} approved ${a}${to ? ' by ' + to : ''}. Another one for the final film!`, `🏆 QA approved: ${a}${to ? ' by ' + to : ''}. Inspiring work`], sd) };
+    case 'collab': return it.forMe ? { k: 'cheer', t: `🤝 You were added as a collaborator on ${a}${it.stage ? ' (with ' + it.stage + ')' : ''}` } : { k: 'info', t: `🤝 ${n} added ${to || 'a student'} as a collaborator on ${a}` };
+    case 'deadline': return it.stage && it.stage !== 'removed' ? { k: 'info', t: it.forMe ? `📅 Deadline for ${a}: ${it.stage}. Plan your steps around it` : `📅 ${n} set the deadline for ${a} to ${it.stage}` } : { k: 'info', t: `📅 The deadline for ${a} was removed` };
+    case 'archived': return { k: 'info', t: it.forMe ? `🗄 ${a} was archived. It is off your list (your logged time is safe)` : `🗄 ${n} archived ${a}` };
+    case 'asset_comment': return { k: 'info', t: it.forMe ? `💬 ${n} left a comment on your asset ${a}. See it in the Asset library` : `💬 ${n} commented on ${a}` };
+    case 'sent_back': case 'rejected': return { k: 'info', t: it.forMe ? `✏ ${a} was sent back by QA. Press Start / Redo on the step you are fixing` : `${n} sent ${a} back${to ? ' to ' + to : ''}` };
+  }
+  return null;
+}
+let FEED = null;
+const FPAGE = 6;
+function feedPaint() {
+  const box = $('#feedBox'); if (!box || !FEED) return;
+  const all = FEED.items.map((it) => ({ it, m: actMsg(it) })).filter((x) => x.m).reverse();
+  const off = Math.min(FEED.off, Math.max(0, all.length - 1)), page = all.slice(off, off + FPAGE), older = all.length > off + FPAGE || FEED.more;
+  box.innerHTML = `<div class="xh"><b>Live activity</b><span class="chip ok"><i class="live"></i>${off ? 'Earlier' : 'Live'}</span></div>` +
+    (all.length ? `<div class="frows">${page.map((x) => `<div class="frow ${x.m.k}"><span class="ft">${esc(dayTime(x.it.t))}</span>${x.it.th ? `<img class="fth" loading="lazy" src="${esc(x.it.th)}" alt="">` : ''}<span class="fx">${esc(x.m.t)}</span></div>`).join('')}</div>`
+      : '<p class="muted" style="margin:6px 0 0;font-weight:700">Quiet for now. The next Start, Pause or Done shows up here by itself.</p>') +
+    `<div class="fnav"><button class="btn sm ghost" data-fe="older" ${older ? '' : 'disabled'}>${FEED.busy ? 'Loading…' : older ? '↑ Earlier' : 'That is the beginning'}</button>${off ? `<button class="btn sm" data-fe="live">↓ Go live${off ? ` (${Math.ceil(off / FPAGE)} page${off > FPAGE ? 's' : ''} newer)` : ''}</button>` : ''}</div>`;
+}
+async function feedInit(id) {
+  const box = $('#feedBox'); if (!box) return; FEED = { ev: id, items: [], off: 0, more: false, since: -1, busy: false }; box.innerHTML = '<div class="xh"><b>Live activity</b></div><p class="muted" style="margin:6px 0 0">Loading…</p>';
+  const add = (list) => { const seen = new Set(FEED.items.map((i) => i.id)); const fresh = list.filter((i) => !seen.has(i.id)); FEED.items = FEED.items.concat(fresh).sort((a, b) => a.t - b.t); return fresh; };
+  const poll = async () => {
+    if (FEED.ev !== id || FEED.busy || (document.hidden && FEED.since >= 0)) return; FEED.busy = true;
+    const { data } = await sb.rpc('prod_feed', { p_event: id, p_since: FEED.since }); FEED.busy = false; if (!data?.ok || FEED.ev !== id) return;
+    if (data.init) { FEED.items = []; add(data.items); FEED.more = data.more; FEED.since = FEED.items.length ? FEED.items[FEED.items.length - 1].t : data.now; }
+    else {
+      const fresh = add(data.items); if (data.items.length) FEED.since = Math.max(FEED.since, ...data.items.map((i) => i.t));
+      if (FEED.off > 0) FEED.off += fresh.filter((i) => actMsg(i)).length;
+      const pops = fresh.filter((i) => !i.mine && actMsg(i)); pops.slice(0, 3).forEach((i, n) => setTimeout(() => toast(actMsg(i).t), n * 3000)); if (pops.length > 3) setTimeout(() => toast(`…and ${pops.length - 3} more updates from the team`), 9000);
+    }
+    feedPaint();
+  };
+  box.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-fe]'); if (!b || !FEED) return;
+    if (b.dataset.fe === 'live') { FEED.off = 0; feedPaint(); return; }
+    const total = FEED.items.filter((i) => actMsg(i)).length;
+    if (FEED.off + FPAGE < total) { FEED.off += FPAGE; feedPaint(); return; }
+    if (!FEED.more || FEED.busy) return; FEED.busy = true; feedPaint();
+    const { data } = await sb.rpc('prod_feed', { p_event: id, p_before: FEED.items[0]?.t || 0, p_limit: 30 }); FEED.busy = false;
+    if (data?.ok) { add(data.items); FEED.more = data.more; FEED.off += FPAGE; } feedPaint();
+  });
+  await poll(); LIVE.t.push(setInterval(poll, 15000)); return poll;
+}
+
+async function achInit(id, k) {
+  const box = $('#achBox'); if (!box) return; let D = null, all = false;
+  const paint = () => {
+    if (!D) return; const list = D.list || [], me = D.me || [];
+    const head = `<div class="xh"><b>🏆 Achievements</b><span class="muted" style="font-weight:800;font-size:13px">Team total ${esc(fmtH(D.totalHours))}</span></div>`;
+    if (!list.length) { box.innerHTML = head + '<p class="muted" style="margin:6px 0 0;font-weight:700">Nobody has logged time yet. The first Start button makes history.</p>'; return; }
+    const max = Math.max(0.1, ...list.map((r) => +r.hours || 0)), medals = ['🥇', '🥈', '🥉'], mi = list.findIndex((r) => me.includes(r.id)), mine = mi >= 0 ? list[mi] : null;
+    const rows = list.slice(0, all ? list.length : 8).map((r, i) => `<div class="arow${me.includes(r.id) ? ' me' : ''}"><span class="ach-r">${medals[i] || i + 1}</span><span class="ach-n">${esc(r.name)}</span><span class="ach-b"><i style="width:${Math.max(3, Math.round((+r.hours || 0) / max * 100))}%"></i></span><span class="ach-v">${esc(fmtH(r.hours))}</span></div>`).join('');
+    const subs = list.filter((r) => r.submitted > 0 || r.final).sort((a, b) => (b.approved - a.approved) || (b.submitted - a.submitted));
+    const subRows = subs.map((r) => `<div class="asub"><span class="ach-n">${esc(r.name)}</span>${r.approved ? `<span class="chip ok">🏆 ${r.approved} approved</span>` : ''}${r.submitted - r.approved > 0 ? `<span class="chip br">📤 ${r.submitted - r.approved} in QA</span>` : ''}${r.final ? '<span class="chip">📦 Final in</span>' : ''}</div>`).join('');
+    box.innerHTML = head + (mine ? `<p class="ame">You: <b>${esc(fmtH(mine.hours))}</b> logged · #${mi + 1} of ${list.length}${mi ? '. Keep your timer honest and the bar will follow.' : '. Top of the board!'}</p>` : '') +
+      `<div class="asec">Hours dedicated</div>${rows}${list.length > 8 ? `<button class="btn sm ghost" data-ach="more" style="margin-top:8px">${all ? 'Show top 8' : 'Show everyone (' + list.length + ')'}</button>` : ''}` +
+      `<div class="asec">Submissions</div>${subRows || '<p class="muted" style="margin:0;font-weight:700">No submissions yet. The first one gets the confetti.</p>'}` +
+      (D.finalApplies ? `<p style="font-size:13px;margin:10px 0 0"><b>Final submissions:</b> ${list.filter((r) => r.final).length} of ${list.length} in</p>` : '');
+  };
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-ach]')) { all = !all; paint(); } });
+  const load = async () => { if (document.hidden && D) return; const { data } = await sb.rpc('prod_leaderboard', { p_event: id }); if (data?.ok) { D = data; paint(); } };
+  box.innerHTML = '<div class="xh"><b>🏆 Achievements</b></div><p class="muted" style="margin:6px 0 0">Loading…</p>'; await load(); LIVE.t.push(setInterval(load, 60000));
+}
+
+async function libInit(id, k) {
+  const box = $('#libBox'); if (!box) return; let L = null;
+  const paint = () => {
+    const list = L.list || []; const c = $('#libCount'); if (c) c.textContent = list.length ? list.length : '';
+    box.innerHTML = list.length ? list.map((x, i) => `<div class="lcard pop" style="animation-delay:${Math.min(i, 8) * 30}ms"><div class="lth" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : '🎨'}</div>
+        <div class="ln" title="${esc(nice(x.name, x.id))}">${esc(nice(x.name, x.id))}</div><div class="lby">by ${esc((x.by || []).join(', ') || 'the team')}</div>
+        <div class="lmeta">${esc(x.category || '')}${x.at ? ' · ' + esc(new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })) : ''}</div>
+        <div class="lact">${x.file ? `<button class="btn sm ghost" data-lv="${esc(x.file)}" data-nm="${esc(nice(x.name, x.id))}">Preview</button><button class="btn sm ghost" data-ld="${esc(x.file)}">⬇ Download</button>` : '<span class="muted" style="font-size:12px">no file</span>'}<button class="btn sm ghost" data-lc="${esc(x.id)}" aria-label="Comments">💬 ${x.comments || 0}</button></div></div>`).join('')
+      : '<div class="card" style="text-align:center;padding:22px;grid-column:1/-1"><p class="muted" style="margin:0;font-weight:700">Nothing approved yet. The first asset that passes QA lands here, with its maker’s name on it. 🏆</p></div>';
+  };
+  const load = async () => { const { data } = await sb.rpc('prod_library', { p_event: id }); if (data?.ok) { L = data; paint(); } };
+  box.addEventListener('click', async (e) => {
+    const v = e.target.closest('[data-lv]'), d = e.target.closest('[data-ld]'), c = e.target.closest('[data-lc]');
+    if (v) { preview(v.dataset.lv, v.dataset.nm); return; }
+    if (d) { openFile(d.dataset.ld, `https://drive.google.com/uc?export=download&id=${encodeURIComponent(d.dataset.ld)}`); return; }
+    if (c) {
+      const x = L.list.find((y) => y.id === c.dataset.lc); const draw = (list) => { const h = $('#lcList'); if (!h) return; h.innerHTML = list.length ? list.map((m) => `<div class="lci${m.mine ? ' mine' : ''}"><div class="lcw"><b>${m.mine ? 'You' : esc(m.name || '')}</b>${m.staff ? '<span class="chip">staff</span>' : ''}<span class="muted">${esc(dayTime(m.t))}</span>${(m.mine || L.admin) ? `<i data-cd="${esc(m.id)}" role="button" aria-label="Delete comment">✕</i>` : ''}</div><div>${esc(m.text)}</div></div>`).join('') : '<p class="muted" style="margin:0;font-weight:700">No comments yet. Be the first.</p>'; h.scrollTop = h.scrollHeight; };
+      let cur = []; const o = modal(`<div class="row" style="margin-bottom:6px"><b style="flex:1;word-break:break-word">💬 ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="font-size:13px;margin:0 0 8px">by ${esc((x.by || []).join(', ') || 'the team')}. Spotted something, or want to cheer? Say it kindly and specifically.</p>
+        <div id="lcList" class="lcl"><p class="muted" style="margin:0">Loading…</p></div>${L.can_comment ? '<div class="row" style="gap:8px;margin-top:10px"><input id="lcIn" maxlength="500" placeholder="Write a comment…" aria-label="Comment" style="flex:1"><button class="btn sm" id="lcGo">Post</button></div>' : ''}<div id="lcWarn" class="muted" style="font-size:12px;margin-top:6px"></div>`);
+      const r = await sb.rpc('prod_lib_comments', { p_event: id, p_asset: x.id }); cur = r.data?.list || []; draw(cur);
+      const post = async () => { const inp = $('#lcIn', o); const t = inp.value.trim(); if (!t) return; inp.value = ''; const { data } = await sb.rpc('prod_lib_comment_add', { p_event: id, p_asset: x.id, p_text: t }); if (data?.ok) { cur.push(data.comment); x.comments = (x.comments || 0) + 1; draw(cur); paint(); } else $('#lcWarn', o).textContent = data?.error || 'Could not post.'; };
+      $('#lcGo', o)?.addEventListener('click', post); $('#lcIn', o)?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); post(); } });
+      o.addEventListener('click', async (ev) => { const dl = ev.target.closest('[data-cd]'); if (!dl || !confirm('Delete this comment?')) return; await sb.rpc('prod_lib_comment_delete', { p_id: dl.dataset.cd }); cur = cur.filter((m) => m.id !== dl.dataset.cd); x.comments = Math.max(0, (x.comments || 1) - 1); draw(cur); paint(); });
+    }
+  });
+  box.innerHTML = '<div class="muted" style="font-weight:700;padding:6px">Loading the library…</div>'; await load(); LIVE.t.push(setInterval(load, 90000));
+}
+
+async function rosterInit(id) {
+  const box = $('#rosterBox'); if (!box) return; const { data } = await sb.rpc('prod_roster', { p_event: id }); if (!data?.ok) { box.remove(); return; }
+  const list = data.list || [], ago = (ms) => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  box.innerHTML = `<details class="card roster"><summary><b>Class roster</b> <span class="muted">(${list.length} students)</span></summary><div class="tblw"><table class="tbl"><thead><tr><th>Student</th><th>Assets</th><th>Instructions read</th><th>Last seen</th><th>E-mails sent</th></tr></thead><tbody>${list.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.email)}</div></td>
+    <td>${r.assets.length ? `<b>${r.assets.length}</b> · ${r.assets.slice(0, 6).map((a) => `<span class="chip" title="${esc(a.status)}">${esc(a.id)}</span>`).join(' ')}${r.assets.length > 6 ? ' +' + (r.assets.length - 6) : ''}` : '<span class="muted">none yet</span>'}</td>
+    <td>${r.ack ? '✓' : '<span class="muted">—</span>'}</td><td>${esc(ago(r.seen))}</td><td class="muted" style="font-size:12px">Remind ${r.mails.Reminder} · Motivate ${r.mails.Motivation} · Congrats ${r.mails.Congratulations}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
+function xtraInit(id, k, staff) { CUR_EV = id; feedInit(id); achInit(id, k); libInit(id, k); if (staff) rosterInit(id); }
+
 async function viewEvent(id, keepY) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
   const k = kindOf(ev); setWorld(k); if (keepY === undefined) viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
@@ -547,7 +681,7 @@ async function viewEvent(id, keepY) {
 
   const qHtml = Q ? `<span class="sec" data-c="4">Waiting for review (${Q.queue.length})</span>${Q.queue.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))">${Q.queue.map((x, i) => `<div class="card stripe qcard pop" data-asset="${esc(x.asset_id)}" data-name="${esc(x.name || x.asset_id)}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 30}ms">
         <div class="thumb" style="${x.thumb ? `background-image:url('${esc(x.thumb)}')` : ''}">${x.thumb ? '' : esc(x.asset_id)}</div>
-        <h3 style="margin:10px 0 2px">${esc(x.name || x.asset_id)}</h3><div class="muted" style="font-size:13px;font-weight:700">${esc((x.students || []).join(', '))}${x.version ? ' · v' + x.version : ''}${x.at ? ' · ' + esc(dt(x.at)) : ''}</div>
+        <h3 style="margin:10px 0 2px">${esc(nice(x.name, x.asset_id))}</h3><div class="muted" style="font-size:13px;font-weight:700">${esc((x.students || []).join(', '))}${x.version ? ' · v' + x.version : ''}${x.at ? ' · ' + esc(dt(x.at)) : ''}</div>
         <div class="row wrapx" style="margin-top:10px;gap:8px">${x.file_id ? `<button class="btn sm ghost" data-pv="${esc(x.file_id)}" data-nm="${esc(x.file_name || x.name)}">Preview</button><a class="btn sm ghost" href="${esc(driveView(x.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : '<span class="muted">No file recorded</span>'}</div>
         ${Q.can_review ? `<div class="rvbtns"><button class="btn ok sm" data-rv="Approved">Approve</button><button class="btn sm" data-rv="Send Back" style="--btn:#FFB300;color:#1B1B2F">Send back</button><button class="btn ghost sm" data-rv="Rejected">Reject</button></div>` : ''}</div>`).join('')}</div>` : `<div class="card" style="text-align:center;padding:26px"><img src="assets/art/thumbsup.webp" alt="" width="90"><h3 style="margin-top:6px">All caught up</h3><p class="muted" style="margin:4px 0 0">Nothing is waiting for review.</p></div>`}
       ${Q.recent.length ? `<details class="card subs" style="margin-top:14px"><summary>Recently reviewed (${Q.recent.length})</summary>${Q.recent.map((r) => `<div class="sub"><span><b>${esc(r.name || r.asset_id)}</b> · ${esc(r.decision)} by ${esc(r.by)}${r.comments ? ` · “${esc(r.comments)}”` : ''}</span><span class="muted">${esc(dt(r.at))}</span></div>`).join('')}</details>` : ''}` : '';
@@ -583,8 +717,11 @@ async function viewEvent(id, keepY) {
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div>`}
       ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
+      <div class="duo"><section class="card xcard" id="feedBox"></section><section class="card xcard" id="achBox"></section></div>
+      <span class="sec" data-c="2">Asset library <span class="cnt" id="libCount"></span></span><div class="libgrid" id="libBox"></div>
+      ${staff ? '<div id="rosterBox" style="margin-top:20px"></div>' : ''}
     </div></div>
-  </div>`, () => { wireTop(); liveInit(id, h); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
+  </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
 
 function wireEvent(id, k, FS) {
@@ -605,6 +742,7 @@ function wireEvent(id, k, FS) {
       const { data } = await sb.rpc('prod_set_progress', { p_event: id, p_asset: card.dataset.asset, p_value: v }); pg.disabled = false; toast(data?.ok ? 'Progress saved.' : 'Could not save.'); return;
     }
     const pv = e.target.closest('[data-pv]'); if (pv) { preview(pv.dataset.pv, pv.dataset.nm); return; }
+    const dl = e.target.closest('a[href^="https://drive.google.com/file/d/"]'); if (dl && !dl.dataset.raw) { e.preventDefault(); openFile(decodeURIComponent(dl.getAttribute('href').split('/d/')[1].split('/')[0])); return; }
     const ub = e.target.closest('.upBtn'); if (ub) { $('input[type=file]', ub.closest('.up')).click(); return; }
     const rv = e.target.closest('[data-rv]'); if (rv) { reviewDialog(id, rv.closest('.qcard'), rv.dataset.rv); return; }
     const fr = e.target.closest('[data-fr]'); if (fr) {
