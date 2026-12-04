@@ -185,55 +185,43 @@ const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.rou
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
 
-async function liveStaff(id) {
-  let LS = null, off = 0;
+let SRVOFF = 0;
+const firstName = (n) => String(n || '').split(/\s+/)[0] || '';
+function tickAll() {
+  const now = Date.now() + SRVOFF;
+  $$('.lclock').forEach((e) => { e.textContent = clock(now - +e.dataset.s); });
+  $$('.tclock').forEach((e) => { const b = +e.dataset.base || 0, st = e.dataset.start ? +e.dataset.start : 0; e.textContent = clock(b + (st ? now - st : 0)); });
+}
+async function liveCrew(id, staff) {
+  let LS = null;
   const ini = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const paint = () => {
     const box = $('#liveBox'); if (!box || !LS) return;
-    box.innerHTML = LS.running.length ? `<div class="grid livegrid">${LS.running.map((r, i) => `<div class="card lvcard pop" style="animation-delay:${i * 40}ms"><div class="row" style="gap:10px"><span class="lav">${esc(ini(r.name))}</span><div style="min-width:0"><b>${esc(r.name)}</b><div class="muted" style="font-size:13px;font-weight:700;overflow-wrap:anywhere">${esc(r.asset_name || r.asset_id)}${r.stage ? ' · ' + esc(r.stage) : ''}</div></div></div><div class="clock lclock" data-s="${+r.started}">00:00:00</div><span class="chip ok"><i class="live"></i>On the clock</span></div>`).join('')}</div>`
-      : `<div class="card" style="text-align:center;padding:18px"><b>Nobody is on the clock right now</b><div class="muted" style="font-size:13px;margin-top:4px">When a student starts a timer, it appears here live.</div></div>`;
-    $$('#crewTbl tr[data-name]').forEach((tr) => {
+    const chips = LS.running.map((r) => `<div class="wchip${r.mine ? ' me' : ''}"><span class="lav">${esc(ini(r.name))}</span><span>${r.mine ? 'You' : esc(firstName(r.name))} · ${esc(r.asset_name || r.asset_id)}${r.stage ? ' · ' + esc(r.stage) : ''}</span><b class="lclock" data-s="${+r.started}">00:00:00</b></div>`).join('');
+    box.innerHTML = `<div class="strip"><span class="sl"><i class="live"></i>Working now${LS.running.length ? ' (' + LS.running.length + ')' : ''}</span><div class="chips">${chips || '<span class="muted" style="font-size:13px;font-weight:700">Nobody is on the clock yet. Start a step to be first!</span>'}</div></div>`;
+    if (staff) $$('#crewTbl tr[data-name]').forEach((tr) => {
       const c = LS.crew.find((x) => x.name === tr.dataset.name); if (!c) return; const run = LS.running.some((r) => r.email === c.email), on = c.seen && LS.now - c.seen < 120000;
       $('.cs', tr).innerHTML = run ? '<span class="chip ok"><i class="live"></i>On the clock</span>' : on ? '<span class="chip br">Online</span>' : '<span class="chip">Offline</span>';
       $('.ct', tr).textContent = fmtMin(c.today); $('.cl', tr).textContent = fmtMin(c.total);
     });
-    tick();
+    tickAll();
   };
-  const tick = () => $$('.lclock').forEach((e) => { e.textContent = clock(Date.now() + off - +e.dataset.s); });
-  const load = async () => { const { data } = await sb.rpc('prod_live', { p_event: id }); if (data?.ok) { LS = data; off = data.now - Date.now(); paint(); } };
-  await load(); LIVE.t.push(setInterval(load, 15000)); LIVE.t.push(setInterval(tick, 1000));
+  const load = async () => { const { data } = await sb.rpc('prod_live', { p_event: id }); if (data?.ok) { LS = data; SRVOFF = data.now - Date.now(); paint(); } };
+  await load(); LIVE.t.push(setInterval(load, 10000));
+  return load;
 }
 async function liveInit(id, h) {
   stopLive();
-  const student = h.cap === 'student';
-  let TS = { active: null, per_asset: {}, today_min: 0 }, off = 0;
+  const staff = h.cap !== 'student';
   const beat = async () => {
-    if (document.hidden && !TS.active) return;   // a running timer keeps the heartbeat alive even when the tab is in the background
+    if (document.hidden && !$('.tclock[data-start]')) return;   // a running stage timer keeps the heartbeat alive even in a background tab
     const { data } = await sb.rpc('prod_beat', { p_event: id }); const el = $('#online'); if (!el || !data?.ok) return;
     const on = data.online || [], f = on.filter((x) => x.role === 'faculty').length, a = on.filter((x) => x.role === 'admin').length, st = on.filter((x) => x.role === 'student').length;
     el.innerHTML = `<span class="chip glass"><i class="live"></i>${a ? 'Academic Head online · ' : ''}${f} faculty · ${st} student${st === 1 ? '' : 's'} online</span>`;
   };
-  beat(); LIVE.t.push(setInterval(beat, 25000));
-  if (!student) { if (h.cap !== 'student') liveStaff(id); return; }
-  const paintLogged = () => $$('.logged').forEach((e) => { const m = TS.per_asset[e.dataset.a]; e.textContent = m ? `${fmtMin(m)} logged` : 'No time logged yet'; });
-  const paintTimer = () => {
-    const c = $('#tmClock'); if (!c) return; const act = TS.active;
-    $('#tmIdle').hidden = !!act; $('#tmRun').hidden = !act;
-    if (act) { c.textContent = clock(Date.now() + off - act.started); $('#tmWhat').textContent = `${act.asset_name || act.asset_id}${act.stage ? ' · ' + act.stage : ''}`; }
-    $('#tmToday').textContent = `${fmtMin(TS.today_min)} today`; paintLogged();
-  };
-  const loadTimer = async () => { const { data } = await sb.rpc('prod_timer_state', { p_event: id }); if (data?.ok) { TS = data; off = data.active ? data.active.now - Date.now() : 0; paintTimer(); } };
-  await loadTimer(); LIVE.t.push(setInterval(paintTimer, 1000)); LIVE.t.push(setInterval(loadTimer, 60000));
-  LIVE.vis = () => { if (!document.hidden) { beat(); loadTimer(); } }; document.addEventListener('visibilitychange', LIVE.vis);
-  $('#tmStart')?.addEventListener('click', async (e) => {
-    const sel = $('#tmPick'); if (!sel.value) { toast('Pick what you are working on first.'); return; }
-    const b = e.currentTarget; b.disabled = true; const { data } = await sb.rpc('prod_timer_start', { p_event: id, p_asset: sel.value, p_stage: sel.selectedOptions[0].dataset.stage || '' });
-    b.disabled = false; if (!data?.ok) { toast(data?.error || 'Could not start the timer.'); return; } toast('Timer running. It is saved as you go.'); await loadTimer();
-  });
-  $('#tmStop')?.addEventListener('click', async (e) => {
-    const b = e.currentTarget; b.disabled = true; const had = TS.active ? Date.now() + off - TS.active.started : 0; await sb.rpc('prod_timer_stop', { p_event: id }); b.disabled = false;
-    const r = b.getBoundingClientRect(); confetti(r.left + 30, r.top); toast(`Saved ${fmtMin(had / 60000)}. Nice work.`); await loadTimer();
-  });
+  beat(); LIVE.t.push(setInterval(beat, 25000)); LIVE.t.push(setInterval(tickAll, 1000)); tickAll();
+  const reload = await liveCrew(id, staff);
+  LIVE.vis = () => { if (!document.hidden) { beat(); reload(); } }; document.addEventListener('visibilitychange', LIVE.vis);
 }
 
 /* ---------- floating comic chat (robot launcher) ---------- */
@@ -431,39 +419,83 @@ function preview(id, name) {
 }
 const acceptFor = (cat) => (/storyboard/i.test(cat || '') ? '.zip,.jpg,.jpeg,.png,application/zip,image/jpeg,image/png' : '');
 const hintFor = (cat) => (/storyboard/i.test(cat || '') ? 'ZIP, JPG or PNG' : 'Any file: zip, image, video, PDF');
-let EVT_REFRESH = null;
+async function mineRefresh(id) {
+  const ev = ME.events.find((e) => e.id === id), k = ev ? kindOf(ev) : '3d';
+  const [cr, wr] = await Promise.all([sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_my_work', { p_event: id })]);
+  const g = $('#mineGrid'); if (!g || !cr.data?.ok) return; if (cr.data.now) SRVOFF = cr.data.now - Date.now();
+  const open = new Set($$('details[open]', g).map((d) => d.closest('[data-asset]')?.dataset.asset + '|' + ($('summary', d)?.textContent || '').slice(0, 8)));
+  const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
+  g.innerHTML = cardsHtml(cr.data.cards, wr.data?.work || {}, k, !!ME.bridge, dt);
+  $$('details', g).forEach((d) => { if (open.has(d.closest('[data-asset]')?.dataset.asset + '|' + ($('summary', d)?.textContent || '').slice(0, 8))) d.open = true; });
+  $$('.card.pop', g).forEach((c) => { c.style.animation = 'none'; });
+  $$('.bar b[data-w]', g).forEach((b) => { b.style.width = b.dataset.w + '%'; });
+  const cs = cr.data.cards, t = $$('.tiles .stat .n'), vals = [cs.length, cs.filter((m) => m.status === 'Complete').length, cs.filter((m) => m.status === 'Submitted').length, cs.filter((m) => m.status === 'Send Back').length];
+  vals.forEach((v, i) => { if (t[i]) t[i].textContent = v; });
+  tickAll();
+}
 async function refreshEvent(id) { const y = scrollY; delete HOMES[id]; await viewEvent(id, y); }
+
+/* ---------- student asset cards: step tiles with their own timers ---------- */
+const STATUS_UI = { Complete: ['ok', 'Approved'], Submitted: ['br', 'In review'], 'In Progress': ['br', 'In progress'], Assigned: ['', 'Not started'], 'Send Back': ['warn', 'Sent back'], Rejected: ['bad', 'Not accepted'] };
+function stageHtml(c, s, locked) {
+  const mine = !c.mine.length || c.mine.includes(s.name), holder = c.holders?.[s.name];
+  const redo = s.status === 'done' && s.reopened && mine && !locked, run = !!s.running;
+  const A = (act, label, cls = '') => `<button class="btn sm ${cls}" data-act="${act}" data-stage="${esc(s.name)}">${label}</button>`;
+  let cls = 'stage', ctl = '';
+  if ((redo && run) || (!redo && run)) cls += ' st-active'; else if (redo) cls += ' st-redo'; else if (s.status === 'done') cls += ' st-done'; else if (s.status === 'locked' || !mine) cls += ' st-locked';
+  if (locked) ctl = s.status === 'done' ? '<span class="hint">✓ Done</span>' : '';
+  else if (s.status === 'locked') ctl = `<span class="hint">${mine ? 'Locked' : (holder ? 'Locked · ' + esc(firstName(holder)) + '’s' : 'Locked')}</span>`;
+  else if (redo) ctl = run ? A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok') : '<span class="hint warn">QA: redo</span>' + A('start', 'Redo') + A('done', 'Done', 'ok');
+  else if (s.status === 'done') ctl = `<span class="hint">✓ Done${s.by ? ' · ' + esc(firstName(s.by)) : ''}</span>`;
+  else if (!mine) ctl = `<span class="hint">${holder ? 'With ' + esc(firstName(holder)) : 'Open · not assigned'}</span>`;
+  else if (run) ctl = A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok');
+  else ctl = A('start', s.status === 'in_progress' ? 'Resume' : 'Start') + (s.status === 'in_progress' ? A('done', 'Done', 'ok') : '');
+  return `<div class="${cls}"><div class="sn">${esc(s.name)}</div><div class="tclock" data-base="${Math.round((+s.minutes || 0) * 60000)}"${run ? ` data-start="${+s.started}"` : ''}>00:00:00</div><div class="sc">${ctl}</div></div>`;
+}
+function cardsHtml(cards, work, k, canUp, dt) {
+  if (!cards.length) return `<div class="card" style="grid-column:1/-1;text-align:center;padding:30px 20px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="100" style="margin-bottom:8px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
+  return cards.map((c, i) => {
+    const st = STATUS_UI[c.status] || ['', c.status], w = work[c.asset_id] || { subs: [] }, subs = w.subs || [];
+    const locked = c.status === 'Submitted' || c.status === 'Complete', total = c.stages.length, done = c.stages.filter((s) => s.status === 'done' && !s.reopened).length, auto = total ? Math.round(done / total * 100) : 0;
+    const sumMin = c.stages.reduce((a, s) => a + (+s.minutes || 0), 0);
+    const due = c.due ? new Date(c.due) : null, dl = due && !isNaN(due) ? Math.ceil((due - Date.now()) / 86400000) : null;
+    const dueHtml = dl === null ? '' : `<span class="chip ${dl < 0 ? 'bad' : dl <= 2 ? 'warn' : ''}">📅 ${dl < 0 ? 'Overdue since ' : dl === 0 ? 'Due today ' : dl === 1 ? 'Due tomorrow ' : 'Due '}${esc(dt(c.due))}</span>`;
+    return `<div class="card stripe pop acard" data-asset="${esc(c.asset_id)}" data-cat="${esc(c.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms">
+      <div class="ahead"><div class="thumb" style="${c.thumb ? `background-image:url('${esc(c.thumb)}')` : ''}">${c.thumb ? '' : esc(c.asset_id)}</div>
+        <div style="min-width:0"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="flex:1">${esc(c.name || c.asset_id)}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">${esc(c.asset_id)} · ${esc(c.category || '')}</div>
+          <div class="row wrapx" style="gap:6px;margin-top:8px">${dueHtml}${sumMin > 0 ? `<span class="chip">⏱ ${fmtMin(sumMin)} so far</span>` : ''}</div></div></div>
+      ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
+      <div class="stg">${c.stages.map((s) => stageHtml(c, s, locked)).join('')}</div>
+      <div class="plab"><span>Progress from steps done</span><b>${auto}%</b></div><div class="bar"><b data-w="${auto}"></b></div>
+      ${c.status === 'Submitted' ? '<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">With faculty for review. You will see the result here.</div>' : ''}
+      ${c.status === 'Complete' ? '' : `<details class="subs sbx"${auto >= 100 || c.qa ? ' open' : ''}><summary>Update progress &amp; submit work</summary>
+        <div class="plab" style="margin-top:8px"><span>Your own estimate</span><b class="pval">${Math.round(c.progress || 0)}%</b></div>
+        <div class="row" style="gap:8px"><input type="range" class="prog" min="0" max="100" value="${Math.round(c.progress || 0)}" aria-label="Your own estimate"><button class="btn sm ghost" data-prog>Update</button></div>
+        <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(c.category)) : 'Uploads switch on soon'}</span>
+          <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div></details>`}
+      <div class="alinks">${c.ref ? `<a class="lnk" href="${esc(c.ref)}" download target="_blank" rel="noopener">⬇ Reference sheet</a>` : ''}
+        ${subs.length ? `<details class="subs"><summary>📁 My uploads (${subs.length})</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Download ↗</a></span></div>`).join('')}</details>` : ''}</div>
+    </div>`; }).join('');
+}
 
 /* ---------- event page ---------- */
 async function viewEvent(id, keepY) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
   const k = kindOf(ev); setWorld(k); if (keepY === undefined) viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
   const need = !HOMES[id];
-  const [hr, wr, qr, fr] = await Promise.all([
+  const [hr, wr, qr, cr, tr] = await Promise.all([
     need ? sb.rpc('prod_event_home', { p_event: id }) : Promise.resolve({ data: HOMES[id] }),
-    sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), k === '3d' ? Promise.resolve(null) : Promise.resolve(null)]);
+    sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_timer_state', { p_event: id })]);
   const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
-  const t = h.totals || {}, staff = h.cap !== 'student', work = wr.data?.work || {}, Q = staff && qr.data?.ok ? qr.data : null;
+  const t = h.totals || {}, staff = h.cap !== 'student', work = wr.data?.work || {}, Q = staff && qr.data?.ok ? qr.data : null, cards = !staff && cr.data?.ok ? cr.data.cards : [], today = tr.data?.ok ? tr.data.today_min : 0;
+  if (cr.data?.now) SRVOFF = cr.data.now - Date.now();
   let FS = null; if (k === '3d') { const r = staff ? await sb.rpc('prod_final_overview', { p_event: id }) : await sb.rpc('prod_final_state', { p_event: id }); FS = r.data?.ok ? r.data : null; }
   const canUp = !!ME.bridge, tiles = staff
     ? [['Assets', t.assets], ['Approved', t.approved], ['In progress', t.inprogress], ['Waiting for review', Q ? Q.queue.length : 0]]
-    : [['My assets', h.mine.length], ['Approved', h.mine.filter((m) => m.status === 'Complete').length], ['Under review', h.mine.filter((m) => m.status === 'Submitted').length], ['Sent back', h.mine.filter((m) => m.status === 'Send Back').length]];
+    : [['My assets', cards.length], ['Approved', cards.filter((m) => m.status === 'Complete').length], ['Under review', cards.filter((m) => m.status === 'Submitted').length], ['Sent back', cards.filter((m) => m.status === 'Send Back').length], ['My time today', fmtMin(today)]];
   const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
-  const mineHtml = h.mine.length ? h.mine.map((m, i) => {
-    const st = { Complete: ['ok', 'Approved'], Submitted: ['br', 'In review'], 'In Progress': ['br', 'In progress'], Assigned: ['', 'Assigned'], 'Send Back': ['warn', 'Sent back'], Rejected: ['bad', 'Not accepted'] }[m.status] || ['', m.status];
-    const w = work[m.asset_id] || { subs: [] }, subs = w.subs || [], note = (m.status === 'Send Back' || m.status === 'Rejected') && w.review?.comments;
-    const upLabel = subs.length ? 'New version' : 'Upload my work';
-    return `<div class="card stripe hover pop" data-asset="${esc(m.asset_id)}" data-cat="${esc(m.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms"><div class="thumb" style="${m.thumb ? `background-image:url('${esc(m.thumb)}')` : ''}">${m.thumb ? '' : esc((m.asset_id || '').slice(0, 8))}</div>
-      <div class="row" style="margin:12px 0 6px;align-items:flex-start"><h3 style="flex:1">${esc(m.name || m.asset_id)}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
-      <div class="muted" style="font-size:13px;margin-bottom:10px;font-weight:700">${esc(m.category || '')}${m.stage ? ' · ' + esc(m.stage) : ''}</div>
-      <div class="bar"><b data-w="${pct(m.progress)}"></b></div><div class="muted logged" data-a="${esc(m.asset_id)}" style="font-size:12px;margin-top:8px;font-weight:700"></div>
-      ${note ? `<div class="callout"><b>${m.status === 'Rejected' ? 'Faculty note' : 'Sent back'}</b>${esc(note)}</div>` : ''}
-      ${m.status === 'Submitted' ? `<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">Waiting for faculty review. You can still upload a newer version.</div>` : ''}
-      ${m.status === 'Complete' ? '' : `<div class="up"><input type="file" hidden ${acceptFor(m.category) ? `accept="${acceptFor(m.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${upLabel}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(m.category)) : 'Uploads switch on soon'}</span>
-        <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div>`}
-      ${subs.length ? `<details class="subs"><summary>${subs.length} upload${subs.length > 1 ? 's' : ''} so far</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Drive ↗</a></span></div>`).join('')}</details>` : ''}
-    </div>`; }).join('')
-    : `<div class="card" style="grid-column:1/-1;text-align:center;padding:36px 20px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="110" style="margin-bottom:10px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
+  const mineHtml = cardsHtml(cards, work, k, canUp, dt);
 
   const qHtml = Q ? `<span class="sec" data-c="4">Waiting for review (${Q.queue.length})</span>${Q.queue.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))">${Q.queue.map((x, i) => `<div class="card stripe qcard pop" data-asset="${esc(x.asset_id)}" data-name="${esc(x.name || x.asset_id)}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 30}ms">
         <div class="thumb" style="${x.thumb ? `background-image:url('${esc(x.thumb)}')` : ''}">${x.thumb ? '' : esc(x.asset_id)}</div>
@@ -487,12 +519,6 @@ async function viewEvent(id, keepY) {
     <div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Submitted</th><th>File</th><th>Note</th></tr></thead><tbody>${FS.latest.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.count > 1 ? ` <span class="chip">v${f.count}</span>` : ''}</td><td>${esc(dt(f.at))}</td><td>${f.file_id ? `<button class="lnk" data-pv="${esc(f.file_id)}" data-nm="${esc(f.file_name)}">Preview</button> <a href="${esc(driveView(f.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : ''}${f.link ? ` <a href="${esc(f.link)}" target="_blank" rel="noopener">Link ↗</a>` : ''}</td><td class="muted">${esc(f.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nobody has submitted yet.</td></tr>'}</tbody></table></div>` : '';
 
   const teamHtml = staff ? `<span class="sec" data-c="3">${k === '2d' ? 'The crew' : 'Squad status'}</span><div class="card tblw"><table class="tbl" id="crewTbl"><thead><tr><th>Student</th><th>Now</th><th>Today</th><th>Total time</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr data-name="${esc(r.name)}"><td><b>${esc(r.name)}</b></td><td class="cs"><span class="chip">…</span></td><td class="ct">–</td><td class="cl">–</td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
-  const open = h.mine.filter((m) => m.status !== 'Complete');
-  const timerHtml = !staff ? `<div class="card stripe" id="timerCard" style="--tc:var(--c2)"><div class="row"><b style="flex:1;font-size:17px">Work timer</b><span class="chip" id="tmToday">0m today</span></div>
-      <div id="tmIdle"><p class="muted" style="margin:8px 0 12px;font-size:14px">Pick what you are working on and press start. It saves as you go, and pauses by itself if you close the page.</p>
-        <select id="tmPick" aria-label="What are you working on">${open.length ? open.map((m) => `<option value="${esc(m.asset_id)}" data-stage="${esc(m.stage || '')}">${esc(m.name || m.asset_id)}</option>`).join('') : '<option value="">Nothing assigned yet</option>'}</select>
-        <button class="btn" id="tmStart" style="width:100%;margin-top:12px" ${open.length ? '' : 'disabled'}>Start timer</button></div>
-      <div id="tmRun" hidden><div class="clock" id="tmClock">00:00:00</div><div class="muted" id="tmWhat" style="margin-bottom:12px;font-weight:700"></div><button class="btn ok" id="tmStop" style="width:100%">Stop and save</button></div></div>` : '';
   const ended = ev.end && new Date(ev.end) < new Date();
   const endChip = ev.end ? `<span class="chip glass">${ended ? 'Ended' : 'Ends'} ${esc(fmtDate(ev.end))}</span>` : '';
   show(`${topbar('home')}<div class="wrap">
@@ -504,17 +530,32 @@ async function viewEvent(id, keepY) {
         <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span></div></div>
       <div class="mascotrow"><img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
-    <div class="grid tiles" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n" data-n="${+n || 0}">0</div></div>`).join('')}</div>
-    <div class="evgrid ${staff ? 'solo' : ''}"><div class="main" id="evMain">
-      ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))">${mineHtml}</div>`}
-      ${staff ? '<span class="sec" data-c="2">Live now</span><div id="liveBox"><div class="card muted" style="padding:18px">Checking who is on the clock…</div></div>' : ''}${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
-    </div>${staff ? '' : `<aside class="side">${timerHtml}</aside>`}</div>
+    <div id="liveBox"></div>
+    <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
+    <div class="evgrid solo"><div class="main" id="evMain">
+      ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div>`}
+      ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
+    </div></div>
   </div>`, () => { wireTop(); liveInit(id, h); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
 
 function wireEvent(id, k, FS) {
   const main = $('#evMain'); if (!main) return;
+  main.addEventListener('input', (e) => { if (e.target.classList.contains('prog')) $('.pval', e.target.closest('.sbx')).textContent = e.target.value + '%'; });
   main.addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-act]'); if (act) {
+      const card = act.closest('[data-asset]'), btns = $$('.stg button', card); btns.forEach((x) => { x.disabled = true; });
+      const a = act.dataset.act, rpc = a === 'start' ? sb.rpc('prod_stage_start', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage })
+        : a === 'pause' ? sb.rpc('prod_stage_pause', { p_event: id }) : sb.rpc('prod_stage_done', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage });
+      const { data } = await rpc; if (!data?.ok) { toast(data?.error || 'Could not do that.'); btns.forEach((x) => { x.disabled = false; }); return; }
+      if (a === 'done') { const r = act.getBoundingClientRect(); confetti(r.left + 20, r.top); toast(data.all_done ? 'All steps done! Now upload your work to submit.' : 'Step done. Nice work!'); }
+      else toast(a === 'start' ? 'Timer running. It saves as you go.' : 'Paused. Your time is saved.');
+      await mineRefresh(id); return;
+    }
+    const pg = e.target.closest('[data-prog]'); if (pg) {
+      const card = pg.closest('[data-asset]'), v = +$('.prog', card).value; pg.disabled = true;
+      const { data } = await sb.rpc('prod_set_progress', { p_event: id, p_asset: card.dataset.asset, p_value: v }); pg.disabled = false; toast(data?.ok ? 'Progress saved.' : 'Could not save.'); return;
+    }
     const pv = e.target.closest('[data-pv]'); if (pv) { preview(pv.dataset.pv, pv.dataset.nm); return; }
     const ub = e.target.closest('.upBtn'); if (ub) { $('input[type=file]', ub.closest('.up')).click(); return; }
     const rv = e.target.closest('[data-rv]'); if (rv) { reviewDialog(id, rv.closest('.qcard'), rv.dataset.rv); return; }
