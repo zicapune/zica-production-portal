@@ -185,6 +185,24 @@ const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.rou
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
 
+async function liveStaff(id) {
+  let LS = null, off = 0;
+  const ini = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const paint = () => {
+    const box = $('#liveBox'); if (!box || !LS) return;
+    box.innerHTML = LS.running.length ? `<div class="grid livegrid">${LS.running.map((r, i) => `<div class="card lvcard pop" style="animation-delay:${i * 40}ms"><div class="row" style="gap:10px"><span class="lav">${esc(ini(r.name))}</span><div style="min-width:0"><b>${esc(r.name)}</b><div class="muted" style="font-size:13px;font-weight:700;overflow-wrap:anywhere">${esc(r.asset_name || r.asset_id)}${r.stage ? ' · ' + esc(r.stage) : ''}</div></div></div><div class="clock lclock" data-s="${+r.started}">00:00:00</div><span class="chip ok"><i class="live"></i>On the clock</span></div>`).join('')}</div>`
+      : `<div class="card" style="text-align:center;padding:18px"><b>Nobody is on the clock right now</b><div class="muted" style="font-size:13px;margin-top:4px">When a student starts a timer, it appears here live.</div></div>`;
+    $$('#crewTbl tr[data-name]').forEach((tr) => {
+      const c = LS.crew.find((x) => x.name === tr.dataset.name); if (!c) return; const run = LS.running.some((r) => r.email === c.email), on = c.seen && LS.now - c.seen < 120000;
+      $('.cs', tr).innerHTML = run ? '<span class="chip ok"><i class="live"></i>On the clock</span>' : on ? '<span class="chip br">Online</span>' : '<span class="chip">Offline</span>';
+      $('.ct', tr).textContent = fmtMin(c.today); $('.cl', tr).textContent = fmtMin(c.total);
+    });
+    tick();
+  };
+  const tick = () => $$('.lclock').forEach((e) => { e.textContent = clock(Date.now() + off - +e.dataset.s); });
+  const load = async () => { const { data } = await sb.rpc('prod_live', { p_event: id }); if (data?.ok) { LS = data; off = data.now - Date.now(); paint(); } };
+  await load(); LIVE.t.push(setInterval(load, 15000)); LIVE.t.push(setInterval(tick, 1000));
+}
 async function liveInit(id, h) {
   stopLive();
   const student = h.cap === 'student';
@@ -196,7 +214,7 @@ async function liveInit(id, h) {
     el.innerHTML = `<span class="chip glass"><i class="live"></i>${a ? 'Academic Head online · ' : ''}${f} faculty · ${st} student${st === 1 ? '' : 's'} online</span>`;
   };
   beat(); LIVE.t.push(setInterval(beat, 25000));
-  if (!student) return;
+  if (!student) { if (h.cap !== 'student') liveStaff(id); return; }
   const paintLogged = () => $$('.logged').forEach((e) => { const m = TS.per_asset[e.dataset.a]; e.textContent = m ? `${fmtMin(m)} logged` : 'No time logged yet'; });
   const paintTimer = () => {
     const c = $('#tmClock'); if (!c) return; const act = TS.active;
@@ -468,7 +486,7 @@ async function viewEvent(id, keepY) {
   const finalStaff = (FS && staff) ? `<span class="sec" data-c="3">Final submissions</span>${FS.requests.length ? `<div class="card" style="margin-bottom:14px"><b>Resubmit requests</b><div style="display:grid;gap:10px;margin-top:10px">${FS.requests.map((r) => `<div class="rq" data-req="${esc(r.id)}"><div style="flex:1;min-width:180px"><b>${esc(r.name)}</b><div class="muted" style="font-size:13px">${esc(r.reason || 'No reason given')}</div></div>${FS.can_decide ? '<button class="btn ok sm" data-fr="1">Approve</button><button class="btn ghost sm" data-fr="0">Decline</button>' : ''}</div>`).join('')}</div></div>` : ''}
     <div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Submitted</th><th>File</th><th>Note</th></tr></thead><tbody>${FS.latest.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.count > 1 ? ` <span class="chip">v${f.count}</span>` : ''}</td><td>${esc(dt(f.at))}</td><td>${f.file_id ? `<button class="lnk" data-pv="${esc(f.file_id)}" data-nm="${esc(f.file_name)}">Preview</button> <a href="${esc(driveView(f.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : ''}${f.link ? ` <a href="${esc(f.link)}" target="_blank" rel="noopener">Link ↗</a>` : ''}</td><td class="muted">${esc(f.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nobody has submitted yet.</td></tr>'}</tbody></table></div>` : '';
 
-  const teamHtml = staff ? `<span class="sec" data-c="3">${k === '2d' ? 'The crew' : 'Squad status'}</span><div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr><td><b>${esc(r.name)}</b></td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
+  const teamHtml = staff ? `<span class="sec" data-c="3">${k === '2d' ? 'The crew' : 'Squad status'}</span><div class="card tblw"><table class="tbl" id="crewTbl"><thead><tr><th>Student</th><th>Now</th><th>Today</th><th>Total time</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr data-name="${esc(r.name)}"><td><b>${esc(r.name)}</b></td><td class="cs"><span class="chip">…</span></td><td class="ct">–</td><td class="cl">–</td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
   const open = h.mine.filter((m) => m.status !== 'Complete');
   const timerHtml = !staff ? `<div class="card stripe" id="timerCard" style="--tc:var(--c2)"><div class="row"><b style="flex:1;font-size:17px">Work timer</b><span class="chip" id="tmToday">0m today</span></div>
       <div id="tmIdle"><p class="muted" style="margin:8px 0 12px;font-size:14px">Pick what you are working on and press start. It saves as you go, and pauses by itself if you close the page.</p>
@@ -489,7 +507,7 @@ async function viewEvent(id, keepY) {
     <div class="grid tiles" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n" data-n="${+n || 0}">0</div></div>`).join('')}</div>
     <div class="evgrid ${staff ? 'solo' : ''}"><div class="main" id="evMain">
       ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))">${mineHtml}</div>`}
-      ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
+      ${staff ? '<span class="sec" data-c="2">Live now</span><div id="liveBox"><div class="card muted" style="padding:18px">Checking who is on the clock…</div></div>' : ''}${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
     </div>${staff ? '' : `<aside class="side">${timerHtml}</aside>`}</div>
   </div>`, () => { wireTop(); liveInit(id, h); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
