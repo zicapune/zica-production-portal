@@ -229,7 +229,9 @@ const EMOJIS = ['😀', '😂', '🥹', '😍', '😎', '🤔', '👍', '👏', 
 const REACTS = ['👍', '❤️', '🔥', '😂', '🎉', '👏'];
 const SENDI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
 const PICI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
-const CH = { ev: null, after: 0, msgs: [], reacts: {}, can: true, byId: {}, ment: {}, evs: [], people: [], tag: {}, open: false, unread: 0, seen: 0, sig: '', timer: null, tick: 0, cap: '' };
+const TRAYHELP = '<p class="muted trn">Add .webp or .png stickers saved on your phone (Files, Downloads or a sticker-maker app), or turn any picture into one. Stickers inside WhatsApp itself cannot be read by a website, so export them to your gallery first.</p>';
+const STKI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6l8-8V7a4 4 0 0 0-4-4z"/><path d="M21 13h-4a4 4 0 0 0-4 4v4"/><path d="M8.5 9.5h.01M14.5 9.5h.01"/><path d="M8.5 14c1 1 2.5 1.2 3.5.8"/></svg>';
+const CH = { stage: [], stk: null, ev: null, after: 0, msgs: [], reacts: {}, can: true, byId: {}, ment: {}, evs: [], people: [], tag: {}, open: false, unread: 0, seen: 0, sig: '', timer: null, tick: 0, cap: '' };
 
 function chatEvents() { return CH.evs || []; }
 function chatDestroy() { clearInterval(CH.timer); CH.timer = null; CH.ev = null; CH.open = false; CH.evs = []; $('#chatRoot')?.remove(); }
@@ -242,8 +244,9 @@ function chatMount() {
       <div class="msgs" id="chMsgs" aria-live="polite"></div>
       <div class="cfoot"><div class="bar cup" id="chUp" hidden><b style="width:0"></b></div>
         <div id="chRO" class="cro muted" hidden>You can read this chat but not post in it.</div>
-        <div id="chFoot" class="composer"><div class="pop2" id="tagPop" hidden></div><div class="pop2 em" id="emPop" hidden></div>
-          <button class="ic2" id="emBtn" aria-label="Add emoji">☺</button><button class="ic2" id="imBtn" aria-label="Add a picture">${PICI}</button><input type="file" id="imFile" accept="image/*" hidden style="display:none">
+        <div class="stage2" id="chStage" hidden></div>
+        <div id="chFoot" class="composer"><div class="pop2" id="tagPop" hidden></div><div class="pop2 em" id="emPop" hidden></div><div class="pop2 trayp" id="stPop" hidden></div>
+          <button class="ic2" id="emBtn" aria-label="Add emoji">☺</button><button class="ic2" id="stBtn" aria-label="Stickers" title="Stickers">${STKI}</button><button class="ic2" id="imBtn" aria-label="Add pictures" title="Pictures">${PICI}</button><input type="file" id="imFile" accept="image/*" multiple hidden style="display:none"><input type="file" id="stFile" accept="image/*" multiple hidden style="display:none">
           <textarea id="chIn" rows="1" maxlength="1000" placeholder="Message… (@ tags)" aria-label="Message"></textarea><button class="send" id="chSend" aria-label="Send">${SENDI}</button></div></div>
     </section>
     <button class="cfab" id="chFab" aria-label="Open team chat" title="Chat with the crew"><img src="assets/art/robot.webp" alt="" width="84" height="84"><span class="badge" id="chBadge" hidden>0</span></button>`;
@@ -281,13 +284,15 @@ async function chatSetEvent(id) {
   await chatPoll(true);
 }
 function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(CH.byId[uid]?.name || CH.ment[uid] || 'someone')}</span>`).replace(/\n/g, '<br>'); }
+function imgOne(line) { const [path, name] = String(line).split('|'); return /^chat\//.test(path) ? `<a href="${esc(pubUrl(path))}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(pubUrl(path))}" alt="${esc(name || 'picture')}"></a>` : `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
 function chatBubble(m) {
   let body;
-  if (m.kind === 'img') { const [path, name] = String(m.text).split('|'); body = /^chat\//.test(path) ? `<a href="${esc(pubUrl(path))}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(pubUrl(path))}" alt="${esc(name || 'picture')}"></a>` : `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
-  else if (m.kind === 'sticker') body = '<span class="muted">sent a sticker</span>'; else body = chatText(m.text);
+  if (m.kind === 'img') { const L = String(m.text).split('\n').filter(Boolean); body = L.length > 1 ? `<div class="calb n${Math.min(L.length, 4)}">${L.map((l) => imgOne(l)).join('')}</div>` : imgOne(L[0] || ''); }
+  else if (m.kind === 'sticker') body = `<img class="cstk" loading="lazy" src="${esc(pubUrl(m.text))}" alt="sticker">${m.mine ? '' : `<button class="stsave" data-save="${esc(m.text)}" title="Save to my stickers" aria-label="Save to my stickers">+ Save</button>`}`;
+  else body = chatText(m.text);
   const rs = (CH.reacts[m.id] || []).map((r) => `<button class="rx ${r.mine ? 'me' : ''}" data-m="${esc(m.id)}" data-e="${esc(r.e)}">${r.e} ${r.n}</button>`).join('');
   const del = (m.mine || CH.cap === 'admin') ? `<button class="mdel" data-del="${esc(m.id)}" aria-label="Delete message" title="Delete">×</button>` : '';
-  return `<div class="msg ${m.mine ? 'mine' : ''}" data-id="${esc(m.id)}"><div class="bub">${m.mine ? '' : `<div class="who">${esc(m.name)}${m.role !== 'student' ? ` <i class="rl">${m.role === 'admin' ? 'Academic Head' : 'Faculty'}</i>` : ''}</div>`}${body}<div class="meta">${new Date(m.time_ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}${del}</div></div>
+  return `<div class="msg ${m.mine ? 'mine' : ''}" data-id="${esc(m.id)}"><div class="bub${m.kind === 'sticker' ? ' stkb' : ''}">${m.mine ? '' : `<div class="who">${esc(m.name)}${m.role !== 'student' ? ` <i class="rl">${m.role === 'admin' ? 'Academic Head' : 'Faculty'}</i>` : ''}</div>`}${body}<div class="meta">${new Date(m.time_ms).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}${del}</div></div>
     <div class="rxs">${rs}${CH.can ? `<span class="rxadd"><button class="rx add" aria-label="React">☺</button><span class="rxpick">${REACTS.map((e) => `<button data-m="${esc(m.id)}" data-e="${e}">${e}</button>`).join('')}</span></span>` : ''}</div></div>`;
 }
 function chatPaint(force) {
@@ -320,7 +325,8 @@ function chatWire() {
     if (!data?.ok) { toast(data?.error || 'Could not send.'); return false; } await chatPoll(false); box.scrollTop = box.scrollHeight; return true;
   };
   const sendText = async () => {
-    let t = inp.value.trim(); if (!t) return; Object.entries(CH.tag).sort((a, b) => b[0].length - a[0].length).forEach(([n, uid]) => { t = t.split('@' + n).join('@[' + uid + ']'); });
+    let t = inp.value.trim(); if (!t && !CH.stage.length) return;
+    if (CH.stage.length) { send.disabled = true; const ok = await sendStage(); send.disabled = false; if (!ok) return; if (!t) return; } Object.entries(CH.tag).sort((a, b) => b[0].length - a[0].length).forEach(([n, uid]) => { t = t.split('@' + n).join('@[' + uid + ']'); });
     if (await doSend('text', t)) { inp.value = ''; CH.tag = {}; inp.style.height = ''; }
   };
   send.addEventListener('click', sendText);
@@ -339,19 +345,61 @@ function chatWire() {
   $('#emBtn').addEventListener('click', () => { $('#emPop').hidden = !$('#emPop').hidden; });
   $('#emPop').innerHTML = EMOJIS.map((e) => `<button>${e}</button>`).join('');
   $('#emPop').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp.value += b.textContent; inp.focus(); });
-  $('#imBtn').addEventListener('click', () => $('#imFile').click());
-  $('#imFile').addEventListener('change', async (e) => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (!/^image\//.test(f.type)) { toast('Please choose a picture.'); return; }
-    const prog = $('#chUp'); prog.hidden = false; prog.firstElementChild.style.width = '15%';
+  /* pictures: pick several (or paste), see them in a strip, send as one album */
+  const stripe = () => {
+    const el = $('#chStage'); el.hidden = !CH.stage.length;
+    el.innerHTML = CH.stage.map((x, i) => `<span class="sg"><img src="${x.url}" alt=""><button data-rm="${i}" aria-label="Remove">×</button></span>`).join('') + (CH.stage.length < 10 ? '<button class="sgadd" data-add="1" aria-label="Add more">+</button>' : '');
+  };
+  const stageAdd = (files) => {
+    const imgs = [...files].filter((f) => /^image\//.test(f.type)); if (files.length && !imgs.length) toast('Please choose pictures.');
+    imgs.slice(0, 10 - CH.stage.length).forEach((f) => CH.stage.push({ f, url: URL.createObjectURL(f) })); if (CH.stage.length + imgs.length > 10 && imgs.length) toast('Up to 10 pictures at a time.'); stripe();
+  };
+  const stageClear = () => { CH.stage.forEach((x) => URL.revokeObjectURL(x.url)); CH.stage = []; stripe(); };
+  $('#chStage').addEventListener('click', (e) => { const r = e.target.closest('[data-rm]'), a = e.target.closest('[data-add]'); if (r) { URL.revokeObjectURL(CH.stage[+r.dataset.rm].url); CH.stage.splice(+r.dataset.rm, 1); stripe(); } if (a) $('#imFile').click(); });
+  $('#imBtn').addEventListener('click', () => { $('#stPop').hidden = true; $('#imFile').click(); });
+  $('#imFile').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; stageAdd(fs); inp.focus(); });
+  inp.addEventListener('paste', (e) => { const fs = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); stageAdd(fs); } });
+  const prep = async (f, kind) => {   // returns {blob, ext, ct}
+    const keep = (kind === 'stk' ? /image\/(webp|png|gif)/ : /image\/gif/).test(f.type) && f.size <= (kind === 'stk' ? 700 * 1024 : 6 * 1024 * 1024);
+    if (keep) return { blob: f, ext: f.type.split('/')[1], ct: f.type };      // keeps animation + transparency
+    const bmp = await createImageBitmap(f), max = kind === 'stk' ? 512 : 1280, sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc); const cx = cv.getContext('2d');
+    if (kind !== 'stk') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); } cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    if (kind === 'stk') { let b = await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9)); if (b && b.type === 'image/webp') return { blob: b, ext: 'webp', ct: 'image/webp' }; b = await new Promise((r) => cv.toBlob(r, 'image/png')); return { blob: b, ext: 'png', ct: 'image/png' }; }
+    return { blob: await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.82)), ext: 'jpg', ct: 'image/jpeg' };
+  };
+  const upload = async (f, kind) => {
+    const { blob, ext, ct } = await prep(f, kind); const path = `chat/${CH.ev}/${kind === 'stk' ? 's-' : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: ct }); if (error) throw error; return { path, size: blob.size };
+  };
+  const sendStage = async () => {
+    const prog = $('#chUp'), bar = prog.firstElementChild, items = CH.stage.slice(), lines = []; prog.hidden = false; bar.style.width = '6%';
     try {
-      const bmp = await createImageBitmap(f); const sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); prog.firstElementChild.style.width = '45%';
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.82)); const path = `chat/${CH.ev}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: 'image/jpeg' }); prog.firstElementChild.style.width = '85%';
-      if (error) throw error; const ok = await doSend('img', `${path}|${f.name.slice(0, 60)}|${blob.size}`); prog.firstElementChild.style.width = '100%'; if (ok) toast('Picture sent.');
-    } catch (er) { toast('Could not upload that picture. Try a smaller one.'); }
-    setTimeout(() => { prog.hidden = true; prog.firstElementChild.style.width = '0'; }, 600);
+      for (let i = 0; i < items.length; i++) { const u = await upload(items[i].f, 'img'); lines.push(`${u.path}|${items[i].f.name.slice(0, 50).replace(/[|\n]/g, ' ')}|${u.size}`); bar.style.width = Math.round(((i + 1) / items.length) * 90) + '%'; }
+      if (!(await doSend('img', lines.join('\n')))) throw new Error('send');
+      stageClear(); toast(items.length > 1 ? items.length + ' pictures sent.' : 'Picture sent.'); return true;
+    } catch (er) { toast('Could not upload. Check your connection and try again.'); return false; }
+    finally { bar.style.width = '100%'; setTimeout(() => { prog.hidden = true; bar.style.width = '0'; }, 500); }
+  };
+  /* stickers: your own tray, from any picture on your phone (WhatsApp-style) */
+  const tray = async (force) => {
+    if (CH.stk === null || force) { const { data } = await sb.rpc('prod_sticker_list'); CH.stk = data || []; }
+    $('#stPop').innerHTML = `<div class="trh"><b>My stickers</b><span class="muted">Tap to send</span></div><div class="trg"><button class="tradd" data-new="1" aria-label="Add stickers from your phone"><span>+</span>Add</button>${CH.stk.map((x) => `<span class="tri"><button data-send="${esc(x.path)}" aria-label="Send sticker"><img loading="lazy" src="${esc(pubUrl(x.path))}" alt=""></button><i data-del="${esc(x.id)}" role="button" aria-label="Remove sticker">×</i></span>`).join('')}</div>${CH.stk.length ? '' : TRAYHELP}`;
+  };
+  $('#stBtn').addEventListener('click', async () => { const p = $('#stPop'); $('#emPop').hidden = true; p.hidden = !p.hidden; if (!p.hidden) { await tray(); } });
+  $('#emBtn').addEventListener('click', () => { $('#stPop').hidden = true; });
+  $('#stPop').addEventListener('click', async (e) => {
+    const sn = e.target.closest('[data-send]'), nw = e.target.closest('[data-new]'), dl = e.target.closest('[data-del]');
+    if (nw) { $('#stFile').click(); return; }
+    if (dl) { await sb.rpc('prod_sticker_delete', { p_id: dl.dataset.del }); await tray(true); return; }
+    if (sn && (await doSend('sticker', sn.dataset.send))) $('#stPop').hidden = true;
   });
+  $('#stFile').addEventListener('change', async (e) => {
+    const fs = [...e.target.files].filter((f) => /^image\//.test(f.type)).slice(0, 20); e.target.value = ''; if (!fs.length) return; let n = 0, bad = 0;
+    for (const f of fs) { try { const u = await upload(f, 'stk'); const { data } = await sb.rpc('prod_sticker_add', { p_path: u.path, p_label: f.name.replace(/\.[^.]+$/, '').slice(0, 40) }); if (data?.ok) n++; else { bad++; if (data?.error) toast(data.error); } } catch (er) { bad++; } }
+    toast(n ? `${n} sticker${n > 1 ? 's' : ''} added.` + (bad ? ` ${bad} failed.` : '') : 'Could not add that sticker.'); await tray(true);
+  });
+  box.addEventListener('click', async (e) => { const sv = e.target.closest('[data-save]'); if (!sv) return; const { data } = await sb.rpc('prod_sticker_add', { p_path: sv.dataset.save, p_label: 'saved' }); toast(data?.ok ? (data.dup ? 'Already in your stickers.' : 'Saved to your stickers.') : (data?.error || 'Could not save.')); CH.stk = null; });
 }
 function chatSync(preferId) {
   // Each production has its own chat. On a production page you only ever see that production's chat.
