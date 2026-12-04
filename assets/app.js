@@ -180,7 +180,7 @@ async function loadHomes() {
 
 /* ---------- live bits: presence + work timer (per event page) ---------- */
 const LIVE = { t: [] };
-function stopLive() { LIVE.t.forEach(clearInterval); LIVE.t = []; }
+function stopLive() { LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
@@ -190,7 +190,7 @@ async function liveInit(id, h) {
   const student = h.cap === 'student';
   let TS = { active: null, per_asset: {}, today_min: 0 }, off = 0;
   const beat = async () => {
-    if (document.hidden) return;
+    if (document.hidden && !TS.active) return;   // a running timer keeps the heartbeat alive even when the tab is in the background
     const { data } = await sb.rpc('prod_beat', { p_event: id }); const el = $('#online'); if (!el || !data?.ok) return;
     const on = data.online || [], f = on.filter((x) => x.role === 'faculty').length, a = on.filter((x) => x.role === 'admin').length, st = on.filter((x) => x.role === 'student').length;
     el.innerHTML = `<span class="chip glass"><i class="live"></i>${a ? 'Academic Head online · ' : ''}${f} faculty · ${st} student${st === 1 ? '' : 's'} online</span>`;
@@ -206,6 +206,7 @@ async function liveInit(id, h) {
   };
   const loadTimer = async () => { const { data } = await sb.rpc('prod_timer_state', { p_event: id }); if (data?.ok) { TS = data; off = data.active ? data.active.now - Date.now() : 0; paintTimer(); } };
   await loadTimer(); LIVE.t.push(setInterval(paintTimer, 1000)); LIVE.t.push(setInterval(loadTimer, 60000));
+  LIVE.vis = () => { if (!document.hidden) { beat(); loadTimer(); } }; document.addEventListener('visibilitychange', LIVE.vis);
   $('#tmStart')?.addEventListener('click', async (e) => {
     const sel = $('#tmPick'); if (!sel.value) { toast('Pick what you are working on first.'); return; }
     const b = e.currentTarget; b.disabled = true; const { data } = await sb.rpc('prod_timer_start', { p_event: id, p_asset: sel.value, p_stage: sel.selectedOptions[0].dataset.stage || '' });
@@ -222,10 +223,10 @@ const EMOJIS = ['😀', '😂', '🥹', '😍', '😎', '🤔', '👍', '👏', 
 const REACTS = ['👍', '❤️', '🔥', '😂', '🎉', '👏'];
 const SENDI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>';
 const PICI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
-const CH = { ev: null, after: 0, msgs: [], reacts: {}, can: true, byId: {}, people: [], tag: {}, open: false, unread: 0, seen: 0, sig: '', timer: null, tick: 0, cap: '' };
+const CH = { ev: null, after: 0, msgs: [], reacts: {}, can: true, byId: {}, ment: {}, evs: [], people: [], tag: {}, open: false, unread: 0, seen: 0, sig: '', timer: null, tick: 0, cap: '' };
 
-function chatEvents() { return ME && ME.role !== 'none' ? ME.events || [] : []; }
-function chatDestroy() { clearInterval(CH.timer); CH.timer = null; CH.ev = null; CH.open = false; $('#chatRoot')?.remove(); }
+function chatEvents() { return CH.evs || []; }
+function chatDestroy() { clearInterval(CH.timer); CH.timer = null; CH.ev = null; CH.open = false; CH.evs = []; $('#chatRoot')?.remove(); }
 function chatMount() {
   if ($('#chatRoot')) return;
   const r = document.createElement('div'); r.id = 'chatRoot';
@@ -266,14 +267,14 @@ function chatHead() {
 }
 async function chatSetEvent(id) {
   if (!id || CH.ev === id || !chatEvents().some((e) => e.id === id)) return;
-  CH.ev = id; lsSet('zp-chat-ev', id); Object.assign(CH, { after: 0, msgs: [], reacts: {}, sig: '', tag: {}, unread: 0, people: [], byId: {}, tick: 0 });
+  CH.ev = id; lsSet('zp-chat-ev', id); Object.assign(CH, { after: 0, msgs: [], reacts: {}, sig: '', tag: {}, unread: 0, people: [], byId: {}, ment: {}, tick: 0 });
   const stored = lsGet('zp-seen-' + id); CH.seen = stored === null ? -1 : +stored;
   const ev = chatEvents().find((e) => e.id === id); CH.cap = ev?.cap || '';
   chatHead(); chatBadge(); const box = $('#chMsgs'); if (box) box.innerHTML = '<div class="muted" style="text-align:center;padding:40px 10px;font-weight:700">Loading messages…</div>';
   sb.rpc('prod_people', { p_event: id }).then(({ data }) => { if (CH.ev !== id) return; CH.people = data || []; CH.byId = Object.fromEntries(CH.people.map((x) => [x.id, x])); CH.sig = ''; chatPaint(); });
   await chatPoll(true);
 }
-function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(CH.byId[uid]?.name || 'someone')}</span>`).replace(/\n/g, '<br>'); }
+function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(CH.byId[uid]?.name || CH.ment[uid] || 'someone')}</span>`).replace(/\n/g, '<br>'); }
 function chatBubble(m) {
   let body;
   if (m.kind === 'img') { const [path, name] = String(m.text).split('|'); body = /^chat\//.test(path) ? `<a href="${esc(pubUrl(path))}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(pubUrl(path))}" alt="${esc(name || 'picture')}"></a>` : `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
@@ -285,7 +286,7 @@ function chatBubble(m) {
 }
 function chatPaint(force) {
   const box = $('#chMsgs'); if (!box || (!CH.open && !force)) return;
-  const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts, CH.can, Object.keys(CH.byId).length]); if (sig === CH.sig) return; CH.sig = sig;
+  const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts, CH.can, Object.keys(CH.byId).length, Object.keys(CH.ment).length]); if (sig === CH.sig) return; CH.sig = sig;
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   box.innerHTML = CH.msgs.length ? CH.msgs.map(chatBubble).join('') : '<div class="muted" style="text-align:center;padding:40px 10px;font-weight:700">No messages yet. Say hi 👋</div>';
   if (near) box.scrollTop = box.scrollHeight;
@@ -293,7 +294,7 @@ function chatPaint(force) {
 async function chatPoll(first) {
   const id = CH.ev; if (!id) return;
   const { data } = await sb.rpc('prod_chat_list', { p_event: id, p_after: first ? 0 : CH.after }); if (!data?.ok || CH.ev !== id) return;
-  CH.can = data.can_post; CH.reacts = data.reacts || {}; const seen = new Set(CH.msgs.map((m) => m.id)); const fresh = [];
+  CH.can = data.can_post; CH.reacts = data.reacts || {}; Object.assign(CH.ment, data.mentions || {}); const seen = new Set(CH.msgs.map((m) => m.id)); const fresh = [];
   (data.messages || []).forEach((m) => { if (!seen.has(m.id)) { CH.msgs.push(m); fresh.push(m); } CH.after = Math.max(CH.after, m.time_ms); });
   CH.msgs = CH.msgs.slice(-150);
   if (CH.seen < 0) { CH.seen = CH.after; lsSet('zp-seen-' + id, String(CH.seen)); }   // first ever visit: nothing counts as unread
@@ -347,10 +348,15 @@ function chatWire() {
   });
 }
 function chatSync(preferId) {
-  const evs = chatEvents(); if (!evs.length) { chatDestroy(); return; }
+  // Each production has its own chat. On a production page you only ever see that production's chat.
+  // On the home / admin pages only staff (several productions) get a chooser; a student gets none there.
+  const all = ME && ME.role !== 'none' ? ME.events || [] : [];
+  const staff = all.some((e) => e.cap && e.cap !== 'student');
+  CH.evs = preferId ? all.filter((e) => e.id === preferId) : (staff ? all : (all.length === 1 ? all : []));
+  if (!CH.evs.length) { chatDestroy(); return; }
   chatMount();
-  const want = preferId && evs.some((e) => e.id === preferId) ? preferId : (CH.ev && evs.some((e) => e.id === CH.ev) ? CH.ev : (evs.some((e) => e.id === lsGet('zp-chat-ev')) ? lsGet('zp-chat-ev') : evs[0].id));
-  if (!CH.ev) { chatSetEvent(want); } else if (CH.ev !== want && preferId) { chatSetEvent(want); } else chatHead();
+  const want = preferId && CH.evs.some((e) => e.id === preferId) ? preferId : (CH.ev && CH.evs.some((e) => e.id === CH.ev) ? CH.ev : (CH.evs.some((e) => e.id === lsGet('zp-chat-ev')) ? lsGet('zp-chat-ev') : CH.evs[0].id));
+  if (!CH.ev) { chatSetEvent(want); } else if (CH.ev !== want) { chatSetEvent(want); } else chatHead();
 }
 
 /* ---------- uploads: Drive through the helper script, live % bar ---------- */
