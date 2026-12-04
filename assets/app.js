@@ -589,6 +589,7 @@ async function feedInit(id) {
     else {
       const fresh = add(data.items); if (data.items.length) FEED.since = Math.max(FEED.since, ...data.items.map((i) => i.t));
       if (FEED.off > 0) FEED.off += fresh.filter((i) => actMsg(i)).length;
+      if (fresh.some((i) => i.forMe && ['assigned', 'unassigned', 'collab', 'deadline', 'archived', 'sent_back', 'rejected', 'approved'].includes(i.type)) && $('#mineGrid')) mineRefresh(id);
       const pops = fresh.filter((i) => !i.mine && actMsg(i)); pops.slice(0, 3).forEach((i, n) => setTimeout(() => toast(actMsg(i).t), n * 3000)); if (pops.length > 3) setTimeout(() => toast(`…and ${pops.length - 3} more updates from the team`), 9000);
     }
     feedPaint();
@@ -616,11 +617,11 @@ async function achInit(id, k) {
     const subs = list.filter((r) => r.submitted > 0 || r.final).sort((a, b) => (b.approved - a.approved) || (b.submitted - a.submitted));
     const subRows = subs.map((r) => `<div class="asub"><span class="ach-n">${esc(r.name)}</span>${r.approved ? `<span class="chip ok">🏆 ${r.approved} approved</span>` : ''}${r.submitted - r.approved > 0 ? `<span class="chip br">📤 ${r.submitted - r.approved} in QA</span>` : ''}${r.final ? '<span class="chip">📦 Final in</span>' : ''}</div>`).join('');
     box.innerHTML = head + (mine ? `<p class="ame">You: <b>${esc(fmtH(mine.hours))}</b> logged · #${mi + 1} of ${list.length}${mi ? '. Keep your timer honest and the bar will follow.' : '. Top of the board!'}</p>` : '') +
-      `<div class="asec">Hours dedicated</div>${rows}${list.length > 8 ? `<button class="btn sm ghost" data-ach="more" style="margin-top:8px">${all ? 'Show top 8' : 'Show everyone (' + list.length + ')'}</button>` : ''}` +
+      `<div class="asec">Hours dedicated</div>${rows}${HOMES[id]?.cap === 'student' ? '<button class="btn sm ghost" data-hrs="1" style="margin:8px 0 0 8px" title="Timer ran while you were away? Lower your time to what you really worked.">⏱ Correct my hours</button>' : ''}${list.length > 8 ? `<button class="btn sm ghost" data-ach="more" style="margin-top:8px">${all ? 'Show top 8' : 'Show everyone (' + list.length + ')'}</button>` : ''}` +
       `<div class="asec">Submissions</div>${subRows || '<p class="muted" style="margin:0;font-weight:700">No submissions yet. The first one gets the confetti.</p>'}` +
       (D.finalApplies ? `<p style="font-size:13px;margin:10px 0 0"><b>Final submissions:</b> ${list.filter((r) => r.final).length} of ${list.length} in</p>` : '');
   };
-  box.addEventListener('click', (e) => { if (e.target.closest('[data-ach]')) { all = !all; paint(); } });
+  box.addEventListener('click', (e) => { if (e.target.closest('[data-ach]')) { all = !all; paint(); } if (e.target.closest('[data-hrs]')) hoursModal(id); });
   const load = async () => { if (document.hidden && D) return; const { data } = await sb.rpc('prod_leaderboard', { p_event: id }); if (data?.ok) { D = data; paint(); } };
   box.innerHTML = '<div class="xh"><b>🏆 Achievements</b></div><p class="muted" style="margin:6px 0 0">Loading…</p>'; await load(); LIVE.t.push(setInterval(load, 60000));
 }
@@ -654,13 +655,200 @@ async function libInit(id, k) {
 }
 
 async function rosterInit(id) {
-  const box = $('#rosterBox'); if (!box) return; const { data } = await sb.rpc('prod_roster', { p_event: id }); if (!data?.ok) { box.remove(); return; }
-  const list = data.list || [], ago = (ms) => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-  box.innerHTML = `<details class="card roster"><summary><b>Class roster</b> <span class="muted">(${list.length} students)</span></summary><div class="tblw"><table class="tbl"><thead><tr><th>Student</th><th>Assets</th><th>Instructions read</th><th>Last seen</th><th>E-mails sent</th></tr></thead><tbody>${list.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.email)}</div></td>
+  const box = $('#rosterBox'); if (!box) return; const list = await getRoster(id); if (!list) { box.remove(); return; } const adm = HOMES[id]?.cap === 'admin';
+  const ago = (ms) => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  box.innerHTML = `<details class="card roster"><summary><b>Class roster</b> <span class="muted">(${list.length} students)</span></summary><div class="tblw"><table class="tbl"><thead><tr><th>Student</th><th>Assets</th><th>Instructions read</th><th>Last seen</th><th>E-mails sent</th>${adm ? '<th>Send</th>' : ''}</tr></thead><tbody>${list.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.email)}</div></td>
     <td>${r.assets.length ? `<b>${r.assets.length}</b> · ${r.assets.slice(0, 6).map((a) => `<span class="chip" title="${esc(a.status)}">${esc(a.id)}</span>`).join(' ')}${r.assets.length > 6 ? ' +' + (r.assets.length - 6) : ''}` : '<span class="muted">none yet</span>'}</td>
-    <td>${r.ack ? '✓' : '<span class="muted">—</span>'}</td><td>${esc(ago(r.seen))}</td><td class="muted" style="font-size:12px">Remind ${r.mails.Reminder} · Motivate ${r.mails.Motivation} · Congrats ${r.mails.Congratulations}</td></tr>`).join('')}</tbody></table></div></details>`;
+    <td>${r.ack ? '✓' : '<span class="muted">—</span>'}</td><td>${esc(ago(r.seen))}</td><td class="muted" style="font-size:12px">Remind ${r.mails.Reminder} · Motivate ${r.mails.Motivation} · Congrats ${r.mails.Congratulations}</td>${adm ? `<td class="nb"><button class="btn sm ghost" data-ng="Reminder" data-em="${esc(r.email)}">Remind</button><button class="btn sm ghost" data-ng="Motivation" data-em="${esc(r.email)}">Motivate</button><button class="btn sm ghost" data-ng="Congratulations" data-em="${esc(r.email)}">Congrats</button></td>` : ''}</tr>`).join('')}</tbody></table></div></details>`;
+  box.onclick = (e) => { const b = e.target.closest('[data-ng]'); if (b) nudgeModal(id, list.find((z) => z.email === b.dataset.em), b.dataset.ng); };
 }
-function xtraInit(id, k, staff) { CUR_EV = id; feedInit(id); achInit(id, k); libInit(id, k); if (staff) rosterInit(id); }
+
+/* ---------- assets: staff manager, student board, e-mails, hour corrections ---------- */
+const ROS = {};
+async function getRoster(id) { if (!(id in ROS)) { const { data } = await sb.rpc('prod_roster', { p_event: id }); ROS[id] = data?.ok ? data.list : null; } return ROS[id]; }
+const dueTxt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
+const stageOf = (x) => (x.approved ? ['ok', 'Approved'] : !x.holders.length ? ['', 'Open'] : x.holders.some((h) => h.status === 'Submitted') ? ['br', 'In review'] : x.holders.some((h) => h.status === 'Send Back') ? ['warn', 'Sent back'] : x.holders.some((h) => h.status === 'In Progress') ? ['br', 'In progress'] : ['', 'Assigned']);
+async function mailAfter(ev, kind, body) {
+  try { const r = await bridge('mail', { event: ev, kind, ...body }); toast(r.off ? 'Saved. E-mails are switched off for this production.' : r.mailed ? `E-mail sent (${r.mailed}).` : 'Saved. No e-mail needed.'); }
+  catch (e) { toast('Saved. The e-mail did not go: ' + (e.message || 'helper not reachable')); }
+}
+const rpcDo = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error || !data?.ok) { toast(data?.error || 'That did not work. Please try again.'); return null; } return data; };
+
+async function amInit(id, k, staff) {
+  const box = $('#amBox'); if (!box) return;
+  let A = null, ST = null; const f = { q: '', st: 'all', sel: new Set() };
+  const admin = () => A?.cap === 'admin';
+  const people = async () => (await getRoster(id)) || [];
+  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok) { A = data; paint(); } };
+  const matches = (x) => { const [, lb] = stageOf(x); const q = f.q.toLowerCase(); return (!q || (x.id + ' ' + nice(x.name, x.id) + ' ' + x.category + ' ' + x.holders.map((h) => h.name).join(' ')).toLowerCase().includes(q)) && (f.st === 'all' || (f.st === 'open' && lb === 'Open') || (f.st === 'work' && ['In progress', 'Assigned', 'Sent back'].includes(lb)) || (f.st === 'review' && lb === 'In review') || (f.st === 'done' && lb === 'Approved')); };
+  const rowHtml = (x) => {
+    const [cl, lb] = stageOf(x), ad = admin(), int = x.interest;
+    const holders = x.holders.map((h) => `<button class="hchip" ${ad ? `data-hold="${esc(h.aid)}"` : 'disabled'} title="${ad ? 'Manage' : ''}">${h.collab ? '🤝 ' : ''}${esc(h.mine ? 'You' : h.name)}${h.stages ? ` <i>${h.stages.length} step${h.stages.length > 1 ? 's' : ''}</i>` : ''}</button>`).join('');
+    const nInt = Array.isArray(int) ? int.length : 0;
+    return `<div class="arowc${f.sel.has(x.id) ? ' sel' : ''}" data-id="${esc(x.id)}">
+      ${ad && !x.holders.length ? `<label class="selb"><input type="checkbox" data-sel="${esc(x.id)}" ${f.sel.has(x.id) ? 'checked' : ''} aria-label="Select ${esc(x.id)}"></label>` : ''}
+      <div class="athumb" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : esc(x.id)}</div>
+      <div class="ainfo"><div class="at1"><b>${esc(x.id)}</b> · ${esc(nice(x.name, x.id))}</div>
+        <div class="at2"><span class="chip ${cl}">${lb}</span>${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}${nInt ? `<button class="chip lnk" data-int="${esc(x.id)}">💡 ${nInt} interested</button>` : ''}${holders}</div></div>
+      ${ad ? `<div class="aact"><button class="btn sm" data-asg="${esc(x.id)}">${x.holders.length ? 'Assign more' : 'Assign'}</button><button class="btn sm ghost" data-dl="${esc(x.id)}" title="Deadline" aria-label="Deadline">📅</button><button class="btn sm ghost" data-col="${esc(x.id)}" title="Add a collaborator" aria-label="Collaborator">🤝</button><button class="btn sm ghost" data-ref="${esc(x.id)}" title="Replace reference sheet" aria-label="Reference sheet">📎</button><button class="btn sm ghost" data-arc="${esc(x.id)}" title="Archive" aria-label="Archive">🗄</button></div>` : ''}</div>`;
+  };
+  const paint = () => {
+    if (!A) return; const ad = admin(), list = A.list, vis = list.filter(matches), cats = [...new Set(vis.map((x) => x.category))];
+    const cnt = (st) => list.filter((x) => { const lb = stageOf(x)[1]; return st === 'all' || (st === 'open' && lb === 'Open') || (st === 'work' && ['In progress', 'Assigned', 'Sent back'].includes(lb)) || (st === 'review' && lb === 'In review') || (st === 'done' && lb === 'Approved'); }).length;
+    const chips = [['all', 'All'], ['open', 'Open'], ['work', 'In progress'], ['review', 'In review'], ['done', 'Approved']].map(([v, l]) => `<button class="fchip${f.st === v ? ' on' : ''}" data-fs="${v}">${l} <b>${cnt(v)}</b></button>`).join('');
+    const sc = $('#amSearch')?.value; const focus = document.activeElement?.id === 'amSearch';
+    $('#amList').innerHTML = vis.length ? cats.map((c) => `<div class="acat"><h4>${esc(c)} <span class="muted">${vis.filter((x) => x.category === c).length}</span></h4><div class="agrid">${vis.filter((x) => x.category === c).map(rowHtml).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing matches. Try another filter.</p></div>';
+    $('#amChips').innerHTML = chips;
+    const bar = $('#amBulk'); bar.hidden = !(ad && f.sel.size);
+    if (ad && f.sel.size) bar.querySelector('b').textContent = f.sel.size + ' selected';
+  };
+  const bulkOpts = async () => (await people()).map((p) => `<option value="${esc(p.email)}">${esc(p.name)}</option>`).join('');
+  box.innerHTML = `<div class="amtools"><input id="amSearch" placeholder="Search assets or people…" aria-label="Search assets"><div class="fchips" id="amChips"></div></div>
+    <div class="bulkbar" id="amBulk" hidden><b></b><select id="amBulkWho" aria-label="Student"></select><button class="btn sm" id="amBulkGo">Assign selected</button><button class="btn sm ghost" id="amBulkClr">Clear</button></div>
+    <div id="amList"><div class="muted" style="font-weight:700;padding:8px">Loading assets…</div></div>
+    <details class="card roster" id="amArch" style="margin-top:14px" hidden><summary><b>Archived assets</b> <span class="muted" id="amArchN"></span></summary><div id="amArchList" style="margin-top:10px"></div></details>`;
+  $('#amSearch').addEventListener('input', (e) => { f.q = e.target.value; paint(); $('#amSearch').focus(); });
+  $('#amChips').addEventListener('click', (e) => { const b = e.target.closest('[data-fs]'); if (b) { f.st = b.dataset.fs; paint(); } });
+  $('#amClr, #amBulkClr', box); $('#amBulkClr').addEventListener('click', () => { f.sel.clear(); paint(); });
+  $('#amBulkGo').addEventListener('click', async () => { const who = $('#amBulkWho').value; if (!who || !f.sel.size) return; if (!confirm(`Give ${f.sel.size} asset(s) to this student? (No e-mail is sent for bulk assignment.)`)) return;
+    const r = await rpcDo('prod_bulk_assign', { p_event: id, p_email: who, p_assets: [...f.sel] }); if (r) { toast(`${r.assigned.length} assigned to ${r.student}${r.skipped.length ? `, ${r.skipped.length} skipped (already held)` : ''}.`); f.sel.clear(); await load(); } });
+
+  const holdModal = (x, h) => {
+    const steps = h.stages || x.ord;
+    modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">${esc(h.name)} on ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">${h.collab ? 'Collaborator. ' : ''}Time already logged and steps already finished are kept. Released steps go back to the open list.</p>
+      <div style="display:grid;gap:6px">${steps.map((s) => `<div class="hrow"><span style="flex:1"><b>${esc(s)}</b> <span class="muted">${esc(x.sp?.[s] === 'done' ? '· done' : x.sp?.[s] === 'in_progress' ? '· in progress' : '')}</span></span><button class="btn sm ghost" data-rs="${esc(s)}">Release step</button></div>`).join('')}</div>
+      <div class="row" style="margin-top:14px;gap:8px">${h.collab ? `<button class="btn sm" data-rc>Remove collaborator</button>` : `<button class="btn sm" data-ra>Release everything from ${esc(h.name.split(' ')[0])}</button>`}</div>`, (o, close) => {
+      o.addEventListener('click', async (e) => {
+        const rs = e.target.closest('[data-rs]'), ra = e.target.closest('[data-ra]'), rc = e.target.closest('[data-rc]');
+        if (rs && confirm(`Take "${rs.dataset.rs}" back from ${h.name}?`)) { const r = await rpcDo('prod_unassign_stage', { p_assignment: h.aid, p_stage: rs.dataset.rs }); if (r) { close(); toast('Step released.'); load(); } }
+        if (ra && confirm(`Take ALL of this asset back from ${h.name}? Their logged time stays on record.`)) { const r = await rpcDo('prod_unassign', { p_assignment: h.aid }); if (r) { close(); toast('Released.'); load(); } }
+        if (rc && confirm(`Remove ${h.name} as collaborator?`)) { const r = await rpcDo('prod_remove_collab', { p_assignment: h.aid }); if (r) { close(); toast('Collaborator removed.'); load(); } }
+      });
+    });
+  };
+  const assignModal = async (x) => {
+    const claimed = {}; x.holders.forEach((h) => (h.stages || x.ord).forEach((s) => { if (!h.collab) claimed[s] = h.name; }));
+    const ppl = await people();
+    modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">Assign ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <label class="muted" style="font-weight:800;font-size:12px">STUDENT</label><select id="asWho" style="width:100%;margin:4px 0 12px"><option value="">Choose a student…</option>${ppl.map((p) => `<option value="${esc(p.email)}">${esc(p.name)}${p.assets.length ? ` (${p.assets.length} assets)` : ''}</option>`).join('')}</select>
+      <label class="muted" style="font-weight:800;font-size:12px">STEPS (leave all unticked to give the whole asset${x.holders.length ? ', or everything still open' : ''})</label>
+      <div style="display:grid;gap:4px;margin:6px 0 14px">${x.ord.map((s) => { const held = claimed[s], dn = x.sp?.[s] === 'done'; return `<label class="stk2"><input type="checkbox" value="${esc(s)}" ${held || dn ? 'disabled' : ''} ${dn ? 'checked' : ''}> ${esc(s)}${dn ? ' <span class="muted">· done</span>' : held ? ` <span class="muted">· with ${esc(held)}</span>` : ''}</label>`; }).join('')}</div>
+      <button class="btn" id="asGo">Assign</button>`, (o, close) => {
+      $('#asGo', o).addEventListener('click', async () => {
+        const who = $('#asWho', o).value; if (!who) { toast('Choose a student first.'); return; }
+        const st = $$('input[type=checkbox]:checked:not(:disabled)', o).map((c) => c.value); $('#asGo', o).disabled = true;
+        const r = await rpcDo('prod_assign', { p_event: id, p_asset: x.id, p_email: who, p_stages: st }); $('#asGo', o).disabled = false;
+        if (r) { close(); toast(`Assigned to ${r.student}. Sending e-mail…`); load(); mailAfter(id, 'assign', { asset: x.id, email: who }); }
+      });
+    });
+  };
+  const dlModal = (x) => modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">Deadline · ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Applies to the asset and everyone on it. They get an e-mail.${x.due ? ' Current: ' + esc(dueTxt(x.due)) + '.' : ''}</p>
+      <input type="date" id="dlDate" min="${new Date().toISOString().slice(0, 10)}" style="width:100%;margin-bottom:8px"><input id="dlNote" maxlength="300" placeholder="Optional note for the students" style="width:100%;margin-bottom:12px">
+      <div class="row" style="gap:8px"><button class="btn" id="dlGo">Set deadline</button>${x.due ? '<button class="btn ghost" id="dlClr">Remove deadline</button>' : ''}</div>`, (o, close) => {
+    const go = async (d) => { const r = await rpcDo('prod_set_deadline', { p_event: id, p_asset: x.id, p_date: d }); if (r) { close(); toast(d ? 'Deadline set.' : 'Deadline removed.'); load(); if (r.holders) mailAfter(id, 'deadline', { asset: x.id, note: $('#dlNote', o).value }); } };
+    $('#dlGo', o).addEventListener('click', () => { const d = $('#dlDate', o).value; if (!d) { toast('Pick a date first.'); return; } go(d); }); $('#dlClr', o)?.addEventListener('click', () => go(''));
+  });
+  const colModal = async (x) => {
+    const ppl = (await people()).filter((p) => !x.holders.some((h) => h.email === p.email));
+    modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">Add a collaborator · ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">The asset shows on both students' pages and is submitted once for everyone.</p>
+      <select id="coWho" style="width:100%;margin-bottom:12px"><option value="">Choose a student…</option>${ppl.map((p) => `<option value="${esc(p.email)}">${esc(p.name)}</option>`).join('')}</select><button class="btn" id="coGo">Add collaborator</button>`, (o, close) => {
+      $('#coGo', o).addEventListener('click', async () => { const who = $('#coWho', o).value; if (!who) { toast('Choose a student first.'); return; } const r = await rpcDo('prod_add_collab', { p_event: id, p_asset: x.id, p_email: who }); if (r) { close(); toast(`${r.student} added. Sending e-mail…`); load(); mailAfter(id, 'assign', { asset: x.id, email: who }); } });
+    });
+  };
+  const refModal = (x) => modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">New reference sheet · ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Students download the new one from their asset card. Everyone on the asset gets an e-mail and a chat note. Image or PDF, up to 25 MB.</p>
+      <input type="file" id="rfFile" accept="image/*,.pdf" style="width:100%;margin-bottom:8px"><input id="rfNote" maxlength="300" placeholder="Optional note" style="width:100%;margin-bottom:12px"><button class="btn" id="rfGo">Replace reference sheet</button>`, (o, close) => {
+    $('#rfGo', o).addEventListener('click', async () => {
+      const fl = $('#rfFile', o).files[0]; if (!fl) { toast('Choose a file first.'); return; } if (fl.size > 25 * 1024 * 1024) { toast('That file is over 25 MB. Please shrink it.'); return; }
+      const ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fl.name) || [, 'png'])[1].toLowerCase(), key = `REF-${x.id}-${Date.now().toString(36)}.${ext}`; const b = $('#rfGo', o); b.disabled = true; b.textContent = 'Uploading…';
+      const { error } = await sb.storage.from('portal-media').upload('f/' + key, fl, { contentType: fl.type || 'application/octet-stream' });
+      if (error) { toast('Upload failed. Please try again.'); b.disabled = false; b.textContent = 'Replace reference sheet'; return; }
+      const r = await rpcDo('prod_replace_reference', { p_event: id, p_asset: x.id, p_key: key, p_note: $('#rfNote', o).value }); if (!r) { b.disabled = false; b.textContent = 'Replace reference sheet'; return; }
+      close(); toast('Reference sheet replaced. Sending e-mail…'); load(); if (x.holders.length) mailAfter(id, 'refsheet', { asset: x.id, note: $('#rfNote', o)?.value || '' });
+    });
+  });
+  const arcAsk = async (x) => {
+    const why = prompt(`Archive ${nice(x.name, x.id)}?\nIt leaves everyone's list, timers stop, logged time is kept. You can restore it later.\n\nReason (optional):`); if (why === null) return;
+    const mails = x.holders.map((h) => h.email).filter(Boolean); const r = await rpcDo('prod_archive', { p_event: id, p_asset: x.id, p_reason: why }); if (!r) return;
+    toast('Archived.'); load(); loadArch(); if (mails.length) mailAfter(id, 'archive', { asset: x.id, assets: mails, note: why });
+  };
+  const loadArch = async () => { const r = await rpcDo('prod_archived', { p_event: id }); if (!r) return; $('#amArch').hidden = !r.list.length; $('#amArchN').textContent = `(${r.list.length})`; $('#amArchList').innerHTML = r.list.map((a) => `<div class="hrow"><span style="flex:1"><b>${esc(a.id)}</b> · ${esc(nice(a.name, a.id))} <span class="muted">${esc(a.category)}</span></span><button class="btn sm ghost" data-rs2="${esc(a.id)}">Restore</button></div>`).join(''); };
+  $('#amArchList').addEventListener('click', async (e) => { const b = e.target.closest('[data-rs2]'); if (!b) return; const r = await rpcDo('prod_restore', { p_event: id, p_asset: b.dataset.rs2 }); if (r) { toast('Restored as an open asset.'); load(); loadArch(); } });
+  box.addEventListener('click', (e) => {
+    const g = (a) => e.target.closest(`[${a}]`), find = (aid) => A.list.find((y) => y.id === aid);
+    const h = g('data-hold'); if (h) { const x = find(h.closest('.arowc').dataset.id), hd = x.holders.find((q) => q.aid === h.dataset.hold); holdModal(x, hd); return; }
+    const sel = g('data-sel'); if (sel) { sel.checked ? f.sel.add(sel.dataset.sel) : f.sel.delete(sel.dataset.sel); paint(); return; }
+    const a = g('data-asg'); if (a) { assignModal(find(a.dataset.asg)); return; }
+    const d = g('data-dl'); if (d) { dlModal(find(d.dataset.dl)); return; }
+    const c = g('data-col'); if (c) { colModal(find(c.dataset.col)); return; }
+    const r = g('data-ref'); if (r) { refModal(find(r.dataset.ref)); return; }
+    const ar = g('data-arc'); if (ar) { arcAsk(find(ar.dataset.arc)); return; }
+    const it = g('data-int'); if (it) { const x = find(it.dataset.int); modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">💡 Interested in ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div><div style="display:grid;gap:8px">${x.interest.map((i) => `<div class="lci"><b>${esc(i.name)}</b>${i.collab ? ' <span class="chip">open to sharing</span>' : ''}<div class="muted" style="font-size:13px">${i.skills.length ? esc(i.skills.join(', ')) : 'any step'}</div></div>`).join('')}</div>`); }
+  });
+  await load(); if (admin()) { $('#amBulkWho').innerHTML = '<option value="">Assign to…</option>' + (await bulkOpts()); loadArch(); } LIVE.t.push(setInterval(() => { if (!document.hidden && !document.querySelector('.mdl')) load(); }, 60000));
+}
+
+async function boardInit(id, k) {
+  const box = $('#abBox'); if (!box) return; let A = null; const f = { q: '', all: false };
+  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok) { A = data; paint(); } };
+  const paint = () => {
+    const q = f.q.toLowerCase(), list = A.list.filter((x) => !x.approved && (f.all || !x.holders.length) && (!q || (x.id + ' ' + nice(x.name, x.id) + ' ' + x.category).toLowerCase().includes(q)));
+    const open = A.list.filter((x) => !x.approved && !x.holders.length).length;
+    $('#abHead').innerHTML = `<input id="abSearch" placeholder="Search assets…" aria-label="Search assets" value="${esc(f.q)}"><div class="fchips"><button class="fchip${f.all ? '' : ' on'}" data-ab="open">Open <b>${open}</b></button><button class="fchip${f.all ? ' on' : ''}" data-ab="all">Everything</button></div>`;
+    const cats = [...new Set(list.map((x) => x.category))];
+    $('#abList').innerHTML = list.length ? cats.map((c) => `<div class="acat"><h4>${esc(c)} <span class="muted">${list.filter((x) => x.category === c).length}</span></h4><div class="agrid">${list.filter((x) => x.category === c).map((x) => { const [cl, lb] = stageOf(x), mine = x.interest && x.interest.skills; return `<div class="arowc" data-id="${esc(x.id)}"><div class="athumb" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : esc(x.id)}</div><div class="ainfo"><div class="at1"><b>${esc(x.id)}</b> · ${esc(nice(x.name, x.id))}</div><div class="at2"><span class="chip ${cl}">${lb}</span>${x.holders.map((h) => `<span class="chip">${h.collab ? '🤝 ' : ''}${esc(h.mine ? 'You' : h.name)}</span>`).join('')}${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}</div></div>${!x.holders.length ? `<div class="aact"><button class="btn sm${mine ? ' ghost' : ''}" data-int="${esc(x.id)}">${mine ? '💡 Interested ✓' : '💡 I’m interested'}</button></div>` : ''}</div>`; }).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing open right now. New assets show up here the moment they are added.</p></div>';
+  };
+  box.innerHTML = '<div id="abHead" class="amtools"></div><div id="abList"><div class="muted" style="font-weight:700;padding:8px">Loading…</div></div>';
+  box.addEventListener('input', (e) => { if (e.target.id === 'abSearch') { f.q = e.target.value; const pos = e.target.selectionStart; paint(); const i = $('#abSearch'); i.focus(); i.setSelectionRange(pos, pos); } });
+  box.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-ab]'); if (t) { f.all = t.dataset.ab === 'all'; paint(); return; }
+    const b = e.target.closest('[data-int]'); if (!b) return; const x = A.list.find((y) => y.id === b.dataset.int), opts = x.ord.filter((s) => !/approved/i.test(s)), mine = x.interest || { skills: [], collab: false };
+    modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">💡 ${esc(nice(x.name, x.id))}</b><button class="btn sm" data-x>Close</button></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">Tell the Academic Head which steps you would like. It is a signal, not a booking.</p>
+      <div style="display:grid;gap:4px;margin-bottom:10px">${opts.map((s) => `<label class="stk2"><input type="checkbox" value="${esc(s)}" ${mine.skills.includes(s) ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div>
+      <label class="stk2" style="margin-bottom:14px"><input type="checkbox" id="inCol" ${mine.collab ? 'checked' : ''}> I am happy to share this asset with another student</label>
+      <div class="row" style="gap:8px"><button class="btn" id="inGo">Save</button>${x.interest ? '<button class="btn ghost" id="inClr">Remove my interest</button>' : ''}</div>`, (o, close) => {
+      const save = async (sk, col) => { const r = await rpcDo('prod_interest', { p_event: id, p_asset: x.id, p_skills: sk, p_collab: col }); if (r) { close(); toast(r.cleared ? 'Interest removed.' : 'Noted. The Academic Head can see it.'); load(); } };
+      $('#inGo', o).addEventListener('click', () => { const sk = $$('input[type=checkbox][value]:checked', o).map((c) => c.value), col = $('#inCol', o).checked; if (!sk.length && !col) { toast('Tick at least one step.'); return; } save(sk, col); });
+      $('#inClr', o)?.addEventListener('click', () => save([], false));
+    });
+  });
+  await load(); LIVE.t.push(setInterval(() => { if (!document.hidden && !document.querySelector('.mdl')) load(); }, 60000));
+}
+
+function nudgeModal(id, p, kind) {
+  const verb = { Reminder: 'Remind', Motivation: 'Motivate', Congratulations: 'Congratulate' }[kind];
+  const o = modal(`<div class="row" style="margin-bottom:8px"><b style="flex:1">${verb} ${esc(p.name)}</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="margin:0 0 10px;font-size:13px" id="ngHint">Loading their work…</p><div id="ngItems" style="display:grid;gap:6px"></div>
+    <input id="ngNote" maxlength="300" placeholder="Optional note to include" style="width:100%;margin:12px 0"><button class="btn" id="ngGo">Send ${verb.toLowerCase()} e-mail</button>`, (o2, close) => {
+    $('#ngGo', o2).addEventListener('click', async () => {
+      const ids = $$('.ngc[aria-pressed=true]', o2).map((c) => c.dataset.id); const b = $('#ngGo', o2); b.disabled = true; b.textContent = 'Sending…';
+      try { const r = await bridge('mail', { event: id, kind, email: p.email, assets: ids, note: $('#ngNote', o2).value }); close(); toast(r.mailed ? `${verb} e-mail sent to ${p.name}${ids.length ? ` (${ids.length} asset${ids.length > 1 ? 's' : ''})` : ' (overall)'}.` : `${p.name} has unsubscribed from e-mails, so nothing was sent.`); const rr = ROS[id]; if (rr) { const q = rr.find((z) => z.email === p.email); if (q && r.mailed) q.mails[kind]++; rosterInit(id); } }
+      catch (e) { toast(e.message || 'The e-mail did not go.'); b.disabled = false; b.textContent = `Send ${verb.toLowerCase()} e-mail`; }
+    });
+    o2.addEventListener('click', (e) => { const c = e.target.closest('.ngc'); if (c) c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+  });
+  sb.rpc('prod_nudge_context', { p_event: id, p_email: p.email }).then(({ data }) => { const items = data?.ok ? data.items : []; $('#ngHint', o).textContent = items.length ? 'Tap the assets this e-mail should mention. Tick none and it goes out as one overall e-mail.' : 'No assets yet. It will be a general e-mail.';
+    $('#ngItems', o).innerHTML = items.map((i) => `<button type="button" class="ngc" aria-pressed="false" data-id="${esc(i.assetId)}"><b>${esc(i.assetName)}</b><span class="muted">${i.stepsDone}/${i.stepsTotal} steps${i.stage ? ' · now: ' + esc(i.stage) : ''} · ${esc(i.state)}</span></button>`).join(''); });
+}
+
+async function hoursModal(id) {
+  const o = modal('<div class="row" style="margin-bottom:8px"><b style="flex:1">⏱ Correct my hours</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="font-size:13px;margin:0">Loading your time…</p>');
+  const { data } = await sb.rpc('prod_my_time_detail', { p_event: id }); const box = $('.mbox', o), as = data?.ok ? data.assets : [], fmt = (m) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+  const parse = (v) => { v = String(v || '').trim(); let m = /^(\d+):(\d{1,2})$/.exec(v); if (m) return +m[1] * 60 + +m[2]; return /^\d+(\.\d+)?$/.test(v) ? +v : NaN; };
+  box.innerHTML = `<div class="row" style="margin-bottom:8px"><b style="flex:1">⏱ Correct my hours</b><button class="btn sm" data-x>Close</button></div>
+    <p class="muted" style="font-size:13px;margin:0 0 10px"><b>This is the time recorded on your steps.</b> If you stayed away with the portal open, bring the number down to what you really worked. You can only lower a time, never raise it. A running timer must be paused first.</p>
+    ${as.length ? as.map((a, ai) => `<div class="hrs-a"><b>${esc(a.name)}</b> <span class="muted">${esc(a.assetId)}</span>${a.stages.map((s, si) => `<div class="hrow"><span style="flex:1">${esc(s.name)}</span><span class="muted">${fmt(s.minutes)}</span><span>→</span>${s.running ? '<span class="chip br">timer running</span>' : `<input class="hin" data-a="${esc(a.assetId)}" data-s="${esc(s.name)}" data-cur="${s.minutes}" value="${fmt(s.minutes)}" inputmode="numeric" aria-label="New time for ${esc(s.name)} (h:mm)">`}</div>`).join('')}</div>`).join('') +
+      '<p class="muted" style="font-size:12px;margin:10px 0 4px">Type the new time as <b>h:mm</b> (for example 2:30). Leave a row as it is to keep it.</p><textarea id="hrWhy" rows="2" maxlength="200" placeholder="Why? (required) e.g. I left the portal open while I was away" style="width:100%;margin-bottom:10px"></textarea><button class="btn" id="hrGo">Save corrections</button>' : '<p class="muted" style="margin:0;font-weight:700">No logged time to correct yet.</p>'}`;
+  $('#hrGo', o)?.addEventListener('click', async () => {
+    const ch = $$('.hin', o).map((i) => ({ assetId: i.dataset.a, stage: i.dataset.s, cur: +i.dataset.cur, nm: parse(i.value) })).filter((c) => !isNaN(c.nm) && c.nm < c.cur - 0.01).map((c) => ({ assetId: c.assetId, stage: c.stage, newMinutes: c.nm }));
+    if (!ch.length) { toast('Nothing lowered. You can only reduce a time.'); return; } const r = await rpcDo('prod_reduce_my_time', { p_event: id, p_changes: ch, p_reason: $('#hrWhy', o).value }); if (r) { $('.mdl')?.remove(); toast(`Done. ${r.removedMinutes} minutes removed from ${r.changed} step${r.changed > 1 ? 's' : ''}.`); mineRefresh(id); }
+  });
+}
+
+function xtraInit(id, k, staff) { CUR_EV = id; feedInit(id); achInit(id, k); libInit(id, k); if (staff) { amInit(id, k, true); rosterInit(id); } else boardInit(id, k); }
 
 async function viewEvent(id, keepY) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
@@ -718,6 +906,7 @@ async function viewEvent(id, keepY) {
       ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div>`}
       ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
       <div class="duo"><section class="card xcard" id="feedBox"></section><section class="card xcard" id="achBox"></section></div>
+      ${staff ? '<span class="sec" data-c="5">Assets</span><div id="amBox"></div>' : '<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>'}
       <span class="sec" data-c="2">Asset library <span class="cnt" id="libCount"></span></span><div class="libgrid" id="libBox"></div>
       ${staff ? '<div id="rosterBox" style="margin-top:20px"></div>' : ''}
     </div></div>
