@@ -874,7 +874,7 @@ const shCard = (s, can) => {
 async function shotsInit(id, k, staff) {
   const box = $('#shBox'); if (!box) return;
   const cap = HOMES[id]?.cap, can = cap === 'admin' || cap === 'faculty'; let D = null; const f = { q: '', dept: '', late: false };
-  const load = async () => { const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (data?.ok && CUR_EV === id) { D = data; paint(); } };
+  const load = async () => { const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (data?.ok && CUR_EV === id) { if (cap === 'admin') { const sy = await sb.rpc('prod_sync_status'); data.sync = sy.data?.ok ? sy.data : null; } if (CUR_EV !== id) return; D = data; paint(); } };
   const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); };
   const paint = () => {
     const all = D.rows.filter((r) => !r.archived), rows = D.rows.filter((r) => (!f.dept || r.dept === f.dept) && (!f.late || r.overall === 'Overdue') && (!f.q || (r.code + ' ' + (r.artist_name || '') + ' ' + (r.desc || '') + ' ' + (r.seq || '')).toLowerCase().includes(f.q.toLowerCase())));
@@ -890,11 +890,17 @@ async function shotsInit(id, k, staff) {
     box.innerHTML = `<span class="sec" data-c="4">${can || cap === 'viewer' ? 'Shots' : 'My shots'}</span>
       <div class="shbar"><div class="shsum"><span class="chip">${all.length} shots</span><span class="chip ok">${n('Completed')} approved</span><span class="chip br">${n('In Progress')} in progress</span><span class="chip${n('Overdue') ? ' bad' : ''}">${n('Overdue')} late</span><span class="chip">avg ${avg}%</span></div>
         ${can || cap === 'viewer' ? `<div class="shtools"><input id="shQ" placeholder="Search shots or people…" aria-label="Search shots" value="${esc(f.q)}"><div class="fchips"><button class="chip${f.dept === '' ? ' br' : ''}" data-sd="">All</button>${depts.map((d) => `<button class="chip${f.dept === d ? ' br' : ''}" data-sd="${d}">${d}</button>`).join('')}<button class="chip${f.late ? ' bad' : ''}" data-late="1">Late only</button></div>${can ? `<button class="btn sm" id="shAdd">+ Add shot</button><button class="btn sm ghost" id="shCfg">Progress weights</button>` : ''}</div>` : ''}</div>
+      ${cap === 'admin' ? syncLine() : ''}
       ${pend && cap === 'admin' ? `<div class="callout"><b>Weights waiting for you</b> · posing ${Math.round(pend.weights.posing * 100)}% / animation ${Math.round(pend.weights.animation * 100)}% proposed by ${esc(prodName(D.config.pending_by))}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ok" data-cd="1">Approve</button><button class="btn sm ghost" data-cd="0">Decline</button></div></div>` : ''}
       ${pend && cap === 'faculty' ? '<div class="callout"><b>Your new weights are waiting for the Academic Head to approve.</b></div>' : ''}
       ${body}`;
   };
   const prodName = (e) => e || 'faculty';
+  const syncLine = () => {
+    const T = D.sync?.targets || [], ago = (t) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+    const one = (name, key) => { const t = T.find((x) => x.target === key); return !t ? `${name}: not synced yet` : t.last_error ? `<span style="color:var(--bad)">${name}: ⚠ ${esc(t.last_error.slice(0, 80))}</span>` : `${name}: synced ${t.last_ok_at ? esc(ago(t.last_ok_at)) : 'never'} ✓`; };
+    return `<div class="row wrapx muted" style="gap:12px;margin:0 0 12px;font-size:13px;font-weight:700">${one('Faculty sheet', 'faculty')} · ${one('Admin sheet', 'admin')}<button class="btn sm ghost" id="shSync">Sync sheets now</button></div>`;
+  };
   const save = async (sid, patch) => { const r = await rpcDo('prod_shot_save', { p_event: id, p: { id: sid, ...patch } }); if (r) put(r.shot); else load(); return r; };
   const peopleOpts = (sel) => '<option value="">Unassigned</option>' + (D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   const editModal = (s) => {
@@ -946,6 +952,7 @@ async function shotsInit(id, k, staff) {
     if (e.target.closest('[data-late]')) { f.late = !f.late; paint(); return; }
     if (e.target.closest('#shAdd')) { editModal(null); return; }
     if (e.target.closest('#shCfg')) { cfgModal(); return; }
+    if (e.target.closest('#shSync')) { const b = e.target.closest('#shSync'); b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', {}); toast(r?.ok ? (r.busy ? 'A sync is already running.' : 'Sheets are up to date.') : 'Sync did not work. Try again in a minute.'); } catch (err) { toast(String(err.message || 'Sync did not work.').slice(0, 120)); } load(); return; }
     const ed = e.target.closest('[data-sedit]'); if (ed) { editModal(D.rows.find((r) => r.id === +ed.dataset.sedit)); return; }
     const cd = e.target.closest('[data-cd]'); if (cd) { const r = await rpcDo('prod_shot_config_decide', { p_event: id, p_ok: cd.dataset.cd === '1' }); if (r) { toast(cd.dataset.cd === '1' ? 'Approved. Progress updated.' : 'Declined.'); load(); } return; }
     const rd = e.target.closest('[data-sready]'); if (rd) {
