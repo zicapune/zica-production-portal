@@ -206,7 +206,7 @@ async function liveCrew(id, staff) {
     });
     tickAll();
   };
-  const load = async () => { const { data } = await sb.rpc('prod_live', { p_event: id }); if (data?.ok) { LS = data; SRVOFF = data.now - Date.now(); paint(); } };
+  const load = async () => { const { data } = await sb.rpc('prod_live', { p_event: id }); if (data?.ok && CUR_EV === id) { LS = data; SRVOFF = data.now - Date.now(); paint(); } };
   await load(); LIVE.t.push(setInterval(load, 10000));
   return load;
 }
@@ -471,7 +471,7 @@ const hintFor = (cat) => (/storyboard/i.test(cat || '') ? 'ZIP, JPG or PNG' : 'A
 async function mineRefresh(id) {
   const ev = ME.events.find((e) => e.id === id), k = ev ? kindOf(ev) : '3d';
   const [cr, wr] = await Promise.all([sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_my_work', { p_event: id })]);
-  const g = $('#mineGrid'); if (!g || !cr.data?.ok) return; if (cr.data.now) SRVOFF = cr.data.now - Date.now();
+  const g = $('#mineGrid'); if (CUR_EV !== id || !g || !cr.data?.ok) return; if (cr.data.now) SRVOFF = cr.data.now - Date.now();
   const open = new Set($$('details[open]', g).map((d) => d.closest('[data-asset]')?.dataset.asset + '|' + ($('summary', d)?.textContent || '').slice(0, 8)));
   const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
   g.innerHTML = cardsHtml(cr.data.cards, wr.data?.work || {}, k, !!ME.bridge, dt);
@@ -533,7 +533,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
 /* ---------- names, Drive access, activity feed, achievements, asset library, roster ---------- */
 const nice = (n, id) => { let t = String(n || id || ''); if (id && t.indexOf(id) === 0) t = t.slice(id.length); t = t.replace(/\.[A-Za-z0-9]{2,4}$/, '').replace(/_v\d+$/i, '').replace(/^[_\s-]+/, '').replace(/_/g, ' ').trim(); return t || String(id || n || ''); };
 const fmtH = (h) => { h = +h || 0; return h < 1 ? Math.round(h * 60) + ' min' : (Math.round(h * 10) / 10) + ' h'; };
-const ACCESS = new Set(); let CUR_EV = null;
+const ACCESS = new Set(); let CUR_EV = null, EPOCH = 0;   // every page change bumps EPOCH; late answers from an earlier page are dropped, so one event can never paint into another
 async function ensureAccess(fileId) {          // the helper shares an old Drive file with this person (only if the database says it is theirs to see)
   if (!fileId || ACCESS.has(fileId) || !ME?.bridge || !CUR_EV) return;
   try { await bridge('access', { event: CUR_EV, file: fileId }); ACCESS.add(fileId); } catch (e) { /* the file may already be shared, or the helper is an older version: just try opening it */ }
@@ -622,7 +622,7 @@ async function achInit(id, k) {
       (D.finalApplies ? `<p style="font-size:13px;margin:10px 0 0"><b>Final submissions:</b> ${list.filter((r) => r.final).length} of ${list.length} in</p>` : '');
   };
   box.addEventListener('click', (e) => { if (e.target.closest('[data-ach]')) { all = !all; paint(); } if (e.target.closest('[data-hrs]')) hoursModal(id); });
-  const load = async () => { if (document.hidden && D) return; const { data } = await sb.rpc('prod_leaderboard', { p_event: id }); if (data?.ok) { D = data; paint(); } };
+  const load = async () => { if (document.hidden && D) return; const { data } = await sb.rpc('prod_leaderboard', { p_event: id }); if (data?.ok && CUR_EV === id) { D = data; paint(); } };
   box.innerHTML = '<div class="xh"><b>🏆 Achievements</b></div><p class="muted" style="margin:6px 0 0">Loading…</p>'; await load(); LIVE.t.push(setInterval(load, 60000));
 }
 
@@ -636,7 +636,7 @@ async function libInit(id, k) {
         <div class="lact">${x.file ? `<button class="btn sm ghost" data-lv="${esc(x.file)}" data-nm="${esc(nice(x.name, x.id))}">Preview</button><button class="btn sm ghost" data-ld="${esc(x.file)}">⬇ Download</button>` : '<span class="muted" style="font-size:12px">no file</span>'}<button class="btn sm ghost" data-lc="${esc(x.id)}" aria-label="Comments">💬 ${x.comments || 0}</button></div></div>`).join('')
       : '<div class="card" style="text-align:center;padding:22px;grid-column:1/-1"><p class="muted" style="margin:0;font-weight:700">Nothing approved yet. The first asset that passes QA lands here, with its maker’s name on it. 🏆</p></div>';
   };
-  const load = async () => { const { data } = await sb.rpc('prod_library', { p_event: id }); if (data?.ok) { L = data; paint(); } };
+  const load = async () => { const { data } = await sb.rpc('prod_library', { p_event: id }); if (data?.ok && CUR_EV === id) { L = data; paint(); } };
   box.addEventListener('click', async (e) => {
     const v = e.target.closest('[data-lv]'), d = e.target.closest('[data-ld]'), c = e.target.closest('[data-lc]');
     if (v) { preview(v.dataset.lv, v.dataset.nm); return; }
@@ -655,7 +655,7 @@ async function libInit(id, k) {
 }
 
 async function rosterInit(id) {
-  const box = $('#rosterBox'); if (!box) return; const list = await getRoster(id); if (!list) { box.remove(); return; } const adm = HOMES[id]?.cap === 'admin';
+  const box = $('#rosterBox'); if (!box) return; const list = await getRoster(id); if (CUR_EV !== id) return; if (!list) { box.remove(); return; } const adm = HOMES[id]?.cap === 'admin';
   const ago = (ms) => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 2 ? 'now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
   box.innerHTML = `<details class="card roster"><summary><b>Class roster</b> <span class="muted">(${list.length} students)</span></summary><div class="tblw"><table class="tbl"><thead><tr><th>Student</th><th>Assets</th><th>Instructions read</th><th>Last seen</th><th>E-mails sent</th>${adm ? '<th>Send</th>' : ''}</tr></thead><tbody>${list.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted" style="font-size:12px">${esc(r.email)}</div></td>
     <td>${r.assets.length ? `<b>${r.assets.length}</b> · ${r.assets.slice(0, 6).map((a) => `<span class="chip" title="${esc(a.status)}">${esc(a.id)}</span>`).join(' ')}${r.assets.length > 6 ? ' +' + (r.assets.length - 6) : ''}` : '<span class="muted">none yet</span>'}</td>
@@ -679,7 +679,7 @@ async function amInit(id, k, staff) {
   let A = null, ST = null; const f = { q: '', st: 'all', sel: new Set() };
   const admin = () => A?.cap === 'admin';
   const people = async () => (await getRoster(id)) || [];
-  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok) { A = data; paint(); } };
+  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok && CUR_EV === id) { A = data; paint(); } };
   const matches = (x) => { const [, lb] = stageOf(x); const q = f.q.toLowerCase(); return (!q || (x.id + ' ' + nice(x.name, x.id) + ' ' + x.category + ' ' + x.holders.map((h) => h.name).join(' ')).toLowerCase().includes(q)) && (f.st === 'all' || (f.st === 'open' && lb === 'Open') || (f.st === 'work' && ['In progress', 'Assigned', 'Sent back'].includes(lb)) || (f.st === 'review' && lb === 'In review') || (f.st === 'done' && lb === 'Approved')); };
   const rowHtml = (x) => {
     const [cl, lb] = stageOf(x), ad = admin(), int = x.interest;
@@ -793,7 +793,7 @@ async function amInit(id, k, staff) {
 
 async function boardInit(id, k) {
   const box = $('#abBox'); if (!box) return; let A = null; const f = { q: '', all: false };
-  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok) { A = data; paint(); } };
+  const load = async () => { const { data } = await sb.rpc('prod_assets', { p_event: id }); if (data?.ok && CUR_EV === id) { A = data; paint(); } };
   const paint = () => {
     const q = f.q.toLowerCase(), list = A.list.filter((x) => !x.approved && (f.all || !x.holders.length) && (!q || (x.id + ' ' + nice(x.name, x.id) + ' ' + x.category).toLowerCase().includes(q)));
     const open = A.list.filter((x) => !x.approved && !x.holders.length).length;
@@ -848,19 +848,130 @@ async function hoursModal(id) {
   });
 }
 
-function xtraInit(id, k, staff) { CUR_EV = id; feedInit(id); achInit(id, k); libInit(id, k); if (staff) { amInit(id, k, true); rosterInit(id); } else boardInit(id, k); }
+/* ---------- Shots: animation, BG, layout and SFX work for each student ---------- */
+const SH_ST = ['Not Started', 'In Progress', 'In Review', 'Revisions', 'Approved'];
+const SH_DEPT = ['Animation', 'BG', 'Layout', 'SFX'];
+const shd = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—');
+const shTone = (v) => (v === 'Approved' ? 'ok' : v === 'Revisions' ? 'warn' : v === 'Not Started' ? '' : 'br');
+const shDue = (s) => {
+  if (s.overall === 'Completed') return '<span class="chip ok">Approved</span>';
+  if (s.days_left == null) return '';
+  if (s.days_left < 0) return `<span class="chip bad">${-s.days_left} d late</span>`;
+  if (s.days_left === 0) return '<span class="chip warn">Due today</span>';
+  return `<span class="chip${s.days_left <= 3 ? ' warn' : ''}">${s.days_left} d left</span>`;
+};
+const shCard = (s, can) => {
+  const tr = s.dept === 'Animation' ? [['Posing', 'posing', s.posing], ['Animation', 'anim', s.anim]] : [['Status', 'status', s.status]];
+  return `<div class="card shc${s.archived ? ' arch' : ''}" data-sid="${s.id}">
+    <div class="shh"><b>${esc(s.code)}</b><span class="chip">${esc(s.dept)}</span>${s.priority ? `<span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? '' : 'warn'}">${esc(s.priority)}</span>` : ''}${s.archived ? '<span class="chip">Archived</span>' : shDue(s)}${s.ready ? `<span class="chip br" title="${esc(s.ready_note || '')}">✋ Ready for review</span>` : ''}</div>
+    <p class="shd">${esc(s.desc || '')}${s.seq ? ` <span class="muted">· ${esc(s.seq)}</span>` : ''}</p>
+    <div class="shm muted">${can ? esc(s.artist_name || 'Unassigned') + ' · ' : ''}${esc(shd(s.assigned))} → ${esc(shd(s.deadline))}</div>
+    <div class="shtr">${tr.map(([l, key, v]) => `<label><span>${l}</span>${can ? `<select class="shsel" data-k="${key}" data-id="${s.id}" aria-label="${l}">${SH_ST.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>` : `<span class="chip ${shTone(v)}">${esc(v)}</span>`}</label>`).join('')}</div>
+    <div class="shp" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>
+    ${s.remarks ? `<div class="shr">💬 ${esc(s.remarks)}</div>` : ''}
+    <div class="row wrapx" style="gap:8px;margin-top:10px">${can ? `<button class="btn sm ghost" data-sedit="${s.id}">Edit</button>` : (s.overall === 'Completed' ? '' : s.ready ? '<span class="muted" style="font-weight:700">Waiting for your faculty to review</span>' : `<button class="btn sm" data-sready="${s.id}">✋ Ready for review</button>`)}</div></div>`;
+};
+async function shotsInit(id, k, staff) {
+  const box = $('#shBox'); if (!box) return;
+  const cap = HOMES[id]?.cap, can = cap === 'admin' || cap === 'faculty'; let D = null; const f = { q: '', dept: '', late: false };
+  const load = async () => { const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (data?.ok && CUR_EV === id) { D = data; paint(); } };
+  const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); };
+  const paint = () => {
+    const all = D.rows.filter((r) => !r.archived), rows = D.rows.filter((r) => (!f.dept || r.dept === f.dept) && (!f.late || r.overall === 'Overdue') && (!f.q || (r.code + ' ' + (r.artist_name || '') + ' ' + (r.desc || '') + ' ' + (r.seq || '')).toLowerCase().includes(f.q.toLowerCase())));
+    if (!D.rows.length && !can) { box.innerHTML = ''; return; }
+    const n = (o) => all.filter((r) => r.overall === o).length, avg = all.length ? Math.round(all.reduce((a, r) => a + r.progress, 0) / all.length) : 0;
+    const depts = SH_DEPT.filter((d) => D.rows.some((r) => r.dept === d));
+    const pend = D.config?.pending;
+    let body;
+    if (can || cap === 'viewer') {
+      const by = {}; rows.forEach((r) => { (by[r.artist_name || 'Unassigned'] = by[r.artist_name || 'Unassigned'] || []).push(r); });
+      body = Object.keys(by).sort().map((a) => { const L = by[a].filter((r) => !r.archived), av = L.length ? Math.round(L.reduce((x, r) => x + r.progress, 0) / L.length) : 0; return `<div class="shg"><h4>${esc(a)} <span class="muted">${L.length} shot${L.length === 1 ? '' : 's'} · ${av}%</span></h4><div class="shgrid">${by[a].map((r) => shCard(r, can)).join('')}</div></div>`; }).join('') || '<p class="muted" style="font-weight:700">No shots match.</p>';
+    } else body = `<div class="shgrid">${rows.map((r) => shCard(r, false)).join('')}</div>`;
+    box.innerHTML = `<span class="sec" data-c="4">${can || cap === 'viewer' ? 'Shots' : 'My shots'}</span>
+      <div class="shbar"><div class="shsum"><span class="chip">${all.length} shots</span><span class="chip ok">${n('Completed')} approved</span><span class="chip br">${n('In Progress')} in progress</span><span class="chip${n('Overdue') ? ' bad' : ''}">${n('Overdue')} late</span><span class="chip">avg ${avg}%</span></div>
+        ${can || cap === 'viewer' ? `<div class="shtools"><input id="shQ" placeholder="Search shots or people…" aria-label="Search shots" value="${esc(f.q)}"><div class="fchips"><button class="chip${f.dept === '' ? ' br' : ''}" data-sd="">All</button>${depts.map((d) => `<button class="chip${f.dept === d ? ' br' : ''}" data-sd="${d}">${d}</button>`).join('')}<button class="chip${f.late ? ' bad' : ''}" data-late="1">Late only</button></div>${can ? `<button class="btn sm" id="shAdd">+ Add shot</button><button class="btn sm ghost" id="shCfg">Progress weights</button>` : ''}</div>` : ''}</div>
+      ${pend && cap === 'admin' ? `<div class="callout"><b>Weights waiting for you</b> · posing ${Math.round(pend.weights.posing * 100)}% / animation ${Math.round(pend.weights.animation * 100)}% proposed by ${esc(prodName(D.config.pending_by))}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ok" data-cd="1">Approve</button><button class="btn sm ghost" data-cd="0">Decline</button></div></div>` : ''}
+      ${pend && cap === 'faculty' ? '<div class="callout"><b>Your new weights are waiting for the Academic Head to approve.</b></div>' : ''}
+      ${body}`;
+  };
+  const prodName = (e) => e || 'faculty';
+  const save = async (sid, patch) => { const r = await rpcDo('prod_shot_save', { p_event: id, p: { id: sid, ...patch } }); if (r) put(r.shot); else load(); return r; };
+  const peopleOpts = (sel) => '<option value="">Unassigned</option>' + (D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const editModal = (s) => {
+    const nw = !s; const v = s || { dept: f.dept || 'Animation', code: '', artist: '', seq: '', desc: '', assigned: '', deadline: '', priority: 'Medium', remarks: '' };
+    modal(`<h3 style="margin-bottom:10px">${nw ? 'Add a shot' : 'Edit ' + esc(v.code)}</h3>
+      <div class="shform">
+        <label>Department<select id="sfDept"${nw ? '' : ' disabled'}>${SH_DEPT.map((d) => `<option${d === v.dept ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
+        <label>Shot ID<input id="sfCode" maxlength="30" value="${esc(v.code)}" placeholder="SH230"${nw ? '' : ' disabled'}></label>
+        <label>Artist<select id="sfArt">${peopleOpts(v.artist)}</select></label>
+        <label>Scene / sequence<input id="sfSeq" maxlength="40" value="${esc(v.seq || '')}" placeholder="SQ01"></label>
+        <label class="wide">Description<input id="sfDesc" maxlength="200" value="${esc(v.desc || '')}"></label>
+        <label>Assigned<input type="date" id="sfAsg" value="${esc(v.assigned || '')}"></label>
+        <label>Deadline<input type="date" id="sfDl" value="${esc(v.deadline || '')}"></label>
+        <label>Priority<select id="sfPri">${['High', 'Medium', 'Low'].map((p) => `<option${p === v.priority ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+        <label>Remarks<input id="sfRem" maxlength="200" value="${esc(v.remarks || '')}"></label>
+      </div>
+      <div class="row wrapx" style="gap:8px;margin-top:14px"><button class="btn" id="sfGo">Save</button>${nw ? '' : `<button class="btn ghost" id="sfHist">History and undo</button><button class="btn ghost" id="sfArc">${v.archived ? 'Restore' : 'Archive'}</button>`}<button class="btn ghost" data-x>Cancel</button></div><div id="sfHl"></div>`, (o, close) => {
+      $('#sfGo', o).addEventListener('click', async (e) => {
+        const b = e.currentTarget; const p = { artist: $('#sfArt', o).value, seq: $('#sfSeq', o).value, desc: $('#sfDesc', o).value, assigned: $('#sfAsg', o).value, deadline: $('#sfDl', o).value, priority: $('#sfPri', o).value, remarks: $('#sfRem', o).value };
+        if (nw) { p.code = $('#sfCode', o).value.trim(); p.dept = $('#sfDept', o).value; if (!p.code) { toast('Give the shot an ID.'); return; } } else p.id = v.id;
+        b.disabled = true; const r = await rpcDo('prod_shot_save', { p_event: id, p }); b.disabled = false; if (r) { put(r.shot); close(); toast(nw ? 'Shot added.' : 'Saved.'); }
+      });
+      $('#sfArc', o)?.addEventListener('click', async () => { const r = await rpcDo('prod_shot_archive', { p_event: id, p_id: v.id, p_on: !v.archived }); if (r) { put(r.shot); close(); toast(v.archived ? 'Restored.' : 'Archived. You can restore it any time.'); } });
+      $('#sfHist', o)?.addEventListener('click', async () => {
+        const r = await rpcDo('prod_shot_history', { p_event: id, p_id: v.id }); if (!r) return;
+        const lab = { create: 'Added', edit: 'Edited', archive: 'Archived', restore: 'Restored', undo: 'Undone', ready: 'Marked ready', import: 'Imported' };
+        $('#sfHl', o).innerHTML = `<div class="shhist">${r.rows.map((h) => `<div class="hrow"><span style="flex:1"><b>${esc(lab[h.action] || h.action)}</b> · ${esc(h.by)} · ${esc(new Date(h.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span>${h.undo ? `<button class="btn sm ghost" data-un="${h.id}">Undo</button>` : ''}</div>`).join('') || '<p class="muted">No history yet.</p>'}</div>`;
+        $$('[data-un]', o).forEach((b) => b.addEventListener('click', async () => { const u = await rpcDo('prod_shot_undo', { p_event: id, p_hist: +b.dataset.un }); if (u) { put(u.shot); close(); toast('Undone.'); } }));
+      });
+    });
+  };
+  const cfgModal = () => {
+    const w = D.config?.weights || { posing: 0.4, animation: 0.6 }, sc = D.config?.scores || {};
+    modal(`<h3 style="margin-bottom:6px">Progress weights</h3><p class="muted" style="margin:0 0 12px">How much each part counts for an animation shot, and how complete each status is. ${cap === 'admin' ? 'Saved straight away.' : 'Your change goes to the Academic Head to approve.'}</p>
+      <div class="shform"><label>Posing %<input type="number" id="cwP" min="0" max="100" value="${Math.round(w.posing * 100)}"></label><label>Animation %<input type="number" id="cwA" min="0" max="100" value="${Math.round(w.animation * 100)}"></label>
+      ${SH_ST.map((s, i) => `<label>${s} counts as %<input type="number" class="cws" data-s="${s}" min="0" max="100" value="${Math.round((sc[s] ?? [0, 0.5, 0.8, 0.6, 1][i]) * 100)}"></label>`).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn" id="cwGo">${cap === 'admin' ? 'Save' : 'Send for approval'}</button><button class="btn ghost" data-x>Cancel</button></div>`, (o, close) => {
+      $('#cwGo', o).addEventListener('click', async () => {
+        const scores = {}; $$('.cws', o).forEach((i) => { scores[i.dataset.s] = (+i.value || 0) / 100; });
+        const r = await rpcDo('prod_shot_config_propose', { p_event: id, p_weights: { posing: (+$('#cwP', o).value || 0) / 100, animation: (+$('#cwA', o).value || 0) / 100 }, p_scores: scores });
+        if (r) { close(); toast(r.applied ? 'Saved. Progress updated.' : 'Sent to the Academic Head.'); load(); }
+      });
+    });
+  };
+  box.addEventListener('change', (e) => { const s = e.target.closest('.shsel'); if (s) save(+s.dataset.id, { [s.dataset.k]: s.value }); });
+  box.addEventListener('input', (e) => { if (e.target.id === 'shQ') { f.q = e.target.value; const pos = e.target.selectionStart; paint(); const q = $('#shQ'); q.focus(); q.setSelectionRange(pos, pos); } });
+  box.addEventListener('click', async (e) => {
+    const sd = e.target.closest('[data-sd]'); if (sd) { f.dept = sd.dataset.sd; paint(); return; }
+    if (e.target.closest('[data-late]')) { f.late = !f.late; paint(); return; }
+    if (e.target.closest('#shAdd')) { editModal(null); return; }
+    if (e.target.closest('#shCfg')) { cfgModal(); return; }
+    const ed = e.target.closest('[data-sedit]'); if (ed) { editModal(D.rows.find((r) => r.id === +ed.dataset.sedit)); return; }
+    const cd = e.target.closest('[data-cd]'); if (cd) { const r = await rpcDo('prod_shot_config_decide', { p_event: id, p_ok: cd.dataset.cd === '1' }); if (r) { toast(cd.dataset.cd === '1' ? 'Approved. Progress updated.' : 'Declined.'); load(); } return; }
+    const rd = e.target.closest('[data-sready]'); if (rd) {
+      const s = D.rows.find((r) => r.id === +rd.dataset.sready);
+      modal(`<h3 style="margin-bottom:6px">${esc(s.code)} is ready?</h3><p class="muted" style="margin:0 0 10px">Your faculty gets a tick to review it. They decide the status, not you.</p><textarea id="rdNote" rows="3" maxlength="300" placeholder="Optional note, e.g. “v3 uploaded to Drive”"></textarea><div class="row" style="gap:8px;margin-top:12px"><button class="btn" id="rdGo">Tell my faculty</button><button class="btn ghost" data-x>Not yet</button></div>`, (o, close) => {
+        $('#rdGo', o).addEventListener('click', async (ev) => { ev.currentTarget.disabled = true; const r = await rpcDo('prod_shot_ready', { p_event: id, p_id: s.id, p_note: $('#rdNote', o).value }); if (r) { put(r.shot); close(); toast('Your faculty will see it.'); } else ev.currentTarget.disabled = false; });
+      });
+    }
+  });
+  await load(); LIVE.t.push(setInterval(() => { if (!document.hidden && !document.querySelector('.mdl')) load(); }, 60000));
+}
+function xtraInit(id, k, staff) { CUR_EV = id; shotsInit(id, k, staff); feedInit(id); achInit(id, k); libInit(id, k); if (staff) { amInit(id, k, true); rosterInit(id); } else boardInit(id, k); }
 
 async function viewEvent(id, keepY) {
+  const ep = EPOCH; CUR_EV = id;
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
   const k = kindOf(ev); setWorld(k); if (keepY === undefined) viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
   const need = !HOMES[id];
   const [hr, wr, qr, cr, tr] = await Promise.all([
     need ? sb.rpc('prod_event_home', { p_event: id }) : Promise.resolve({ data: HOMES[id] }),
     sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_timer_state', { p_event: id })]);
-  const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
+  if (ep !== EPOCH) return; const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
   const t = h.totals || {}, staff = h.cap !== 'student', work = wr.data?.work || {}, Q = staff && qr.data?.ok ? qr.data : null, cards = !staff && cr.data?.ok ? cr.data.cards : [], today = tr.data?.ok ? tr.data.today_min : 0;
   if (cr.data?.now) SRVOFF = cr.data.now - Date.now();
   let FS = null; if (k === '3d') { const r = staff ? await sb.rpc('prod_final_overview', { p_event: id }) : await sb.rpc('prod_final_state', { p_event: id }); FS = r.data?.ok ? r.data : null; }
+  if (CUR_EV !== id) return;
   const canUp = !!ME.bridge, tiles = staff
     ? [['Assets', t.assets], ['Approved', t.approved], ['In progress', t.inprogress], ['Waiting for review', Q ? Q.queue.length : 0]]
     : [['My assets', cards.length], ['Approved', cards.filter((m) => m.status === 'Complete').length], ['Under review', cards.filter((m) => m.status === 'Submitted').length], ['Sent back', cards.filter((m) => m.status === 'Send Back').length], ['My time today', fmtMin(today)]];
@@ -905,6 +1016,7 @@ async function viewEvent(id, keepY) {
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div>`}
       ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
+      <div id="shBox"></div>
       <div class="duo"><section class="card xcard" id="feedBox"></section><section class="card xcard" id="achBox"></section></div>
       ${staff ? '<span class="sec" data-c="5">Assets</span><div id="amBox"></div>' : '<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>'}
       <span class="sec" data-c="2">Asset library <span class="cnt" id="libCount"></span></span><div class="libgrid" id="libBox"></div>
@@ -1037,7 +1149,7 @@ async function load() {
   ME = data;
 }
 async function route() {
-  stopLive();
+  stopLive(); EPOCH++; { const m = (location.hash || '').match(/^#\/e\/(.+)$/); CUR_EV = m ? decodeURIComponent(m[1]) : null; }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { ME = null; return viewLogin(); }
   if (!ME) { viewLoading(); try { await load(); } catch (e) { return viewLogin('We could not reach the portal. Check your internet and try again.'); } }
