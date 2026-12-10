@@ -647,3 +647,66 @@ td.nb{white-space:nowrap}td.nb .btn{margin-right:4px}
 .shpic{display:flex;gap:12px;align-items:center}
 .arowc .at2 .chip.lnk{cursor:pointer}
 @media (max-width:640px){.shc2{grid-template-columns:68px 1fr}.fac{flex-wrap:wrap}.fac .fa{display:flex;flex-wrap:wrap}}
+
+/* v16 compact shots table with fold-able column groups, coloured selects, compact student tiles */
+.sh1 b{font:800 14px/1.2 var(--body);letter-spacing:0;margin-right:2px}
+.shc2{padding:8px;gap:8px;grid-template-columns:64px 1fr}
+.shc2 .sth{width:64px;height:64px}
+.shc2 .sh2{font-size:13px}
+.sht{font-size:12.5px;border-collapse:separate;border-spacing:0}
+.sht th,.sht td{padding:3px 6px}
+.sht thead th{font-size:11.5px;line-height:1.15;vertical-align:bottom}
+.sht td select,.sht td input{min-height:28px;padding:1px 5px;font-size:12.5px;border-radius:8px}
+.sht td select[data-k=artist]{max-width:128px}
+.sht td input[type=date]{width:118px}
+.sht .stk{position:sticky;left:0;z-index:2;background:var(--panel);box-shadow:2px 0 0 var(--tline)}
+.sht thead .stk{z-index:3}
+.sht td.stk b{font:800 13px var(--body)}
+.sht .gh{cursor:pointer;text-align:center;user-select:none;white-space:nowrap;letter-spacing:.2px}
+.sht .gh small{display:block;font-weight:700;font-size:10px;opacity:.75;margin-top:1px}
+.sht .gh:hover{filter:brightness(.96)}
+.sht .g-stage{background:color-mix(in srgb,var(--c2,#5BC8F5) 30%,var(--panel))}
+.sht .g-prog{background:color-mix(in srgb,var(--c4,#6EE08A) 30%,var(--panel))}
+.sht .g-sched{background:color-mix(in srgb,var(--c1,#FFD23F) 34%,var(--panel))}
+.sht .gh.go{box-shadow:inset 0 -2px 0 var(--tline)}
+.sht .shsm{display:inline-flex;align-items:center;gap:5px}
+.sht .shsm .shp{min-width:64px}
+.sht td .chip{padding:0 7px;font-size:11px}
+.sthc{display:inline-block;width:44px;height:32px;border-radius:7px;border:2px solid var(--tline);background:var(--soft) center/cover no-repeat;font:800 15px/28px var(--body);color:var(--muted);text-align:center;padding:0;cursor:pointer;vertical-align:middle}
+.sthc.ro{cursor:default;font-size:14px}
+button.sthc:hover{border-color:var(--accent)}
+.shin.pri-High,option.pri-High{background:color-mix(in srgb,var(--bad) 24%,var(--panel));color:#9b1c1c;font-weight:800}
+.shin.pri-Medium,option.pri-Medium{background:color-mix(in srgb,var(--warn) 30%,var(--panel));color:#7a5200;font-weight:800}
+.shin.pri-Low,option.pri-Low{background:color-mix(in srgb,var(--ok) 20%,var(--panel));color:#14672f;font-weight:800}
+.shin.sts-NotStarted,option.sts-NotStarted{background:var(--soft);color:var(--ink)}
+.shin.sts-InProgress,option.sts-InProgress{background:color-mix(in srgb,#2F9BFF 24%,var(--panel));color:#124c8f;font-weight:800}
+.shin.sts-InReview,option.sts-InReview{background:color-mix(in srgb,#9B6BFF 26%,var(--panel));color:#4d2aa5;font-weight:800}
+.shin.sts-Revisions,option.sts-Revisions{background:color-mix(in srgb,var(--warn) 32%,var(--panel));color:#7a5200;font-weight:800}
+.shin.sts-Approved,option.sts-Approved{background:color-mix(in srgb,var(--ok) 26%,var(--panel));color:#14672f;font-weight:800}
+.sh4 select.shin{min-height:28px}
+.shsyncd{font-size:12px;font-weight:800}
+.shleg{margin:0 0 8px;font-size:13px}
+.shleg summary{cursor:pointer;font-weight:800;color:var(--muted)}
+.shlg{padding:8px 12px;margin-top:6px;border-radius:12px;background:var(--soft);display:grid;gap:4px}
+.shlg p{margin:0;line-height:1.4}
+/* student tiles */
+.grid.mine{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.acard{padding:12px 12px 10px}
+.acard .ahead{grid-template-columns:60px 1fr;gap:10px}
+.acard .ahead h3{font-size:16px;line-height:1.2;margin:0}
+.acard .stg{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;margin:8px 0}
+.acard .stage{padding:5px 4px;gap:2px;border-radius:10px}
+.acard .stage .sn{font-size:11px}
+.acard .stage .tclock{font-size:14px}
+.acard .stage .sc{min-height:24px}
+.acard .callout{margin-top:8px;padding:7px 10px;font-size:13px}
+.acard .plab{font-size:12px}
+.acard .alinks{margin-top:6px}
+.lcard .lact{flex-wrap:wrap}
+@media (max-width:640px){.shc2{grid-template-columns:56px 1fr}.shc2 .sth{width:56px;height:56px}}
+.grid.mine{align-items:start}
+.lcard .lact .btn{min-height:26px;padding:0 8px;font-size:11px;border-radius:8px}
+.lcard .lth{aspect-ratio:16/10}
+.sht td select[data-k=artist]{max-width:118px}
+.sht td input[data-k=desc]{min-width:170px!important}
+.sht td input[data-k=remarks]{min-width:130px!important}

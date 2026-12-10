@@ -451,8 +451,9 @@ async function bridge(action, body) {
 }
 async function saveUrl(url, name) {          // real download for a file kept in storage (a plain link with download= is ignored across sites)
   try { const r = await fetch(url); if (!r.ok) throw new Error('x'); const b = await r.blob(); const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[b.type] || ''; saveBlob(b, name + (ext && !/\.[A-Za-z0-9]{2,4}$/.test(name) ? '.' + ext : '')); }
-  catch (e) { window.open(url, '_blank', 'noopener'); }
+  catch (e) { toast('File not found. It will be added again soon.'); }
 }
+const GONE = new Set(['1cAVzC9TsQT0ZmELp4zlFzXk3xrbOD7s6', '1vAhwP89jxe9GB7KdNdOaYLsLXQ7vpk-Y']);   // two Drive files that were deleted and will be uploaded again
 function putDirect(session, file, onP) {
   return new Promise((resolve, reject) => { const x = new XMLHttpRequest(); x.open('PUT', session); x.upload.onprogress = (e) => { if (e.lengthComputable) onP(e.loaded, e.total); };
     x.onload = () => (x.status >= 200 && x.status < 300 ? resolve(true) : reject(new Error('direct ' + x.status))); x.onerror = () => reject(new Error('direct blocked')); x.send(file); });
@@ -569,6 +570,7 @@ async function ensureAccess(fileId) {          // the helper shares an old Drive
   try { await bridge('access', { event: CUR_EV, file: fileId }); ACCESS.add(fileId); } catch (e) { /* the file may already be shared, or the helper is an older version: just try opening it */ }
 }
 async function openFile(fileId, url) {         // opens the tab straight away (pop-up blockers), then points it at Drive once access is ready
+  if (GONE.has(fileId)) { toast('File not found. It will be added again soon.'); return; }
   const w = window.open('', '_blank'); if (w) w.document.write('<p style="font:16px system-ui;padding:30px">Getting your access…</p>');
   await ensureAccess(fileId); const u = url || driveView(fileId); if (w) w.location.href = u; else location.href = u;
 }
@@ -663,12 +665,13 @@ async function libInit(id, k) {
     box.innerHTML = list.length ? list.map((x, i) => `<div class="lcard pop" style="animation-delay:${Math.min(i, 8) * 30}ms"><div class="lth" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : '🎨'}</div>
         <div class="ln" title="${esc(nice(x.name, x.id))}">${esc(nice(x.name, x.id))}</div><div class="lby">by ${esc((x.by || []).join(', ') || 'the team')}</div>
         <div class="lmeta">${esc(x.category || '')}${x.at ? ' · ' + esc(new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })) : ''}</div>
-        <div class="lact">${x.file ? `<button class="btn sm ghost" data-lv="${esc(x.file)}" data-nm="${esc(nice(x.name, x.id))}">Preview</button><button class="btn sm ghost" data-ld="${esc(x.file)}">⬇ Download</button>` : '<span class="muted" style="font-size:12px">no file</span>'}<button class="btn sm ghost" data-lc="${esc(x.id)}" aria-label="Comments">💬 ${x.comments || 0}</button></div></div>`).join('')
+        <div class="lact">${x.file ? `<button class="btn sm ghost" data-lv="${esc(x.file)}" data-nm="${esc(nice(x.name, x.id))}">Preview</button><button class="btn sm ghost" data-ld="${esc(x.file)}" title="Download the latest upload">⬇ Latest upload</button>` : '<span class="muted" style="font-size:12px">no file</span>'}${x.ref ? `<button class="btn sm ghost" data-lr="${esc(x.ref)}" data-nm="${esc(x.id + '_' + nice(x.name, x.id).replace(/\s+/g, '_') + '_reference')}" title="Download the reference sheet">⬇ Reference</button>` : ''}<button class="btn sm ghost" data-lc="${esc(x.id)}" aria-label="Comments">💬 ${x.comments || 0}</button></div></div>`).join('')
       : '<div class="card" style="text-align:center;padding:22px;grid-column:1/-1"><p class="muted" style="margin:0;font-weight:700">Nothing approved yet. The first asset that passes QA lands here, with its maker’s name on it. 🏆</p></div>';
   };
   const load = async () => { const { data } = await sb.rpc('prod_library', { p_event: id }); if (data?.ok && CUR_EV === id) { L = data; paint(); } };
   box.addEventListener('click', async (e) => {
-    const v = e.target.closest('[data-lv]'), d = e.target.closest('[data-ld]'), c = e.target.closest('[data-lc]');
+    const v = e.target.closest('[data-lv]'), d = e.target.closest('[data-ld]'), c = e.target.closest('[data-lc]'), lr = e.target.closest('[data-lr]');
+    if (lr) { saveUrl(lr.dataset.lr, lr.dataset.nm); return; }
     if (v) { preview(v.dataset.lv, v.dataset.nm); return; }
     if (d) { openFile(d.dataset.ld, `https://drive.google.com/uc?export=download&id=${encodeURIComponent(d.dataset.ld)}`); return; }
     if (c) {
@@ -896,11 +899,24 @@ const shDue = (s) => {
 const SH_OV = { Completed: ['ok', 'Approved'], Overdue: ['bad', 'Late'], 'In Progress': ['br', 'In progress'], 'Not Started': ['', 'Not started'] };
 const SH_PRI = { High: 0, Medium: 1, Low: 2 };
 const shNat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
-const SH_COLS = {
-  anim: [['code', 'Shot'], ['artist', 'Artist'], ['seq', 'Scene'], ['desc', 'Description'], ['assigned', 'Assigned'], ['deadline', 'Deadline'], ['priority', 'Priority'], ['posing', 'Posing'], ['anim', 'Animation'], ['progress', 'Progress'], ['left', 'Left'], ['overall', 'Overall'], ['remarks', 'Remarks']],
-  other: [['code', 'Shot'], ['dept', 'Dept'], ['artist', 'Artist'], ['desc', 'Description'], ['assigned', 'Assigned'], ['deadline', 'Deadline'], ['priority', 'Priority'], ['status', 'Status'], ['progress', 'Progress'], ['left', 'Left'], ['overall', 'Overall'], ['remarks', 'Remarks']],
+const SH_G = { stage: 'Stages', prog: 'Progress', sched: 'Schedule' };
+const SH_GTIP = { stage: 'The work steps. Click to fold or unfold.', prog: 'Worked out by the portal: percent done, days left, overall state. Click to fold or unfold.', sched: 'Dates and priority. Click to fold or unfold.' };
+const SH_SUB = { anim: { stage: 'Posing · Animation', prog: 'Progress · Left · Overall', sched: 'Assigned · Deadline · Priority' }, other: { stage: 'Status', prog: 'Progress · Left · Overall', sched: 'Assigned · Deadline · Priority' } };
+const SH_DEF = {
+  anim: [['code', 'Shot', 'Shot ID.'], ['th', 'Pic', 'Picture of the shot. Click it to add or change one.'], ['artist', 'Artist', 'The student working on this shot.'], ['seq', 'Scene', 'The sequence the shot belongs to, for example SQ01.'], ['desc', 'Description', 'What happens in the shot.'],
+    ['posing', 'Posing', 'Key poses and blocking.', 'stage'], ['anim', 'Animation', 'The motion pass on top of the poses.', 'stage'],
+    ['progress', 'Progress', 'Percent done, worked out from the stages and their weights.', 'prog'], ['left', 'Left', 'Days left to the deadline.', 'prog'], ['overall', 'Overall', 'Not started, In progress, Late or Approved.', 'prog'],
+    ['assigned', 'Assigned', 'The day the shot was given to the artist.', 'sched'], ['deadline', 'Deadline', 'The day it is due.', 'sched'], ['priority', 'Priority', 'High, Medium or Low.', 'sched'],
+    ['remarks', 'Remarks', 'Faculty note. It also shows in the faculty sheet.']],
+  other: [['code', 'Shot', 'Shot ID.'], ['th', 'Pic', 'Picture of the shot. Click it to add or change one.'], ['dept', 'Dept', 'BG, Layout or SFX.'], ['artist', 'Artist', 'The student working on this shot.'], ['desc', 'Description', 'What the shot needs.'],
+    ['status', 'Status', 'Where the work stands.', 'stage'],
+    ['progress', 'Progress', 'Percent done, worked out from the status.', 'prog'], ['left', 'Left', 'Days left to the deadline.', 'prog'], ['overall', 'Overall', 'Not started, In progress, Late or Approved.', 'prog'],
+    ['assigned', 'Assigned', 'The day the shot was given to the artist.', 'sched'], ['deadline', 'Deadline', 'The day it is due.', 'sched'], ['priority', 'Priority', 'High, Medium or Low.', 'sched'],
+    ['remarks', 'Remarks', 'Faculty note. It also shows in the faculty sheet.']],
 };
-const SH_SORTABLE = ['code', 'artist', 'deadline', 'priority', 'progress', 'left', 'overall', 'dept'];
+const slug = (v) => String(v || 'none').replace(/\s+/g, '');
+const toneCls = (kk, v) => (kk === 'priority' ? 'pri-' : 'sts-') + slug(v);
+const SH_SORTABLE = ['code', 'artist', 'deadline', 'priority', 'progress', 'left', 'overall', 'dept', 'seq'];
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 const shCard = (s, can, student) => {
   const tr = s.dept === 'Animation' ? [['Posing', 'posing', s.posing], ['Animation', 'anim', s.anim]] : [['Status', 'status', s.status]];
@@ -911,7 +927,7 @@ const shCard = (s, can, student) => {
       <div class="sh1"><b>${esc(s.code)}</b><span class="chip">${esc(s.dept)}</span>${s.priority ? `<span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? '' : 'warn'}">${esc(s.priority)}</span>` : ''}${s.archived ? '<span class="chip">Archived</span>' : shDue(s)}${s.ready ? `<span class="chip br" title="${esc(s.ready_note || '')}">✋ Ready</span>` : ''}</div>
       <div class="sh2" title="${esc(s.desc || '')}">${esc(s.desc || 'No description')}${s.seq ? ` <span class="muted">· ${esc(s.seq)}</span>` : ''}</div>
       <div class="sh3"><span class="muted">${esc(dates)}</span>${s.remarks ? `<span class="shrm" title="${esc(s.remarks)}">💬 ${esc(s.remarks)}</span>` : ''}</div>
-      <div class="sh4">${tr.map(([l, key, v]) => can ? `<label><span>${l}</span><select class="shin" data-k="${key}" data-id="${s.id}" aria-label="${l}">${SH_ST.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select></label>` : `<span class="chip ${shTone(v)}" title="${l}">${l}: ${esc(v)}</span>`).join('')}</div>
+      <div class="sh4">${tr.map(([l, key, v]) => can ? `<label><span>${l}</span><select class="shin ${toneCls(key, v)}" data-k="${key}" data-id="${s.id}" aria-label="${l}">${SH_ST.map((o) => `<option${o === v ? ' selected' : ''} class="${toneCls(key, o)}">${o}</option>`).join('')}</select></label>` : `<span class="chip ${shTone(v)}" title="${l}">${l}: ${esc(v)}</span>`).join('')}</div>
       <div class="shp thin" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>
       ${student ? `<div class="sh5">${s.overall === 'Completed' ? '' : s.ready ? '<span class="muted" style="font-weight:700;font-size:13px">Waiting for your faculty to review</span>' : `<button class="btn sm" data-sready="${s.id}">✋ Ready for review</button>`}</div>` : ''}
     </div>${can ? `<button class="sedit" data-sedit="${s.id}" aria-label="Edit ${esc(s.code)}" title="Edit">✎</button>` : ''}</div>`;
@@ -920,46 +936,84 @@ const shCard = (s, can, student) => {
 async function shotsInit(id, k, staff) {
   const box = $('#shBox'); if (!box) return;
   const cap = HOMES[id]?.cap, can = cap === 'admin' || cap === 'faculty', seeAll = can || cap === 'viewer', student = cap === 'student';
-  let D = null; const PP = {};
+  let D = null, SIG = '', syncMsg = '', picFor = 0, kt = null; const PP = {};
+  const G = Object.assign({ stage: true, prog: false, sched: false }, (() => { try { return JSON.parse(lsGet('zp-shgrp') || '{}'); } catch (e) { return {}; } })());
   const f = { q: '', dept: '', late: false, who: '', arch: false, view: lsGet('zp-shview') || 'table', sort: { k: 'code', d: 1 } };
   const loadPerson = async (em) => { const { data } = await sb.rpc('prod_person', { p_event: id, p_email: em }); if (CUR_EV === id && data?.ok) { PP[em] = data; if (f.who === em) paint(); } };
   const load = async () => {
     const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (!data?.ok || CUR_EV !== id) return;
     if (cap === 'admin' && !PREVIEW) { const sy = await sb.rpc('prod_sync_status'); data.sync = sy.data?.ok ? sy.data : null; } if (CUR_EV !== id) return;
-    D = data; paint(); if (f.who) loadPerson(f.who);
+    const sig = JSON.stringify([data.rows, data.config, data.people, data.sync]); if (D && sig === SIG) return;   // nothing changed: do not repaint (keeps the table where you scrolled it)
+    SIG = sig; D = data; paint(); if (f.who) loadPerson(f.who);
   };
-  const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); if (f.who) loadPerson(f.who); };
+  const busyIn = () => { const ae = document.activeElement; return document.hidden || !!document.querySelector('.mdl') || !!(ae && box.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)); };
+  const setSync = (m) => { syncMsg = m; const e = $('#shSyncDot'); if (e) e.textContent = m; };
+  const kick = () => {       // a few seconds after a save, ask the helper to update the sheets and to read back any edits made in the sheet
+    if (!can || PREVIEW || !ME?.bridge) return; clearTimeout(kt); setSync('Sheet: updating…');
+    kt = setTimeout(async () => { try { const r = await bridge('sync', {}); setSync(r.busy ? 'Sheet: will update in a moment' : '✓ Sheet is up to date'); if (!busyIn()) load(); } catch (e) { setSync('Sheet: will retry within 5 minutes'); } }, 2500);
+  };
+  const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); if (f.who) loadPerson(f.who); kick(); };
+  const putQuiet = (row) => {   // an edit made inside the table: only the changed row is refreshed, so scrolling and typing are never disturbed
+    const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else { put(row); return; }
+    const tr = box.querySelector(`tr[data-sid="${row.id}"]`); if (!tr || f.view !== 'table') { paint(); kick(); return; }
+    const cols = visibleCols(row.dept === 'Animation' ? 'anim' : 'other'); if (tr.children.length !== cols.length + (can ? 1 : 0)) { paint(); kick(); return; }
+    cols.forEach((c, n) => { const td = tr.children[n]; if (!td.contains(document.activeElement)) td.innerHTML = cell(row, c.k); });
+    tr.classList.toggle('arch', !!row.archived); const sm = $('.shsum', box); if (sm) sm.innerHTML = sumHtml(); if (f.who) loadPerson(f.who); kick();
+  };
   const filtered = () => D.rows.filter((r) => (f.arch || !r.archived) && (!f.dept || r.dept === f.dept) && (!f.late || r.overall === 'Overdue') && (!f.who || r.artist === f.who) && (!f.q || (r.code + ' ' + (r.artist_name || '') + ' ' + (r.desc || '') + ' ' + (r.seq || '') + ' ' + (r.remarks || '')).toLowerCase().includes(f.q.toLowerCase())));
   const sortRows = (rows) => {
     const { k: sk, d } = f.sort, v = (r) => sk === 'artist' ? (r.artist_name || '~') : sk === 'deadline' ? (r.deadline || '9999') : sk === 'priority' ? (SH_PRI[r.priority] ?? 3) : sk === 'progress' ? r.progress : sk === 'left' ? (r.days_left ?? 9999) : sk === 'overall' ? ['Overdue', 'In Progress', 'Not Started', 'Completed'].indexOf(r.overall) : sk === 'dept' ? r.dept : r.code;
     return [...rows].sort((a, b) => { const x = v(a), y = v(b); return ((typeof x === 'number' ? x - y : shNat(x, y)) * d) || shNat(a.code, b.code); });
   };
-  const opts = (list, cur, blank) => (blank ? '<option value="">—</option>' : '') + list.map((o) => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('');
+  const opts = (list, cur, blank, kk) => (blank ? '<option value="">—</option>' : '') + list.map((o) => `<option${o === cur ? ' selected' : ''}${kk ? ` class="${toneCls(kk, o)}"` : ''}>${o}</option>`).join('');
   const peopleSel = (sel) => '<option value="">Unassigned</option>' + (D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const visibleCols = (kind) => { const out = [], seen = {}; SH_DEF[kind].forEach(([k, l, tip, g]) => { if (!g || G[g]) out.push({ k, l, tip, g }); else if (!seen[g]) { seen[g] = 1; out.push({ k: 'g:' + g, l: SH_G[g], tip: SH_GTIP[g], g, sum: true, sub: SH_SUB[kind][g] }); } }); return out; };
+  const selTag = (s, kk, v, list, blank) => `<select class="shin ${toneCls(kk, v)}" data-id="${s.id}" data-k="${kk}" aria-label="${kk}">${opts(list, v, blank, kk)}</select>`;
   const cell = (s, c) => {
     const ed = (kk, extra = '') => `class="shin" data-id="${s.id}" data-k="${kk}" ${extra}`;
     switch (c) {
       case 'code': return `<b>${esc(s.code)}</b>${s.ready ? ' <span class="chip br" title="Student says it is ready">✋</span>' : ''}`;
+      case 'th': { const st = s.th ? `style="background-image:url('${esc(s.th)}')"` : ''; return can ? `<button class="sthc" data-pic="${s.id}" ${st} title="${s.th ? 'Change the picture' : 'Add a picture'}" aria-label="Picture of ${esc(s.code)}">${s.th ? '' : '＋'}</button>` : `<span class="sthc ro" ${st}>${s.th ? '' : '🎬'}</span>`; }
       case 'dept': return esc(s.dept);
       case 'artist': return can ? `<select ${ed('artist')}>${peopleSel(s.artist)}</select>` : esc(s.artist_name || '—');
-      case 'seq': return can ? `<input ${ed('seq', 'maxlength="40" style="width:70px"')} value="${esc(s.seq || '')}">` : esc(s.seq || '');
-      case 'desc': return can ? `<input ${ed('desc', 'maxlength="200"')} value="${esc(s.desc || '')}" style="min-width:210px">` : esc(s.desc || '');
+      case 'seq': return can ? `<input ${ed('seq', 'maxlength="40" style="width:64px"')} value="${esc(s.seq || '')}">` : esc(s.seq || '');
+      case 'desc': return can ? `<input ${ed('desc', 'maxlength="200"')} value="${esc(s.desc || '')}" style="min-width:190px">` : esc(s.desc || '');
       case 'assigned': return can ? `<input type="date" ${ed('assigned')} value="${esc(s.assigned || '')}">` : esc(shd(s.assigned));
       case 'deadline': return can ? `<input type="date" ${ed('deadline')} value="${esc(s.deadline || '')}">` : esc(shd(s.deadline));
-      case 'priority': return can ? `<select ${ed('priority')}>${opts(['High', 'Medium', 'Low'], s.priority, true)}</select>` : esc(s.priority || '');
-      case 'posing': case 'anim': case 'status': { const v = s[c]; return can ? `<select ${ed(c)}>${opts(SH_ST, v)}</select>` : `<span class="chip ${shTone(v)}">${esc(v)}</span>`; }
+      case 'priority': return can ? selTag(s, 'priority', s.priority, ['High', 'Medium', 'Low'], true) : (s.priority ? `<span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? 'ok' : 'warn'}">${esc(s.priority)}</span>` : '');
+      case 'posing': case 'anim': case 'status': { const v = s[c]; return can ? selTag(s, c, v, SH_ST) : `<span class="chip ${shTone(v)}">${esc(v)}</span>`; }
       case 'progress': return `<div class="shp thin" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>`;
       case 'left': return s.archived ? '<span class="chip">Archived</span>' : shDue(s);
       case 'overall': { const o = SH_OV[s.overall] || ['', s.overall]; return `<span class="chip ${o[0]}">${esc(o[1])}</span>`; }
       case 'remarks': return can ? `<input ${ed('remarks', 'maxlength="200"')} value="${esc(s.remarks || '')}" style="min-width:150px">` : esc(s.remarks || '');
+      case 'g:stage': return s.dept === 'Animation' ? `<span class="chip ${shTone(s.posing)}" title="Posing: ${esc(s.posing)}">Pose · ${esc(s.posing)}</span> <span class="chip ${shTone(s.anim)}" title="Animation: ${esc(s.anim)}">Anim · ${esc(s.anim)}</span>` : `<span class="chip ${shTone(s.status)}">${esc(s.status)}</span>`;
+      case 'g:prog': { const o = SH_OV[s.overall] || ['', s.overall]; return `<span class="shsm"><span class="shp thin" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></span><span class="chip ${o[0]}">${esc(o[1])}</span>${s.archived ? '' : shDue(s)}</span>`; }
+      case 'g:sched': return `<span class="muted">${esc(shd(s.assigned))} → ${esc(shd(s.deadline))}</span>${s.priority ? ` <span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? 'ok' : 'warn'}">${esc(s.priority)}</span>` : ''}`;
     }
     return '';
   };
+  const headHtml = (cols) => {
+    let r1 = '', r2 = '', i = 0; const sortAttr = (c) => (SH_SORTABLE.includes(c.k) ? ` sortable" data-sort="${c.k}` : ''), arrow = (c) => (f.sort.k === c.k ? (f.sort.d > 0 ? ' ▲' : ' ▼') : '');
+    while (i < cols.length) {
+      const c = cols[i];
+      if (!c.g) { r1 += `<th rowspan="2" class="${c.k === 'code' ? 'stk ' : ''}${sortAttr(c)}" title="${esc(c.tip)}">${c.l}${arrow(c)}</th>`; i++; }
+      else if (c.sum) { r1 += `<th rowspan="2" class="gh gc g-${c.g}" data-grp="${c.g}" title="${esc(c.tip)}">▸ ${c.l}<small>${esc(c.sub)}</small></th>`; i++; }
+      else { let j = i; while (j < cols.length && cols[j].g === c.g && !cols[j].sum) j++; r1 += `<th colspan="${j - i}" class="gh go g-${c.g}" data-grp="${c.g}" title="${esc(SH_GTIP[c.g])}">▾ ${SH_G[c.g]}</th>`; for (let m = i; m < j; m++) r2 += `<th class="g-${c.g}${sortAttr(cols[m])}" title="${esc(cols[m].tip)}">${cols[m].l}${arrow(cols[m])}</th>`; i = j; }
+    }
+    return `<tr>${r1}${can ? '<th rowspan="2"></th>' : ''}</tr>${r2 ? `<tr>${r2}</tr>` : ''}`;
+  };
   const tableHtml = (rows, kind, title) => {
     if (!rows.length) return '';
-    const cols = SH_COLS[kind];
-    return `${title ? `<h4 class="shth">${title} <span class="muted">${rows.length}</span></h4>` : ''}<div class="card tblw shtw"><table class="tbl sht"><thead><tr>${cols.map(([kk, l]) => `<th${SH_SORTABLE.includes(kk) ? ` class="sortable" data-sort="${kk}"` : ''}>${l}${f.sort.k === kk ? (f.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}${can ? '<th></th>' : ''}</tr></thead><tbody>${sortRows(rows).map((s) => `<tr data-sid="${s.id}"${s.archived ? ' class="arch"' : ''}>${cols.map(([kk]) => `<td>${cell(s, kk)}</td>`).join('')}${can ? `<td><button class="sedit sm" data-sedit="${s.id}" aria-label="Edit ${esc(s.code)}" title="Edit, history, picture">✎</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    const cols = visibleCols(kind);
+    return `${title ? `<h4 class="shth">${title} <span class="muted">${rows.length}</span></h4>` : ''}<div class="card tblw shtw"><table class="tbl sht"><thead>${headHtml(cols)}</thead><tbody>${sortRows(rows).map((s) => `<tr data-sid="${s.id}"${s.archived ? ' class="arch"' : ''}>${cols.map((c) => `<td class="${c.k === 'code' ? 'stk' : ''}">${cell(s, c.k)}</td>`).join('')}${can ? `<td><button class="sedit sm" data-sedit="${s.id}" aria-label="Edit ${esc(s.code)}" title="Edit, history, picture">✎</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
   };
+  const legendHtml = () => { const w = D.config?.weights || { posing: 0.4, animation: 0.6 };
+    return `<details class="shleg"><summary>ⓘ How to read this table</summary><div class="shlg">
+      <p><b>Always visible</b> · <b>Shot</b> the shot ID · <b>Pic</b> the shot picture (click to upload) · <b>Artist</b> who works on it · <b>Scene</b> its sequence · <b>Description</b> what happens.</p>
+      <p><b>▾ Stages</b> · <b>Posing</b> key poses and blocking · <b>Animation</b> the motion pass · for BG, Layout and SFX one <b>Status</b>. Each goes Not Started → In Progress → In Review → Revisions → Approved.</p>
+      <p><b>▸ Progress</b> (worked out by the portal) · <b>Progress</b> percent done (posing ${Math.round(w.posing * 100)}% + animation ${Math.round(w.animation * 100)}% for animation shots) · <b>Left</b> days to the deadline · <b>Overall</b> Not started, In progress, Late or Approved.</p>
+      <p><b>▸ Schedule</b> · <b>Assigned</b> the day it was given · <b>Deadline</b> the day it is due · <b>Priority</b> High, Medium or Low.</p>
+      <p><b>Remarks</b> a faculty note. Click a group title to fold or unfold it. What you change here reaches the faculty sheet within seconds, and what is changed in the sheet comes back here.</p></div></details>`; };
   const personHtml = () => {
     const P = PP[f.who]; if (!P) return '<div class="card pperson"><p class="muted" style="margin:0;font-weight:700">Loading…</p></div>';
     const sh = P.shots.filter((s) => !s.archived), av = sh.length ? Math.round(sh.reduce((a, s) => a + s.progress, 0) / sh.length) : 0, mins = P.assets.reduce((a, x) => a + (+x.minutes || 0), 0);
@@ -967,14 +1021,16 @@ async function shotsInit(id, k, staff) {
       <div class="pcols"><div><h5>Shots</h5>${sh.map((s) => { const o = SH_OV[s.overall] || ['', s.overall]; return `<div class="prow"><span class="sth mini" style="${s.th ? `background-image:url('${esc(s.th)}')` : ''}">${s.th ? '' : '🎬'}</span><b>${esc(s.code)}</b><span class="pdesc">${esc(s.desc || '')}</span><span class="chip ${o[0]}">${esc(o[1])}</span><em>${s.progress}%</em></div>`; }).join('') || '<p class="muted" style="margin:0;font-weight:700">No shots yet.</p>'}</div>
       <div><h5>Assets</h5>${P.assets.map((x) => { const st = STATUS_UI[x.status] || ['', x.status]; return `<div class="prow"><span class="sth mini" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : '🎨'}</span><b>${esc(x.id)}</b><span class="pdesc">${esc(nice(x.name, x.id))}</span><span class="chip ${st[0]}">${esc(st[1])}</span>${x.due ? `<span class="muted" style="font-size:12px">📅 ${esc(dueTxt(x.due))}</span>` : ''}${x.file ? `<button class="chip lnk" data-dlf="${esc(x.file)}" title="Download the latest upload">⬇</button>` : ''}</div>`; }).join('') || '<p class="muted" style="margin:0;font-weight:700">No assets yet.</p>'}</div></div></div>`;
   };
+  const sumHtml = () => { const all = D.rows.filter((r) => !r.archived), n = (o) => all.filter((r) => r.overall === o).length, avg = all.length ? Math.round(all.reduce((a, r) => a + r.progress, 0) / all.length) : 0;
+    return `<span class="chip">${all.length} shots</span><span class="chip ok">${n('Completed')} approved</span><span class="chip br">${n('In Progress')} in progress</span><span class="chip${n('Overdue') ? ' bad' : ''}">${n('Overdue')} late</span><span class="chip">avg ${avg}%</span>`; };
   const paint = () => {
     if (!D) return;
     const all = D.rows.filter((r) => !r.archived), rows = filtered(), nArch = D.rows.length - all.length;
     if (!D.rows.length && !can) { box.innerHTML = ''; return; }
-    const n = (o) => all.filter((r) => r.overall === o).length, avg = all.length ? Math.round(all.reduce((a, r) => a + r.progress, 0) / all.length) : 0;
     const depts = SH_DEPT.filter((d) => D.rows.some((r) => r.dept === d)), pend = D.config?.pending;
     const cnt = {}; all.forEach((r) => { cnt[r.artist] = (cnt[r.artist] || 0) + 1; });
     let body = '';
+    const sc = [...box.querySelectorAll('.shtw')].map((w) => w.scrollLeft), y0 = window.scrollY;
     if (seeAll && f.view === 'table') body = tableHtml(rows.filter((r) => r.dept === 'Animation'), 'anim', depts.includes('Animation') && rows.some((r) => r.dept !== 'Animation') ? 'Animation' : '') + tableHtml(rows.filter((r) => r.dept !== 'Animation'), 'other', rows.some((r) => r.dept === 'Animation') ? 'BG · Layout · SFX' : '') || '<p class="muted" style="font-weight:700">No shots match.</p>';
     else if (seeAll) {
       const by = {}; sortRows(rows).forEach((r) => { (by[r.artist_name || 'Unassigned'] = by[r.artist_name || 'Unassigned'] || []).push(r); });
@@ -985,7 +1041,7 @@ async function shotsInit(id, k, staff) {
     }
     const q = $('#shQ'), keep = q && document.activeElement === q ? q.selectionStart : -1;
     box.innerHTML = `<span class="sec" data-c="4">${seeAll ? 'Shots' : 'My shots'}</span>
-      <div class="shbar"><div class="shsum"><span class="chip">${all.length} shots</span><span class="chip ok">${n('Completed')} approved</span><span class="chip br">${n('In Progress')} in progress</span><span class="chip${n('Overdue') ? ' bad' : ''}">${n('Overdue')} late</span><span class="chip">avg ${avg}%</span></div>
+      <div class="shbar"><div class="shsum">${sumHtml()}</div>${can ? `<span class="muted shsyncd" id="shSyncDot">${esc(syncMsg)}</span>` : ''}
         ${seeAll ? `<div class="shtools"><input id="shQ" placeholder="Search shots…" aria-label="Search shots" value="${esc(f.q)}"><select id="shWho" aria-label="Student"><option value="">Everyone</option>${(D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === f.who ? ' selected' : ''}>${esc(p.name)}${cnt[p.email] ? ` (${cnt[p.email]})` : ''}</option>`).join('')}</select>
           <div class="fchips"><button class="chip${f.dept === '' ? ' br' : ''}" data-sd="">All</button>${depts.map((d) => `<button class="chip${f.dept === d ? ' br' : ''}" data-sd="${d}">${d}</button>`).join('')}<button class="chip${f.late ? ' bad' : ''}" data-late="1">Late only</button>${nArch ? `<button class="chip${f.arch ? ' br' : ''}" data-arch="1">Archived ${nArch}</button>` : ''}</div>
           <div class="seg" role="group" aria-label="View"><button class="${f.view === 'table' ? 'on' : ''}" data-sv="table">Table</button><button class="${f.view === 'cards' ? 'on' : ''}" data-sv="cards">Cards</button></div>
@@ -993,7 +1049,8 @@ async function shotsInit(id, k, staff) {
       ${cap === 'admin' && !PREVIEW ? syncLine() : ''}
       ${pend && cap === 'admin' && !PREVIEW ? `<div class="callout"><b>Weights waiting for you</b> · posing ${Math.round(pend.weights.posing * 100)}% / animation ${Math.round(pend.weights.animation * 100)}% proposed by ${esc(D.config.pending_by || 'faculty')}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ok" data-cd="1">Approve</button><button class="btn sm ghost" data-cd="0">Decline</button></div></div>` : ''}
       ${pend && cap === 'faculty' ? '<div class="callout"><b>Your new weights are waiting for the Academic Head to approve.</b></div>' : ''}
-      ${seeAll && f.who ? personHtml() : ''}${body}`;
+      ${can ? '<input type="file" id="shPicIn" accept="image/*" hidden>' : ''}${seeAll && f.view === 'table' ? legendHtml() : ''}${seeAll && f.who ? personHtml() : ''}${body}`;
+    box.querySelectorAll('.shtw').forEach((w, i) => { if (sc[i]) w.scrollLeft = sc[i]; }); if (Math.abs(window.scrollY - y0) > 2) window.scrollTo(0, y0);
     if (keep >= 0) { const q2 = $('#shQ'); if (q2) { q2.focus(); q2.setSelectionRange(keep, keep); } }
   };
   const syncLine = () => {
@@ -1001,7 +1058,16 @@ async function shotsInit(id, k, staff) {
     const one = (name, key) => { const t = T.find((x) => x.target === key); return !t ? `${name}: not synced yet` : t.last_error ? `<span style="color:var(--bad)">${name}: ⚠ ${esc(t.last_error.slice(0, 80))}</span>` : `${name}: synced ${t.last_ok_at ? esc(ago(t.last_ok_at)) : 'never'} ✓`; };
     return `<div class="row wrapx muted" style="gap:12px;margin:0 0 12px;font-size:13px;font-weight:700">${one('Faculty sheet', 'faculty')} · ${one('Admin sheet', 'admin')}<button class="btn sm ghost" id="shSync">Sync sheets now</button></div>`;
   };
-  const save = async (sid, patch) => { const r = await rpcDo('prod_shot_save', { p_event: id, p: { id: sid, ...patch } }); if (r) put(r.shot); else load(); return r; };
+  const save = async (sid, patch) => { const r = await rpcDo('prod_shot_save', { p_event: id, p: { id: sid, ...patch } }); if (r) putQuiet(r.shot); else { SIG = ''; load(); } return r; };
+  const uploadThumb = async (sid, fl) => {
+    if (PREVIEW) { toast('Preview only. Nothing is saved.'); return null; } if (!fl) return null;
+    if (!/^image\//.test(fl.type || '') && !/\.(png|jpe?g|webp|gif)$/i.test(fl.name)) { toast('Please choose a picture (PNG, JPG or WEBP).'); return null; }
+    if (fl.size > 8 * 1024 * 1024) { toast('That picture is over 8 MB. Please shrink it.'); return null; }
+    const ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fl.name) || [, 'jpg'])[1].toLowerCase(), key = `SHOT-${sid}-${Date.now().toString(36)}.${ext}`;
+    const { error } = await sb.storage.from('portal-media').upload('f/' + key, fl, { contentType: fl.type || 'image/jpeg' });
+    if (error) { toast('Upload failed. Please try again.'); return null; }
+    const r = await rpcDo('prod_shot_thumb', { p_event: id, p_id: sid, p_key: key }); if (r) { put(r.shot); toast('Picture saved.'); } return r;
+  };
   const editModal = (s) => {
     const nw = !s; const v = s || { dept: f.dept || 'Animation', code: '', artist: f.who || '', seq: '', desc: '', assigned: '', deadline: '', priority: 'Medium', remarks: '' };
     modal(`<h3 style="margin-bottom:10px">${nw ? 'Add a shot' : 'Edit ' + esc(v.code)}</h3>
@@ -1015,22 +1081,21 @@ async function shotsInit(id, k, staff) {
         <label>Assigned<input type="date" id="sfAsg" value="${esc(v.assigned || '')}"></label>
         <label>Deadline<input type="date" id="sfDl" value="${esc(v.deadline || '')}"></label>
         <label>Priority<select id="sfPri">${['High', 'Medium', 'Low'].map((p) => `<option${p === v.priority ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+        <label data-sta>Posing<select id="sfPos">${opts(SH_ST, v.posing || 'Not Started')}</select></label>
+        <label data-sta>Animation<select id="sfAni">${opts(SH_ST, v.anim || 'Not Started')}</select></label>
+        <label data-stb>Status<select id="sfSta">${opts(SH_ST, v.status || 'Not Started')}</select></label>
         <label>Remarks<input id="sfRem" maxlength="200" value="${esc(v.remarks || '')}"></label>
       </div>
       <div class="row wrapx" style="gap:8px;margin-top:14px"><button class="btn" id="sfGo">Save</button>${nw ? '' : `<button class="btn ghost" id="sfHist">History and undo</button><button class="btn ghost" id="sfArc">${v.archived ? 'Restore' : 'Archive'}</button>`}<button class="btn ghost" data-x>Cancel</button></div><div id="sfHl"></div>`, (o, close) => {
       $('#sfGo', o).addEventListener('click', async (e) => {
-        const b = e.currentTarget; const p = { artist: $('#sfArt', o).value, seq: $('#sfSeq', o).value, desc: $('#sfDesc', o).value, assigned: $('#sfAsg', o).value, deadline: $('#sfDl', o).value, priority: $('#sfPri', o).value, remarks: $('#sfRem', o).value };
+        const b = e.currentTarget; const isA = $('#sfDept', o).value === 'Animation'; const p = { ...(isA ? { posing: $('#sfPos', o).value, anim: $('#sfAni', o).value } : { status: $('#sfSta', o).value }), artist: $('#sfArt', o).value, seq: $('#sfSeq', o).value, desc: $('#sfDesc', o).value, assigned: $('#sfAsg', o).value, deadline: $('#sfDl', o).value, priority: $('#sfPri', o).value, remarks: $('#sfRem', o).value };
         if (nw) { p.code = $('#sfCode', o).value.trim(); p.dept = $('#sfDept', o).value; if (!p.code) { toast('Give the shot an ID.'); return; } } else p.id = v.id;
         b.disabled = true; const r = await rpcDo('prod_shot_save', { p_event: id, p }); b.disabled = false; if (r) { put(r.shot); close(); toast(nw ? 'Shot added.' : 'Saved.'); }
       });
+      const showSt = () => { const a = $('#sfDept', o).value === 'Animation'; $$('[data-sta]', o).forEach((x) => { x.style.display = a ? '' : 'none'; }); $$('[data-stb]', o).forEach((x) => { x.style.display = a ? 'none' : ''; }); }; showSt(); $('#sfDept', o).addEventListener('change', showSt);
       const setPic = async (key) => { const r = await rpcDo('prod_shot_thumb', { p_event: id, p_id: v.id, p_key: key }); if (r) { put(r.shot); close(); toast(key ? 'Picture saved.' : 'Picture removed.'); } };
       $('#sfPicBtn', o)?.addEventListener('click', () => $('#sfPic', o).click());
-      $('#sfPic', o)?.addEventListener('change', async (e) => {
-        const fl = e.target.files[0]; if (!fl) return; if (PREVIEW) { toast('Preview only. Nothing is saved.'); return; } if (fl.size > 8 * 1024 * 1024) { toast('That picture is over 8 MB. Please shrink it.'); return; }
-        const ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fl.name) || [, 'jpg'])[1].toLowerCase(), key = `SHOT-${v.id}-${Date.now().toString(36)}.${ext}`; const b = $('#sfPicBtn', o); b.disabled = true; b.textContent = 'Uploading…';
-        const { error } = await sb.storage.from('portal-media').upload('f/' + key, fl, { contentType: fl.type || 'image/jpeg' });
-        if (error) { toast('Upload failed. Please try again.'); b.disabled = false; b.textContent = 'Add picture'; return; } setPic(key);
-      });
+      $('#sfPic', o)?.addEventListener('change', async (e) => { const fl = e.target.files[0]; if (!fl) return; const b = $('#sfPicBtn', o); b.disabled = true; b.textContent = 'Uploading…'; const r = await uploadThumb(v.id, fl); if (r) close(); else { b.disabled = false; b.textContent = v.th ? 'Change picture' : 'Add picture'; } });
       $('#sfPicRm', o)?.addEventListener('click', () => setPic(''));
       $('#sfArc', o)?.addEventListener('click', async () => { const r = await rpcDo('prod_shot_archive', { p_event: id, p_id: v.id, p_on: !v.archived }); if (r) { put(r.shot); close(); toast(v.archived ? 'Restored.' : 'Archived. You can restore it any time.'); } });
       $('#sfHist', o)?.addEventListener('click', async () => {
@@ -1062,7 +1127,8 @@ async function shotsInit(id, k, staff) {
   };
   box.addEventListener('change', (e) => {
     if (e.target.id === 'shWho') { f.who = e.target.value; if (f.who && !PP[f.who]) loadPerson(f.who); paint(); return; }
-    const s = e.target.closest('.shin'); if (s) save(+s.dataset.id, { [s.dataset.k]: s.value });
+    if (e.target.id === 'shPicIn') { const fl = e.target.files[0]; e.target.value = ''; if (fl && picFor) uploadThumb(picFor, fl); return; }
+    const s = e.target.closest('.shin'); if (s) { const kk = s.dataset.k; if (kk === 'priority' || kk === 'posing' || kk === 'anim' || kk === 'status') s.className = s.className.replace(/\b(pri|sts)-\S+/g, '').trim() + ' ' + toneCls(kk, s.value); save(+s.dataset.id, { [kk]: s.value }); }
   });
   box.addEventListener('input', (e) => { if (e.target.id === 'shQ') { f.q = e.target.value; paint(); } });
   box.addEventListener('click', async (e) => {
@@ -1070,13 +1136,15 @@ async function shotsInit(id, k, staff) {
     if (e.target.closest('[data-late]')) { f.late = !f.late; paint(); return; }
     if (e.target.closest('[data-arch]')) { f.arch = !f.arch; paint(); return; }
     if (e.target.closest('[data-pclear]')) { f.who = ''; paint(); return; }
+    const gp = e.target.closest('[data-grp]'); if (gp) { const g = gp.dataset.grp; G[g] = !G[g]; lsSet('zp-shgrp', JSON.stringify(G)); paint(); return; }
+    const pc = e.target.closest('[data-pic]'); if (pc) { if (PREVIEW) { toast('Preview only. Nothing is saved.'); return; } picFor = +pc.dataset.pic; $('#shPicIn')?.click(); return; }
     const sv = e.target.closest('[data-sv]'); if (sv) { f.view = sv.dataset.sv; lsSet('zp-shview', f.view); paint(); return; }
     const so = e.target.closest('[data-sort]'); if (so) { const kk = so.dataset.sort; f.sort = { k: kk, d: f.sort.k === kk ? -f.sort.d : 1 }; paint(); return; }
     if (e.target.closest('#shCsv')) { csv(); return; }
     const dl = e.target.closest('[data-dlf]'); if (dl) { openFile(dl.dataset.dlf, `https://drive.google.com/uc?export=download&id=${encodeURIComponent(dl.dataset.dlf)}`); return; }
     if (e.target.closest('#shAdd')) { editModal(null); return; }
     if (e.target.closest('#shCfg')) { cfgModal(); return; }
-    if (e.target.closest('#shSync')) { const b = e.target.closest('#shSync'); b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', {}); toast(r?.ok ? (r.busy ? 'A sync is already running.' : 'Sheets are up to date.') : 'Sync did not work. Try again in a minute.'); } catch (err) { toast(String(err.message || 'Sync did not work.').slice(0, 120)); } load(); return; }
+    if (e.target.closest('#shSync')) { const b = e.target.closest('#shSync'); b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', { force: true }); toast(r?.ok ? (r.busy ? 'A sync is already running.' : 'Sheets are up to date.') : 'Sync did not work. Try again in a minute.'); } catch (err) { toast(String(err.message || 'Sync did not work.').slice(0, 120)); } SIG = ''; load(); return; }
     const ed = e.target.closest('[data-sedit]'); if (ed) { editModal(D.rows.find((r) => r.id === +ed.dataset.sedit)); return; }
     const cd = e.target.closest('[data-cd]'); if (cd) { const r = await rpcDo('prod_shot_config_decide', { p_event: id, p_ok: cd.dataset.cd === '1' }); if (r) { toast(cd.dataset.cd === '1' ? 'Approved. Progress updated.' : 'Declined.'); load(); } return; }
     const rd = e.target.closest('[data-sready]'); if (rd) {
@@ -1086,7 +1154,7 @@ async function shotsInit(id, k, staff) {
       });
     }
   });
-  await load(); LIVE.t.push(setInterval(() => { const ae = document.activeElement; if (!document.hidden && !document.querySelector('.mdl') && !(ae && box.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName))) load(); }, 60000));
+  await load(); LIVE.t.push(setInterval(() => { if (!busyIn()) load(); }, 30000));
 }
 function xtraInit(id, k, staff) { CUR_EV = id; shotsInit(id, k, staff); feedInit(id); achInit(id, k); libInit(id, k); if (staff) { amInit(id, k, true); rosterInit(id); } else boardInit(id, k); }
 
@@ -1148,7 +1216,7 @@ async function viewEvent(id, keepY) {
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? `${DUO}${qHtml}${LIB}<div id="shBox"></div><span class="sec" data-c="5">Assets</span><div id="amBox"></div>${finalStaff}${teamHtml}<div id="rosterBox" style="margin-top:20px"></div>`
-        : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${DUO}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
+        : `${DUO}<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
     </div></div>
   </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); if (PREVIEW) chatDestroy(); else chatSync(id); pvWire(id, !PREVIEW && ME.role === 'admin'); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
@@ -1321,7 +1389,7 @@ async function viewAdmin() {
     if (can && $('#syncBox')) sb.rpc('prod_sync_status').then(({ data: sy }) => {
       const box = $('#syncBox'); if (!box) return; const T = sy?.targets || [], ago = (t) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
       box.innerHTML = ['faculty', 'admin'].map((key) => { const t = T.find((x) => x.target === key), nm = key === 'faculty' ? 'Faculty workbook' : 'Admin sheet'; return !t ? `${nm}: not synced yet` : t.last_error ? `<span style="color:var(--bad)">${nm}: ⚠ ${esc(String(t.last_error).slice(0, 90))}</span>` : `${nm}: synced ${t.last_ok_at ? esc(ago(t.last_ok_at)) : 'never'} ✓`; }).join('<br>') + '<div><button class="btn sm ghost" id="crSync" style="margin-top:8px">Sync sheets now</button></div>';
-      $('#crSync').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', {}); toast(r?.busy ? 'A sync is already running.' : 'Sheets are up to date.'); } catch (er) { toast(String(er.message || 'Sync did not work.').slice(0, 120)); } b.disabled = false; b.textContent = 'Sync sheets now'; });
+      $('#crSync').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', { force: true }); toast(r?.busy ? 'A sync is already running.' : 'Sheets are up to date.'); } catch (er) { toast(String(er.message || 'Sync did not work.').slice(0, 120)); } b.disabled = false; b.textContent = 'Sync sheets now'; });
     });
   });
 }
