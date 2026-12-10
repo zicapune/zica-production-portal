@@ -13,6 +13,31 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
 let ME = null, HOMES = {};
+/* ---------- preview: the Academic Head looks at a production as a faculty member or a student (read-only) ---------- */
+let PREVIEW = null, PEOPLE = null;
+const PV_READ = new Set(['prod_archived', 'prod_assets', 'prod_event_home', 'prod_feed', 'prod_final_overview', 'prod_final_state', 'prod_leaderboard', 'prod_lib_comments', 'prod_library', 'prod_live', 'prod_my_cards', 'prod_my_time_detail', 'prod_my_work', 'prod_people', 'prod_qa_queue', 'prod_roster', 'prod_shot_history', 'prod_shots_list', 'prod_timer_state', 'prod_sticker_list', 'prod_person']);
+const PV_PASS = new Set(['prod_admin_people', 'prod_me']);
+const _rpc = sb.rpc.bind(sb);
+sb.rpc = (fn, args) => (!PREVIEW || PV_PASS.has(fn)) ? _rpc(fn, args)
+  : PV_READ.has(fn) ? _rpc('prod_preview', { p_email: PREVIEW.email, p_fn: fn, p_args: args || {} })
+  : Promise.resolve({ data: { ok: false, error: 'Preview only. Nothing is saved.' }, error: null });
+async function ensurePeople(force) { if (!PEOPLE || force) { const { data } = await sb.rpc('prod_admin_people'); PEOPLE = data?.ok ? data : null; } return PEOPLE; }
+function pvOptions(evId) {
+  const P = PEOPLE; if (!P) return '';
+  const fac = P.faculty.filter((u) => u.status === 'Active' && u.events.includes(evId)), stu = P.students.filter((u) => u.events.includes(evId));
+  return `${fac.length ? `<optgroup label="Faculty">${fac.map((u) => `<option value="${esc(u.email)}">${esc(u.name)}</option>`).join('')}</optgroup>` : ''}${stu.length ? `<optgroup label="Students">${stu.map((u) => `<option value="${esc(u.email)}">${esc(u.name)}</option>`).join('')}</optgroup>` : ''}`;
+}
+function pvBar(id) {
+  if (!PREVIEW) return '';
+  return `<div class="pvbar"><span>👁 <b>Preview</b> · you are seeing this as <b>${esc(PREVIEW.name)}</b> (${esc(PREVIEW.role)})</span><span class="pvnote">Read-only. Nothing you click here is saved or sent.</span><select id="pvSwitch" aria-label="Switch preview"><option value="">Switch to…</option>${pvOptions(id)}</select><a class="btn sm" href="#/e/${esc(id)}">Exit preview</a></div><a class="pvfab" href="#/e/${esc(id)}">👁 Exit preview</a>`;
+}
+async function pvWire(id, offer) {
+  $('#pvSwitch')?.addEventListener('change', (e) => { if (e.target.value) location.hash = '#/e/' + id + '/as/' + encodeURIComponent(e.target.value); });
+  const host = $('#pvHost'); if (!offer || !host) return;
+  const P = await ensurePeople(); if (!P || CUR_EV !== id || !$('#pvHost')) return;
+  host.innerHTML = `<select class="pvsel" id="pvPick" aria-label="View as"><option value="">👁 View as…</option>${pvOptions(id)}</select>`;
+  $('#pvPick').addEventListener('change', (e) => { if (e.target.value) location.hash = '#/e/' + id + '/as/' + encodeURIComponent(e.target.value); });
+}
 
 /* ---------- small helpers ---------- */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -417,11 +442,16 @@ function chatSync(preferId) {
 const fmtSize = (b) => { b = +b || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
 const driveView = (id) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
 async function bridge(action, body) {
+  if (PREVIEW) throw new Error('Preview only. Nothing is saved.');
   const url = ME?.bridge; if (!url) throw new Error('Uploads are not switched on yet.');
   const { data: { session } } = await sb.auth.getSession(); if (!session) throw new Error('Please sign in again.');
   let res; try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: session.access_token, ...body }) }); } catch (e) { throw new Error('Could not reach the upload helper. Check your internet.'); }
   let j; try { j = await res.json(); } catch (e) { throw new Error('The upload helper did not answer properly. Try again in a minute.'); }
   if (!j.ok) throw new Error(j.error || 'Something went wrong.'); return j;
+}
+async function saveUrl(url, name) {          // real download for a file kept in storage (a plain link with download= is ignored across sites)
+  try { const r = await fetch(url); if (!r.ok) throw new Error('x'); const b = await r.blob(); const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' }[b.type] || ''; saveBlob(b, name + (ext && !/\.[A-Za-z0-9]{2,4}$/.test(name) ? '.' + ext : '')); }
+  catch (e) { window.open(url, '_blank', 'noopener'); }
 }
 function putDirect(session, file, onP) {
   return new Promise((resolve, reject) => { const x = new XMLHttpRequest(); x.open('PUT', session); x.upload.onprogress = (e) => { if (e.lengthComputable) onP(e.loaded, e.total); };
@@ -523,7 +553,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
         <div class="row" style="gap:8px"><input type="range" class="prog" min="0" max="100" value="${Math.round(c.progress || 0)}" aria-label="Your own estimate"><button class="btn sm ghost" data-prog>Update</button></div>
         <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(c.category)) : 'Uploads switch on soon'}</span>
           <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div></details>`}
-      <div class="alinks">${c.ref ? `<a class="lnk" href="${esc(c.ref)}" download target="_blank" rel="noopener">⬇ Reference sheet</a>` : ''}
+      <div class="alinks">${c.ref ? `<button class="lnk" data-dlref="${esc(c.ref)}" data-nm="${esc(c.asset_id + '_' + nice(c.name, c.asset_id).replace(/\s+/g, '_') + '_reference')}">⬇ Reference sheet</button>` : ''}
         ${subs.length ? `<details class="subs"><summary>📁 My uploads (${subs.length})</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Download ↗</a></span></div>`).join('')}</details>` : ''}</div>
     </div>`; }).join('');
 }
@@ -689,7 +719,7 @@ async function amInit(id, k, staff) {
       ${ad && !x.holders.length ? `<label class="selb"><input type="checkbox" data-sel="${esc(x.id)}" ${f.sel.has(x.id) ? 'checked' : ''} aria-label="Select ${esc(x.id)}"></label>` : ''}
       <div class="athumb" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : esc(x.id)}</div>
       <div class="ainfo"><div class="at1"><b>${esc(x.id)}</b> · ${esc(nice(x.name, x.id))}</div>
-        <div class="at2"><span class="chip ${cl}">${lb}</span>${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}${nInt ? `<button class="chip lnk" data-int="${esc(x.id)}">💡 ${nInt} interested</button>` : ''}${holders}</div></div>
+        <div class="at2"><span class="chip ${cl}">${lb}</span>${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}${x.ref ? `<button class="chip lnk" data-dlref="${esc(x.ref)}" data-nm="${esc(x.id + '_' + nice(x.name, x.id).replace(/\s+/g, '_') + '_reference')}" title="Download the reference sheet">⬇ Reference</button>` : ''}${x.file ? `<button class="chip lnk" data-dlf="${esc(x.file)}" title="${esc(x.fname || 'Latest upload')}">⬇ Latest upload</button><button class="chip lnk" data-pvf="${esc(x.file)}" data-nm="${esc(nice(x.name, x.id))}">👁 Preview</button>` : ''}${nInt ? `<button class="chip lnk" data-int="${esc(x.id)}">💡 ${nInt} interested</button>` : ''}${holders}</div></div>
       ${ad ? `<div class="aact"><button class="btn sm" data-asg="${esc(x.id)}">${x.holders.length ? 'Assign more' : 'Assign'}</button><button class="btn sm ghost" data-dl="${esc(x.id)}" title="Deadline" aria-label="Deadline">📅</button><button class="btn sm ghost" data-col="${esc(x.id)}" title="Add a collaborator" aria-label="Collaborator">🤝</button><button class="btn sm ghost" data-ref="${esc(x.id)}" title="Replace reference sheet" aria-label="Reference sheet">📎</button><button class="btn sm ghost" data-arc="${esc(x.id)}" title="Archive" aria-label="Archive">🗄</button></div>` : ''}</div>`;
   };
   const paint = () => {
@@ -762,7 +792,7 @@ async function amInit(id, k, staff) {
       <p class="muted" style="margin:0 0 10px;font-size:13px">Students download the new one from their asset card. Everyone on the asset gets an e-mail and a chat note. Image or PDF, up to 25 MB.</p>
       <input type="file" id="rfFile" accept="image/*,.pdf" style="width:100%;margin-bottom:8px"><input id="rfNote" maxlength="300" placeholder="Optional note" style="width:100%;margin-bottom:12px"><button class="btn" id="rfGo">Replace reference sheet</button>`, (o, close) => {
     $('#rfGo', o).addEventListener('click', async () => {
-      const fl = $('#rfFile', o).files[0]; if (!fl) { toast('Choose a file first.'); return; } if (fl.size > 25 * 1024 * 1024) { toast('That file is over 25 MB. Please shrink it.'); return; }
+      const fl = $('#rfFile', o).files[0]; if (PREVIEW) { toast('Preview only. Nothing is saved.'); return; } if (!fl) { toast('Choose a file first.'); return; } if (fl.size > 25 * 1024 * 1024) { toast('That file is over 25 MB. Please shrink it.'); return; }
       const ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fl.name) || [, 'png'])[1].toLowerCase(), key = `REF-${x.id}-${Date.now().toString(36)}.${ext}`; const b = $('#rfGo', o); b.disabled = true; b.textContent = 'Uploading…';
       const { error } = await sb.storage.from('portal-media').upload('f/' + key, fl, { contentType: fl.type || 'application/octet-stream' });
       if (error) { toast('Upload failed. Please try again.'); b.disabled = false; b.textContent = 'Replace reference sheet'; return; }
@@ -779,6 +809,9 @@ async function amInit(id, k, staff) {
   $('#amArchList').addEventListener('click', async (e) => { const b = e.target.closest('[data-rs2]'); if (!b) return; const r = await rpcDo('prod_restore', { p_event: id, p_asset: b.dataset.rs2 }); if (r) { toast('Restored as an open asset.'); load(); loadArch(); } });
   box.addEventListener('click', (e) => {
     const g = (a) => e.target.closest(`[${a}]`), find = (aid) => A.list.find((y) => y.id === aid);
+    const dr = g('data-dlref'); if (dr) { saveUrl(dr.dataset.dlref, dr.dataset.nm); return; }
+    const df = g('data-dlf'); if (df) { openFile(df.dataset.dlf, `https://drive.google.com/uc?export=download&id=${encodeURIComponent(df.dataset.dlf)}`); return; }
+    const pf = g('data-pvf'); if (pf) { preview(pf.dataset.pvf, pf.dataset.nm); return; }
     const h = g('data-hold'); if (h) { const x = find(h.closest('.arowc').dataset.id), hd = x.holders.find((q) => q.aid === h.dataset.hold); holdModal(x, hd); return; }
     const sel = g('data-sel'); if (sel) { sel.checked ? f.sel.add(sel.dataset.sel) : f.sel.delete(sel.dataset.sel); paint(); return; }
     const a = g('data-asg'); if (a) { assignModal(find(a.dataset.asg)); return; }
@@ -860,56 +893,123 @@ const shDue = (s) => {
   if (s.days_left === 0) return '<span class="chip warn">Due today</span>';
   return `<span class="chip${s.days_left <= 3 ? ' warn' : ''}">${s.days_left} d left</span>`;
 };
-const shCard = (s, can) => {
-  const tr = s.dept === 'Animation' ? [['Posing', 'posing', s.posing], ['Animation', 'anim', s.anim]] : [['Status', 'status', s.status]];
-  return `<div class="card shc${s.archived ? ' arch' : ''}" data-sid="${s.id}">
-    <div class="shh"><b>${esc(s.code)}</b><span class="chip">${esc(s.dept)}</span>${s.priority ? `<span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? '' : 'warn'}">${esc(s.priority)}</span>` : ''}${s.archived ? '<span class="chip">Archived</span>' : shDue(s)}${s.ready ? `<span class="chip br" title="${esc(s.ready_note || '')}">✋ Ready for review</span>` : ''}</div>
-    <p class="shd">${esc(s.desc || '')}${s.seq ? ` <span class="muted">· ${esc(s.seq)}</span>` : ''}</p>
-    <div class="shm muted">${can ? esc(s.artist_name || 'Unassigned') + ' · ' : ''}${esc(shd(s.assigned))} → ${esc(shd(s.deadline))}</div>
-    <div class="shtr">${tr.map(([l, key, v]) => `<label><span>${l}</span>${can ? `<select class="shsel" data-k="${key}" data-id="${s.id}" aria-label="${l}">${SH_ST.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select>` : `<span class="chip ${shTone(v)}">${esc(v)}</span>`}</label>`).join('')}</div>
-    <div class="shp" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>
-    ${s.remarks ? `<div class="shr">💬 ${esc(s.remarks)}</div>` : ''}
-    <div class="row wrapx" style="gap:8px;margin-top:10px">${can ? `<button class="btn sm ghost" data-sedit="${s.id}">Edit</button>` : (s.overall === 'Completed' ? '' : s.ready ? '<span class="muted" style="font-weight:700">Waiting for your faculty to review</span>' : `<button class="btn sm" data-sready="${s.id}">✋ Ready for review</button>`)}</div></div>`;
+const SH_OV = { Completed: ['ok', 'Approved'], Overdue: ['bad', 'Late'], 'In Progress': ['br', 'In progress'], 'Not Started': ['', 'Not started'] };
+const SH_PRI = { High: 0, Medium: 1, Low: 2 };
+const shNat = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+const SH_COLS = {
+  anim: [['code', 'Shot'], ['artist', 'Artist'], ['seq', 'Scene'], ['desc', 'Description'], ['assigned', 'Assigned'], ['deadline', 'Deadline'], ['priority', 'Priority'], ['posing', 'Posing'], ['anim', 'Animation'], ['progress', 'Progress'], ['left', 'Left'], ['overall', 'Overall'], ['remarks', 'Remarks']],
+  other: [['code', 'Shot'], ['dept', 'Dept'], ['artist', 'Artist'], ['desc', 'Description'], ['assigned', 'Assigned'], ['deadline', 'Deadline'], ['priority', 'Priority'], ['status', 'Status'], ['progress', 'Progress'], ['left', 'Left'], ['overall', 'Overall'], ['remarks', 'Remarks']],
 };
+const SH_SORTABLE = ['code', 'artist', 'deadline', 'priority', 'progress', 'left', 'overall', 'dept'];
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+const shCard = (s, can, student) => {
+  const tr = s.dept === 'Animation' ? [['Posing', 'posing', s.posing], ['Animation', 'anim', s.anim]] : [['Status', 'status', s.status]];
+  const dates = s.assigned || s.deadline ? `${shd(s.assigned)} → ${shd(s.deadline)}` : 'No dates yet';
+  return `<div class="shc2${s.archived ? ' arch' : ''}" data-sid="${s.id}">
+    <div class="sth" style="${s.th ? `background-image:url('${esc(s.th)}')` : ''}">${s.th ? '' : '🎬'}</div>
+    <div class="sbd">
+      <div class="sh1"><b>${esc(s.code)}</b><span class="chip">${esc(s.dept)}</span>${s.priority ? `<span class="chip ${s.priority === 'High' ? 'bad' : s.priority === 'Low' ? '' : 'warn'}">${esc(s.priority)}</span>` : ''}${s.archived ? '<span class="chip">Archived</span>' : shDue(s)}${s.ready ? `<span class="chip br" title="${esc(s.ready_note || '')}">✋ Ready</span>` : ''}</div>
+      <div class="sh2" title="${esc(s.desc || '')}">${esc(s.desc || 'No description')}${s.seq ? ` <span class="muted">· ${esc(s.seq)}</span>` : ''}</div>
+      <div class="sh3"><span class="muted">${esc(dates)}</span>${s.remarks ? `<span class="shrm" title="${esc(s.remarks)}">💬 ${esc(s.remarks)}</span>` : ''}</div>
+      <div class="sh4">${tr.map(([l, key, v]) => can ? `<label><span>${l}</span><select class="shin" data-k="${key}" data-id="${s.id}" aria-label="${l}">${SH_ST.map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}</select></label>` : `<span class="chip ${shTone(v)}" title="${l}">${l}: ${esc(v)}</span>`).join('')}</div>
+      <div class="shp thin" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>
+      ${student ? `<div class="sh5">${s.overall === 'Completed' ? '' : s.ready ? '<span class="muted" style="font-weight:700;font-size:13px">Waiting for your faculty to review</span>' : `<button class="btn sm" data-sready="${s.id}">✋ Ready for review</button>`}</div>` : ''}
+    </div>${can ? `<button class="sedit" data-sedit="${s.id}" aria-label="Edit ${esc(s.code)}" title="Edit">✎</button>` : ''}</div>`;
+};
+
 async function shotsInit(id, k, staff) {
   const box = $('#shBox'); if (!box) return;
-  const cap = HOMES[id]?.cap, can = cap === 'admin' || cap === 'faculty'; let D = null; const f = { q: '', dept: '', late: false };
-  const load = async () => { const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (data?.ok && CUR_EV === id) { if (cap === 'admin') { const sy = await sb.rpc('prod_sync_status'); data.sync = sy.data?.ok ? sy.data : null; } if (CUR_EV !== id) return; D = data; paint(); } };
-  const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); };
+  const cap = HOMES[id]?.cap, can = cap === 'admin' || cap === 'faculty', seeAll = can || cap === 'viewer', student = cap === 'student';
+  let D = null; const PP = {};
+  const f = { q: '', dept: '', late: false, who: '', arch: false, view: lsGet('zp-shview') || 'table', sort: { k: 'code', d: 1 } };
+  const loadPerson = async (em) => { const { data } = await sb.rpc('prod_person', { p_event: id, p_email: em }); if (CUR_EV === id && data?.ok) { PP[em] = data; if (f.who === em) paint(); } };
+  const load = async () => {
+    const { data } = await sb.rpc('prod_shots_list', { p_event: id }); if (!data?.ok || CUR_EV !== id) return;
+    if (cap === 'admin' && !PREVIEW) { const sy = await sb.rpc('prod_sync_status'); data.sync = sy.data?.ok ? sy.data : null; } if (CUR_EV !== id) return;
+    D = data; paint(); if (f.who) loadPerson(f.who);
+  };
+  const put = (row) => { const i = D.rows.findIndex((r) => r.id === row.id); if (i >= 0) D.rows[i] = row; else D.rows.push(row); paint(); if (f.who) loadPerson(f.who); };
+  const filtered = () => D.rows.filter((r) => (f.arch || !r.archived) && (!f.dept || r.dept === f.dept) && (!f.late || r.overall === 'Overdue') && (!f.who || r.artist === f.who) && (!f.q || (r.code + ' ' + (r.artist_name || '') + ' ' + (r.desc || '') + ' ' + (r.seq || '') + ' ' + (r.remarks || '')).toLowerCase().includes(f.q.toLowerCase())));
+  const sortRows = (rows) => {
+    const { k: sk, d } = f.sort, v = (r) => sk === 'artist' ? (r.artist_name || '~') : sk === 'deadline' ? (r.deadline || '9999') : sk === 'priority' ? (SH_PRI[r.priority] ?? 3) : sk === 'progress' ? r.progress : sk === 'left' ? (r.days_left ?? 9999) : sk === 'overall' ? ['Overdue', 'In Progress', 'Not Started', 'Completed'].indexOf(r.overall) : sk === 'dept' ? r.dept : r.code;
+    return [...rows].sort((a, b) => { const x = v(a), y = v(b); return ((typeof x === 'number' ? x - y : shNat(x, y)) * d) || shNat(a.code, b.code); });
+  };
+  const opts = (list, cur, blank) => (blank ? '<option value="">—</option>' : '') + list.map((o) => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('');
+  const peopleSel = (sel) => '<option value="">Unassigned</option>' + (D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const cell = (s, c) => {
+    const ed = (kk, extra = '') => `class="shin" data-id="${s.id}" data-k="${kk}" ${extra}`;
+    switch (c) {
+      case 'code': return `<b>${esc(s.code)}</b>${s.ready ? ' <span class="chip br" title="Student says it is ready">✋</span>' : ''}`;
+      case 'dept': return esc(s.dept);
+      case 'artist': return can ? `<select ${ed('artist')}>${peopleSel(s.artist)}</select>` : esc(s.artist_name || '—');
+      case 'seq': return can ? `<input ${ed('seq', 'maxlength="40" style="width:70px"')} value="${esc(s.seq || '')}">` : esc(s.seq || '');
+      case 'desc': return can ? `<input ${ed('desc', 'maxlength="200"')} value="${esc(s.desc || '')}" style="min-width:210px">` : esc(s.desc || '');
+      case 'assigned': return can ? `<input type="date" ${ed('assigned')} value="${esc(s.assigned || '')}">` : esc(shd(s.assigned));
+      case 'deadline': return can ? `<input type="date" ${ed('deadline')} value="${esc(s.deadline || '')}">` : esc(shd(s.deadline));
+      case 'priority': return can ? `<select ${ed('priority')}>${opts(['High', 'Medium', 'Low'], s.priority, true)}</select>` : esc(s.priority || '');
+      case 'posing': case 'anim': case 'status': { const v = s[c]; return can ? `<select ${ed(c)}>${opts(SH_ST, v)}</select>` : `<span class="chip ${shTone(v)}">${esc(v)}</span>`; }
+      case 'progress': return `<div class="shp thin" title="${s.progress}%"><i style="width:${s.progress}%"></i><em>${s.progress}%</em></div>`;
+      case 'left': return s.archived ? '<span class="chip">Archived</span>' : shDue(s);
+      case 'overall': { const o = SH_OV[s.overall] || ['', s.overall]; return `<span class="chip ${o[0]}">${esc(o[1])}</span>`; }
+      case 'remarks': return can ? `<input ${ed('remarks', 'maxlength="200"')} value="${esc(s.remarks || '')}" style="min-width:150px">` : esc(s.remarks || '');
+    }
+    return '';
+  };
+  const tableHtml = (rows, kind, title) => {
+    if (!rows.length) return '';
+    const cols = SH_COLS[kind];
+    return `${title ? `<h4 class="shth">${title} <span class="muted">${rows.length}</span></h4>` : ''}<div class="card tblw shtw"><table class="tbl sht"><thead><tr>${cols.map(([kk, l]) => `<th${SH_SORTABLE.includes(kk) ? ` class="sortable" data-sort="${kk}"` : ''}>${l}${f.sort.k === kk ? (f.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}${can ? '<th></th>' : ''}</tr></thead><tbody>${sortRows(rows).map((s) => `<tr data-sid="${s.id}"${s.archived ? ' class="arch"' : ''}>${cols.map(([kk]) => `<td>${cell(s, kk)}</td>`).join('')}${can ? `<td><button class="sedit sm" data-sedit="${s.id}" aria-label="Edit ${esc(s.code)}" title="Edit, history, picture">✎</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  };
+  const personHtml = () => {
+    const P = PP[f.who]; if (!P) return '<div class="card pperson"><p class="muted" style="margin:0;font-weight:700">Loading…</p></div>';
+    const sh = P.shots.filter((s) => !s.archived), av = sh.length ? Math.round(sh.reduce((a, s) => a + s.progress, 0) / sh.length) : 0, mins = P.assets.reduce((a, x) => a + (+x.minutes || 0), 0);
+    return `<div class="card pperson"><div class="xh"><b>${esc(P.name)}</b><span class="muted" style="font-size:13px;font-weight:800">${sh.length} shot${sh.length === 1 ? '' : 's'} · avg ${av}% · ${P.assets.length} asset${P.assets.length === 1 ? '' : 's'} · ${fmtMin(mins)} logged</span><button class="btn sm ghost" data-pclear>Show everyone</button></div>
+      <div class="pcols"><div><h5>Shots</h5>${sh.map((s) => { const o = SH_OV[s.overall] || ['', s.overall]; return `<div class="prow"><span class="sth mini" style="${s.th ? `background-image:url('${esc(s.th)}')` : ''}">${s.th ? '' : '🎬'}</span><b>${esc(s.code)}</b><span class="pdesc">${esc(s.desc || '')}</span><span class="chip ${o[0]}">${esc(o[1])}</span><em>${s.progress}%</em></div>`; }).join('') || '<p class="muted" style="margin:0;font-weight:700">No shots yet.</p>'}</div>
+      <div><h5>Assets</h5>${P.assets.map((x) => { const st = STATUS_UI[x.status] || ['', x.status]; return `<div class="prow"><span class="sth mini" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : '🎨'}</span><b>${esc(x.id)}</b><span class="pdesc">${esc(nice(x.name, x.id))}</span><span class="chip ${st[0]}">${esc(st[1])}</span>${x.due ? `<span class="muted" style="font-size:12px">📅 ${esc(dueTxt(x.due))}</span>` : ''}${x.file ? `<button class="chip lnk" data-dlf="${esc(x.file)}" title="Download the latest upload">⬇</button>` : ''}</div>`; }).join('') || '<p class="muted" style="margin:0;font-weight:700">No assets yet.</p>'}</div></div></div>`;
+  };
   const paint = () => {
-    const all = D.rows.filter((r) => !r.archived), rows = D.rows.filter((r) => (!f.dept || r.dept === f.dept) && (!f.late || r.overall === 'Overdue') && (!f.q || (r.code + ' ' + (r.artist_name || '') + ' ' + (r.desc || '') + ' ' + (r.seq || '')).toLowerCase().includes(f.q.toLowerCase())));
+    if (!D) return;
+    const all = D.rows.filter((r) => !r.archived), rows = filtered(), nArch = D.rows.length - all.length;
     if (!D.rows.length && !can) { box.innerHTML = ''; return; }
     const n = (o) => all.filter((r) => r.overall === o).length, avg = all.length ? Math.round(all.reduce((a, r) => a + r.progress, 0) / all.length) : 0;
-    const depts = SH_DEPT.filter((d) => D.rows.some((r) => r.dept === d));
-    const pend = D.config?.pending;
-    let body;
-    if (can || cap === 'viewer') {
-      const by = {}; rows.forEach((r) => { (by[r.artist_name || 'Unassigned'] = by[r.artist_name || 'Unassigned'] || []).push(r); });
-      body = Object.keys(by).sort().map((a) => { const L = by[a].filter((r) => !r.archived), av = L.length ? Math.round(L.reduce((x, r) => x + r.progress, 0) / L.length) : 0; return `<div class="shg"><h4>${esc(a)} <span class="muted">${L.length} shot${L.length === 1 ? '' : 's'} · ${av}%</span></h4><div class="shgrid">${by[a].map((r) => shCard(r, can)).join('')}</div></div>`; }).join('') || '<p class="muted" style="font-weight:700">No shots match.</p>';
-    } else body = `<div class="shgrid">${rows.map((r) => shCard(r, false)).join('')}</div>`;
-    box.innerHTML = `<span class="sec" data-c="4">${can || cap === 'viewer' ? 'Shots' : 'My shots'}</span>
+    const depts = SH_DEPT.filter((d) => D.rows.some((r) => r.dept === d)), pend = D.config?.pending;
+    const cnt = {}; all.forEach((r) => { cnt[r.artist] = (cnt[r.artist] || 0) + 1; });
+    let body = '';
+    if (seeAll && f.view === 'table') body = tableHtml(rows.filter((r) => r.dept === 'Animation'), 'anim', depts.includes('Animation') && rows.some((r) => r.dept !== 'Animation') ? 'Animation' : '') + tableHtml(rows.filter((r) => r.dept !== 'Animation'), 'other', rows.some((r) => r.dept === 'Animation') ? 'BG · Layout · SFX' : '') || '<p class="muted" style="font-weight:700">No shots match.</p>';
+    else if (seeAll) {
+      const by = {}; sortRows(rows).forEach((r) => { (by[r.artist_name || 'Unassigned'] = by[r.artist_name || 'Unassigned'] || []).push(r); });
+      body = Object.keys(by).sort().map((a) => { const L = by[a].filter((r) => !r.archived), av = L.length ? Math.round(L.reduce((x, r) => x + r.progress, 0) / L.length) : 0; return `<div class="shg"><h4>${esc(a)} <span class="muted">${L.length} shot${L.length === 1 ? '' : 's'} · ${av}%</span></h4><div class="shgrid">${by[a].map((r) => shCard(r, can, false)).join('')}</div></div>`; }).join('') || '<p class="muted" style="font-weight:700">No shots match.</p>';
+    } else {
+      const open = rows.filter((r) => r.overall !== 'Completed'), done = rows.filter((r) => r.overall === 'Completed');
+      body = `<div class="shgrid">${open.map((r) => shCard(r, false, true)).join('') || '<p class="muted" style="font-weight:700;grid-column:1/-1">Nothing waiting on you right now.</p>'}</div>${done.length ? `<details class="shdone"><summary>Approved shots (${done.length})</summary><div class="shgrid">${done.map((r) => shCard(r, false, true)).join('')}</div></details>` : ''}`;
+    }
+    const q = $('#shQ'), keep = q && document.activeElement === q ? q.selectionStart : -1;
+    box.innerHTML = `<span class="sec" data-c="4">${seeAll ? 'Shots' : 'My shots'}</span>
       <div class="shbar"><div class="shsum"><span class="chip">${all.length} shots</span><span class="chip ok">${n('Completed')} approved</span><span class="chip br">${n('In Progress')} in progress</span><span class="chip${n('Overdue') ? ' bad' : ''}">${n('Overdue')} late</span><span class="chip">avg ${avg}%</span></div>
-        ${can || cap === 'viewer' ? `<div class="shtools"><input id="shQ" placeholder="Search shots or people…" aria-label="Search shots" value="${esc(f.q)}"><div class="fchips"><button class="chip${f.dept === '' ? ' br' : ''}" data-sd="">All</button>${depts.map((d) => `<button class="chip${f.dept === d ? ' br' : ''}" data-sd="${d}">${d}</button>`).join('')}<button class="chip${f.late ? ' bad' : ''}" data-late="1">Late only</button></div>${can ? `<button class="btn sm" id="shAdd">+ Add shot</button><button class="btn sm ghost" id="shCfg">Progress weights</button>` : ''}</div>` : ''}</div>
-      ${cap === 'admin' ? syncLine() : ''}
-      ${pend && cap === 'admin' ? `<div class="callout"><b>Weights waiting for you</b> · posing ${Math.round(pend.weights.posing * 100)}% / animation ${Math.round(pend.weights.animation * 100)}% proposed by ${esc(prodName(D.config.pending_by))}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ok" data-cd="1">Approve</button><button class="btn sm ghost" data-cd="0">Decline</button></div></div>` : ''}
+        ${seeAll ? `<div class="shtools"><input id="shQ" placeholder="Search shots…" aria-label="Search shots" value="${esc(f.q)}"><select id="shWho" aria-label="Student"><option value="">Everyone</option>${(D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === f.who ? ' selected' : ''}>${esc(p.name)}${cnt[p.email] ? ` (${cnt[p.email]})` : ''}</option>`).join('')}</select>
+          <div class="fchips"><button class="chip${f.dept === '' ? ' br' : ''}" data-sd="">All</button>${depts.map((d) => `<button class="chip${f.dept === d ? ' br' : ''}" data-sd="${d}">${d}</button>`).join('')}<button class="chip${f.late ? ' bad' : ''}" data-late="1">Late only</button>${nArch ? `<button class="chip${f.arch ? ' br' : ''}" data-arch="1">Archived ${nArch}</button>` : ''}</div>
+          <div class="seg" role="group" aria-label="View"><button class="${f.view === 'table' ? 'on' : ''}" data-sv="table">Table</button><button class="${f.view === 'cards' ? 'on' : ''}" data-sv="cards">Cards</button></div>
+          ${can ? `<button class="btn sm" id="shAdd">+ Add shot</button><button class="btn sm ghost" id="shCfg">Weights</button>` : ''}<button class="btn sm ghost" id="shCsv" title="Open in Excel or Google Sheets">⬇ CSV</button></div>` : ''}</div>
+      ${cap === 'admin' && !PREVIEW ? syncLine() : ''}
+      ${pend && cap === 'admin' && !PREVIEW ? `<div class="callout"><b>Weights waiting for you</b> · posing ${Math.round(pend.weights.posing * 100)}% / animation ${Math.round(pend.weights.animation * 100)}% proposed by ${esc(D.config.pending_by || 'faculty')}<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm ok" data-cd="1">Approve</button><button class="btn sm ghost" data-cd="0">Decline</button></div></div>` : ''}
       ${pend && cap === 'faculty' ? '<div class="callout"><b>Your new weights are waiting for the Academic Head to approve.</b></div>' : ''}
-      ${body}`;
+      ${seeAll && f.who ? personHtml() : ''}${body}`;
+    if (keep >= 0) { const q2 = $('#shQ'); if (q2) { q2.focus(); q2.setSelectionRange(keep, keep); } }
   };
-  const prodName = (e) => e || 'faculty';
   const syncLine = () => {
     const T = D.sync?.targets || [], ago = (t) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
     const one = (name, key) => { const t = T.find((x) => x.target === key); return !t ? `${name}: not synced yet` : t.last_error ? `<span style="color:var(--bad)">${name}: ⚠ ${esc(t.last_error.slice(0, 80))}</span>` : `${name}: synced ${t.last_ok_at ? esc(ago(t.last_ok_at)) : 'never'} ✓`; };
     return `<div class="row wrapx muted" style="gap:12px;margin:0 0 12px;font-size:13px;font-weight:700">${one('Faculty sheet', 'faculty')} · ${one('Admin sheet', 'admin')}<button class="btn sm ghost" id="shSync">Sync sheets now</button></div>`;
   };
   const save = async (sid, patch) => { const r = await rpcDo('prod_shot_save', { p_event: id, p: { id: sid, ...patch } }); if (r) put(r.shot); else load(); return r; };
-  const peopleOpts = (sel) => '<option value="">Unassigned</option>' + (D.people || []).map((p) => `<option value="${esc(p.email)}"${p.email === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   const editModal = (s) => {
-    const nw = !s; const v = s || { dept: f.dept || 'Animation', code: '', artist: '', seq: '', desc: '', assigned: '', deadline: '', priority: 'Medium', remarks: '' };
+    const nw = !s; const v = s || { dept: f.dept || 'Animation', code: '', artist: f.who || '', seq: '', desc: '', assigned: '', deadline: '', priority: 'Medium', remarks: '' };
     modal(`<h3 style="margin-bottom:10px">${nw ? 'Add a shot' : 'Edit ' + esc(v.code)}</h3>
       <div class="shform">
+        ${nw ? '' : `<div class="wide shpic"><div class="sth big" id="sfTh" style="${v.th ? `background-image:url('${esc(v.th)}')` : ''}">${v.th ? '' : '🎬'}</div><div style="display:grid;gap:6px"><span class="muted" style="font-size:12px;font-weight:800">PICTURE (storyboard frame, up to 8 MB)</span><div class="row" style="gap:8px"><input type="file" id="sfPic" accept="image/*" hidden><button class="btn sm ghost" id="sfPicBtn">${v.th ? 'Change picture' : 'Add picture'}</button>${v.th ? '<button class="btn sm ghost" id="sfPicRm">Remove</button>' : ''}</div></div></div>`}
         <label>Department<select id="sfDept"${nw ? '' : ' disabled'}>${SH_DEPT.map((d) => `<option${d === v.dept ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
         <label>Shot ID<input id="sfCode" maxlength="30" value="${esc(v.code)}" placeholder="SH230"${nw ? '' : ' disabled'}></label>
-        <label>Artist<select id="sfArt">${peopleOpts(v.artist)}</select></label>
+        <label>Artist<select id="sfArt">${peopleSel(v.artist)}</select></label>
         <label>Scene / sequence<input id="sfSeq" maxlength="40" value="${esc(v.seq || '')}" placeholder="SQ01"></label>
         <label class="wide">Description<input id="sfDesc" maxlength="200" value="${esc(v.desc || '')}"></label>
         <label>Assigned<input type="date" id="sfAsg" value="${esc(v.assigned || '')}"></label>
@@ -923,6 +1023,15 @@ async function shotsInit(id, k, staff) {
         if (nw) { p.code = $('#sfCode', o).value.trim(); p.dept = $('#sfDept', o).value; if (!p.code) { toast('Give the shot an ID.'); return; } } else p.id = v.id;
         b.disabled = true; const r = await rpcDo('prod_shot_save', { p_event: id, p }); b.disabled = false; if (r) { put(r.shot); close(); toast(nw ? 'Shot added.' : 'Saved.'); }
       });
+      const setPic = async (key) => { const r = await rpcDo('prod_shot_thumb', { p_event: id, p_id: v.id, p_key: key }); if (r) { put(r.shot); close(); toast(key ? 'Picture saved.' : 'Picture removed.'); } };
+      $('#sfPicBtn', o)?.addEventListener('click', () => $('#sfPic', o).click());
+      $('#sfPic', o)?.addEventListener('change', async (e) => {
+        const fl = e.target.files[0]; if (!fl) return; if (PREVIEW) { toast('Preview only. Nothing is saved.'); return; } if (fl.size > 8 * 1024 * 1024) { toast('That picture is over 8 MB. Please shrink it.'); return; }
+        const ext = (/\.([A-Za-z0-9]{1,5})$/.exec(fl.name) || [, 'jpg'])[1].toLowerCase(), key = `SHOT-${v.id}-${Date.now().toString(36)}.${ext}`; const b = $('#sfPicBtn', o); b.disabled = true; b.textContent = 'Uploading…';
+        const { error } = await sb.storage.from('portal-media').upload('f/' + key, fl, { contentType: fl.type || 'image/jpeg' });
+        if (error) { toast('Upload failed. Please try again.'); b.disabled = false; b.textContent = 'Add picture'; return; } setPic(key);
+      });
+      $('#sfPicRm', o)?.addEventListener('click', () => setPic(''));
       $('#sfArc', o)?.addEventListener('click', async () => { const r = await rpcDo('prod_shot_archive', { p_event: id, p_id: v.id, p_on: !v.archived }); if (r) { put(r.shot); close(); toast(v.archived ? 'Restored.' : 'Archived. You can restore it any time.'); } });
       $('#sfHist', o)?.addEventListener('click', async () => {
         const r = await rpcDo('prod_shot_history', { p_event: id, p_id: v.id }); if (!r) return;
@@ -945,11 +1054,26 @@ async function shotsInit(id, k, staff) {
       });
     });
   };
-  box.addEventListener('change', (e) => { const s = e.target.closest('.shsel'); if (s) save(+s.dataset.id, { [s.dataset.k]: s.value }); });
-  box.addEventListener('input', (e) => { if (e.target.id === 'shQ') { f.q = e.target.value; const pos = e.target.selectionStart; paint(); const q = $('#shQ'); q.focus(); q.setSelectionRange(pos, pos); } });
+  const csv = () => {
+    const rows = sortRows(filtered()), q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const head = ['Shot', 'Department', 'Artist', 'Scene', 'Description', 'Assigned', 'Deadline', 'Priority', 'Posing', 'Animation', 'Status', 'Progress %', 'Days left', 'Overall', 'Remarks'];
+    const lines = [head.map(q).join(',')].concat(rows.map((r) => [r.code, r.dept, r.artist_name, r.seq, r.desc, r.assigned, r.deadline, r.priority, r.dept === 'Animation' ? r.posing : '', r.dept === 'Animation' ? r.anim : '', r.dept === 'Animation' ? '' : r.status, r.progress, r.days_left, SH_OV[r.overall]?.[1] || r.overall, r.remarks].map(q).join(',')));
+    saveBlob(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `ZICA_shots_${new Date().toISOString().slice(0, 10)}.csv`);
+  };
+  box.addEventListener('change', (e) => {
+    if (e.target.id === 'shWho') { f.who = e.target.value; if (f.who && !PP[f.who]) loadPerson(f.who); paint(); return; }
+    const s = e.target.closest('.shin'); if (s) save(+s.dataset.id, { [s.dataset.k]: s.value });
+  });
+  box.addEventListener('input', (e) => { if (e.target.id === 'shQ') { f.q = e.target.value; paint(); } });
   box.addEventListener('click', async (e) => {
     const sd = e.target.closest('[data-sd]'); if (sd) { f.dept = sd.dataset.sd; paint(); return; }
     if (e.target.closest('[data-late]')) { f.late = !f.late; paint(); return; }
+    if (e.target.closest('[data-arch]')) { f.arch = !f.arch; paint(); return; }
+    if (e.target.closest('[data-pclear]')) { f.who = ''; paint(); return; }
+    const sv = e.target.closest('[data-sv]'); if (sv) { f.view = sv.dataset.sv; lsSet('zp-shview', f.view); paint(); return; }
+    const so = e.target.closest('[data-sort]'); if (so) { const kk = so.dataset.sort; f.sort = { k: kk, d: f.sort.k === kk ? -f.sort.d : 1 }; paint(); return; }
+    if (e.target.closest('#shCsv')) { csv(); return; }
+    const dl = e.target.closest('[data-dlf]'); if (dl) { openFile(dl.dataset.dlf, `https://drive.google.com/uc?export=download&id=${encodeURIComponent(dl.dataset.dlf)}`); return; }
     if (e.target.closest('#shAdd')) { editModal(null); return; }
     if (e.target.closest('#shCfg')) { cfgModal(); return; }
     if (e.target.closest('#shSync')) { const b = e.target.closest('#shSync'); b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', {}); toast(r?.ok ? (r.busy ? 'A sync is already running.' : 'Sheets are up to date.') : 'Sync did not work. Try again in a minute.'); } catch (err) { toast(String(err.message || 'Sync did not work.').slice(0, 120)); } load(); return; }
@@ -962,7 +1086,7 @@ async function shotsInit(id, k, staff) {
       });
     }
   });
-  await load(); LIVE.t.push(setInterval(() => { if (!document.hidden && !document.querySelector('.mdl')) load(); }, 60000));
+  await load(); LIVE.t.push(setInterval(() => { const ae = document.activeElement; if (!document.hidden && !document.querySelector('.mdl') && !(ae && box.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName))) load(); }, 60000));
 }
 function xtraInit(id, k, staff) { CUR_EV = id; shotsInit(id, k, staff); feedInit(id); achInit(id, k); libInit(id, k); if (staff) { amInit(id, k, true); rosterInit(id); } else boardInit(id, k); }
 
@@ -979,7 +1103,7 @@ async function viewEvent(id, keepY) {
   if (cr.data?.now) SRVOFF = cr.data.now - Date.now();
   let FS = null; if (k === '3d') { const r = staff ? await sb.rpc('prod_final_overview', { p_event: id }) : await sb.rpc('prod_final_state', { p_event: id }); FS = r.data?.ok ? r.data : null; }
   if (CUR_EV !== id) return;
-  const canUp = !!ME.bridge, tiles = staff
+  const canUp = !!ME.bridge && !PREVIEW, tiles = staff
     ? [['Assets', t.assets], ['Approved', t.approved], ['In progress', t.inprogress], ['Waiting for review', Q ? Q.queue.length : 0]]
     : [['My assets', cards.length], ['Approved', cards.filter((m) => m.status === 'Complete').length], ['Under review', cards.filter((m) => m.status === 'Submitted').length], ['Sent back', cards.filter((m) => m.status === 'Send Back').length], ['My time today', fmtMin(today)]];
   const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
@@ -1007,29 +1131,26 @@ async function viewEvent(id, keepY) {
     <div class="card tblw"><table class="tbl"><thead><tr><th>Student</th><th>Submitted</th><th>File</th><th>Note</th></tr></thead><tbody>${FS.latest.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.count > 1 ? ` <span class="chip">v${f.count}</span>` : ''}</td><td>${esc(dt(f.at))}</td><td>${f.file_id ? `<button class="lnk" data-pv="${esc(f.file_id)}" data-nm="${esc(f.file_name)}">Preview</button> <a href="${esc(driveView(f.file_id))}" target="_blank" rel="noopener">Drive ↗</a>` : ''}${f.link ? ` <a href="${esc(f.link)}" target="_blank" rel="noopener">Link ↗</a>` : ''}</td><td class="muted">${esc(f.note || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nobody has submitted yet.</td></tr>'}</tbody></table></div>` : '';
 
   const teamHtml = staff ? `<span class="sec" data-c="3">${k === '2d' ? 'The crew' : 'Squad status'}</span><div class="card tblw"><table class="tbl" id="crewTbl"><thead><tr><th>Student</th><th>Now</th><th>Today</th><th>Total time</th><th>Working on</th><th>In review</th><th>Approved</th></tr></thead><tbody>${(h.team || []).map((r) => `<tr data-name="${esc(r.name)}"><td><b>${esc(r.name)}</b></td><td class="cs"><span class="chip">…</span></td><td class="ct">–</td><td class="cl">–</td><td>${r.active}</td><td>${r.submitted}</td><td>${r.done}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">No assignments yet.</td></tr>'}</tbody></table></div>` : '';
+  const DUO = '<div class="duo"><section class="card xcard" id="feedBox"></section><section class="card xcard" id="achBox"></section></div>';
+  const LIB = '<span class="sec" data-c="2">Asset library <span class="cnt" id="libCount"></span></span><div class="libgrid" id="libBox"></div>';
   const ended = ev.end && new Date(ev.end) < new Date();
   const endChip = ev.end ? `<span class="chip glass">${ended ? 'Ended' : 'Ends'} ${esc(fmtDate(ev.end))}</span>` : '';
-  show(`${topbar('home')}<div class="wrap">
+  show(`${topbar('home')}${pvBar(id)}<div class="wrap">
     <section class="banner pop"><div class="bg" style="${cssUrl(imgBanner(ev))}"></div><div class="shade"></div>
       ${k === '2d' ? '<div class="film t"></div><div class="film b"></div>' : ''}
       <span class="claq">${k === '2d' ? 'SCENE 01 · TAKE 01' : 'MISSION BRIEF · LIVE'}</span>
       <div class="bcopy"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : 'War Room'}</span>
         <h1>${esc(ev.name)}</h1><div class="desc">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : 'Build a brand from scratch, asset by asset.'))}</div>
-        <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span></div></div>
+        <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span><span id="pvHost"></span></div></div>
       <div class="mascotrow"><img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
     <div id="liveBox"></div>
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
     <div class="evgrid solo"><div class="main" id="evMain">
-      ${staff ? '' : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div>`}
-      ${qHtml}${staff ? teamHtml : ''}${finalStu}${finalStaff}
-      <div id="shBox"></div>
-      <div class="duo"><section class="card xcard" id="feedBox"></section><section class="card xcard" id="achBox"></section></div>
-      ${staff ? '<span class="sec" data-c="5">Assets</span><div id="amBox"></div>' : '<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>'}
-      <span class="sec" data-c="2">Asset library <span class="cnt" id="libCount"></span></span><div class="libgrid" id="libBox"></div>
-      ${staff ? '<div id="rosterBox" style="margin-top:20px"></div>' : ''}
+      ${staff ? `${DUO}${qHtml}${LIB}<div id="shBox"></div><span class="sec" data-c="5">Assets</span><div id="amBox"></div>${finalStaff}${teamHtml}<div id="rosterBox" style="margin-top:20px"></div>`
+        : `<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${DUO}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
     </div></div>
-  </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); chatSync(id); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
+  </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); if (PREVIEW) chatDestroy(); else chatSync(id); pvWire(id, !PREVIEW && ME.role === 'admin'); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
 
 function wireEvent(id, k, FS) {
@@ -1050,6 +1171,7 @@ function wireEvent(id, k, FS) {
       const { data } = await sb.rpc('prod_set_progress', { p_event: id, p_asset: card.dataset.asset, p_value: v }); pg.disabled = false; toast(data?.ok ? 'Progress saved.' : 'Could not save.'); return;
     }
     const pv = e.target.closest('[data-pv]'); if (pv) { preview(pv.dataset.pv, pv.dataset.nm); return; }
+    const dr = e.target.closest('[data-dlref]'); if (dr) { saveUrl(dr.dataset.dlref, dr.dataset.nm); return; }
     const dl = e.target.closest('a[href^="https://drive.google.com/file/d/"]'); if (dl && !dl.dataset.raw) { e.preventDefault(); openFile(decodeURIComponent(dl.getAttribute('href').split('/d/')[1].split('/')[0])); return; }
     const ub = e.target.closest('.upBtn'); if (ub) { $('input[type=file]', ub.closest('.up')).click(); return; }
     const rv = e.target.closest('[data-rv]'); if (rv) { reviewDialog(id, rv.closest('.qcard'), rv.dataset.rv); return; }
@@ -1103,35 +1225,62 @@ function reviewDialog(eventId, card, decision) {
   });
 }
 
-/* ---------- admin ---------- */
+/* ---------- admin: Control room ---------- */
 async function viewAdmin() {
   setWorld(null); viewLoading('Opening the control room…');
-  const { data, error } = await sb.rpc('prod_admin_overview');
-  if (error || !data?.ok) { toast('Admins only.'); location.hash = '#/'; return; }
-  const can = ME.role === 'admin';
+  const [ov, P0] = await Promise.all([sb.rpc('prod_admin_overview'), ensurePeople(true)]);
+  const data = ov.data; if (ov.error || !data?.ok) { toast('Admins only.'); location.hash = '#/'; return; }
+  const can = ME.role === 'admin', P = P0 || { events: [], faculty: [], staff_only: [], students: [], admins: [], viewers: [], links: {} }, L = P.links || {};
+  const evOf = (eid) => P.events.find((e) => e.id === eid) || { id: eid, name: eid };
   const rq = data.requests.length ? data.requests.map((r) => `<div class="rq pop" data-id="${r.id}"><span class="av" style="cursor:default">${esc(initials(r.name || r.email))}</span>
     <div style="flex:1;min-width:200px"><b>${esc(r.name || r.email)}</b><div class="muted" style="font-size:13px;word-break:break-all">${esc(r.email)}</div>
     <div style="font-size:13px;margin-top:4px">Wants <b>${esc(r.role)}</b> access to <b>${esc(r.event_name || 'a production')}</b>${r.note ? ` · “${esc(r.note)}”` : ''}</div></div>
     ${can ? `<div class="row wrapx" style="gap:8px"><button class="btn ok sm" data-act="approve">Approve</button><button class="btn ghost sm" data-act="reject">Reject</button><button class="btn ghost sm" data-act="ignore">Ignore</button></div>` : ''}</div>`).join('')
-    : `<div style="text-align:center;padding:22px"><img src="assets/art/thumbsup.webp" alt="" width="100"><h3 style="margin-top:8px">Nobody is waiting</h3><p class="muted" style="margin:4px 0 0">New sign-ins that ask for access appear here.</p></div>`;
-  const prods = (ME.events || []).map((e) => `<div class="rq" data-ev="${esc(e.id)}" style="align-items:flex-end"><div style="flex:1;min-width:180px"><b>${esc(shortName(e))}</b><div class="muted" style="font-size:13px;font-weight:700">${e.end ? (new Date(e.end) < new Date() ? 'Ended ' : 'Ends ') + esc(fmtDate(e.end)) : 'No end date'}</div></div>
-    ${can ? `<label style="font-size:12px;font-weight:800">New end date<input type="date" value="${esc(dateInput(e.end))}" style="min-height:40px;padding:6px 10px;margin-top:4px;width:auto"></label><button class="btn sm" data-save="${esc(e.id)}">Save date</button>` : ''}</div>`).join('');
+    : `<p class="muted" style="margin:0;font-weight:700">Nobody is waiting. New sign-ins that ask for access appear here.</p>`;
+  const facOf = (eid) => P.faculty.filter((u) => u.status === 'Active' && u.events.includes(eid));
+  const prods = (ME.events || []).map((e) => { const ov2 = data.events.find((x) => x.id === e.id) || {}; return `<div class="pcard" data-ev="${esc(e.id)}">
+      <div class="row" style="gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(shortName(e))}</b>
+        <div class="muted" style="font-size:13px;font-weight:700">${ov2.students ?? 0} students · ${ov2.approved ?? 0}/${ov2.assets ?? 0} assets approved · ${e.end ? (new Date(e.end) < new Date() ? 'ended ' : 'ends ') + esc(fmtDate(e.end)) : 'no end date'}</div></div>
+        <a class="btn sm" href="#/e/${esc(e.id)}">Open</a></div>
+      <div class="pf" data-pf="${esc(e.id)}"></div>
+      ${can ? `<div class="row wrapx" style="gap:8px;align-items:flex-end;margin-top:10px"><label style="font-size:12px;font-weight:800">End date<input type="date" value="${esc(dateInput(e.end))}" style="min-height:38px;padding:4px 10px;margin-top:3px;width:auto"></label><button class="btn sm ghost" data-save="${esc(e.id)}">Save date</button>
+        <select class="pvsel" data-pvev="${esc(e.id)}" aria-label="View as"><option value="">👁 View as…</option>${pvOptions(e.id)}</select></div>` : ''}</div>`; }).join('');
+  const facCard = (u) => `<div class="fac${u.status !== 'Active' ? ' off' : ''}" data-em="${esc(u.email)}">
+      <span class="av" style="cursor:default">${esc(initials(u.name))}</span>
+      <div class="fi"><div><b>${esc(u.name)}</b>${u.viewer ? ' <span class="chip">Management view</span>' : ''}${u.status !== 'Active' ? ' <span class="chip warn">Paused</span>' : ''}</div>
+        <div class="muted" style="font-size:12px;word-break:break-all">${esc(u.email)} · ${u.last_login ? 'last seen ' + esc(fmtDate(u.last_login)) : 'never signed in'}</div>
+        <div class="fchips" style="margin-top:6px">${P.events.map((ev) => { const on = u.events.includes(ev.id); return `<button class="chip${on ? ' ok' : ''}" ${can ? `data-tg="${esc(ev.id)}" data-on="${on ? 1 : 0}"` : 'disabled'} title="${on ? 'Has access. Click to remove.' : 'No access. Click to give.'}">${on ? '✓' : '+'} ${esc(shortName(ev))}</button>`; }).join('')}</div></div>
+      ${can ? `<div class="fa"><button class="btn sm ghost" data-fpv>👁 Preview</button><button class="btn sm ghost" data-fst="${u.status === 'Active' ? 0 : 1}">${u.status === 'Active' ? 'Pause access' : 'Resume'}</button></div>` : ''}</div>`;
+  const staffOnly = P.staff_only.map((s) => { const ev = P.events.find((e) => e.id === s.event_id); return `<div class="fac off"><span class="av" style="cursor:default">${esc(initials(s.name))}</span><div class="fi"><div><b>${esc(s.name)}</b> <span class="chip">Listed, no portal login</span></div><div class="muted" style="font-size:12px;word-break:break-all">${esc(s.email)} · ${esc(s.note || '')}</div></div>${can && ev ? `<div class="fa"><button class="btn sm" data-give="${esc(s.email)}" data-nm="${esc(s.name)}" data-ev="${esc(ev.id)}">Give faculty access to ${esc(shortName(ev))}</button></div>` : ''}</div>`; }).join('');
+  const link = (href, label, sub) => href ? `<a class="lkrow" href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(label)}</b><span class="muted">${esc(sub)}</span><i>↗</i></a>` : '';
   show(`${topbar('admin')}<div class="wrap">
-    <div class="eyebrow">${can ? 'Academic Head' : 'Management'}</div><h1 style="margin:8px 0 20px">${can ? 'Control room' : 'Overview'}</h1>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))">
+    <div class="eyebrow">${can ? 'Academic Head' : 'Management'}</div><h1 style="margin:8px 0 18px">${can ? 'Control room' : 'Overview'}</h1>
+    <div class="grid cr-tiles">
       <div class="card stripe stat" style="--tc:var(--c1)"><div class="l">Waiting for you</div><div class="n" data-n="${data.requests.length}">0</div></div>
-      ${data.events.map((e, i) => `<div class="card stripe stat" style="--tc:var(--c${i + 2})"><div class="l">${esc(shortName(e))}</div><div class="n" data-n="${e.students}">0</div><div class="muted" style="font-size:13px;font-weight:700">students · ${e.approved}/${e.assets} assets approved</div></div>`).join('')}
+      <div class="card stripe stat" style="--tc:var(--c2)"><div class="l">Faculty</div><div class="n" data-n="${P.faculty.filter((u) => u.status === 'Active').length}">0</div></div>
+      ${data.events.map((e, i) => `<div class="card stripe stat" style="--tc:var(--c${i + 3})"><div class="l">${esc(shortName(e))}</div><div class="n" data-n="${e.students}">0</div><div class="muted" style="font-size:12px;font-weight:700">students · ${e.approved}/${e.assets} approved</div></div>`).join('')}
     </div>
-    <div class="grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start">
-      <div><span class="sec" data-c="2">Access requests</span><div class="card"><p class="muted" style="margin:0 0 14px">People who signed in with Google but are not approved yet. They see nothing until you decide.</p><div style="display:grid;gap:12px" id="rqs">${rq}</div></div></div>
-      <div><span class="sec" data-c="3">Productions</span><div class="card"><p class="muted" style="margin:0 0 14px">Change when a production ends. The Google Sheet copy follows at the nightly backup.</p><div style="display:grid;gap:12px" id="prods">${prods}</div></div>
+    <div class="grid cr-cols">
+      <div>
+        <span class="sec" data-c="3">Productions</span><div class="card"><div style="display:grid;gap:14px" id="prods">${prods}</div></div>
+        <span class="sec" data-c="2">Faculty</span><div class="card"><p class="muted" style="margin:0 0 12px;font-size:13px">${can ? 'Tap a production to give or take away access. Faculty see only the productions ticked here.' : 'Who has access to which production.'}</p><div id="facList" style="display:grid;gap:12px"></div>${staffOnly ? `<div style="display:grid;gap:12px;margin-top:12px" id="staffOnly">${staffOnly}</div>` : ''}${can ? '<button class="btn sm" id="facAdd" style="margin-top:14px">+ Add faculty</button>' : ''}</div>
+      </div>
+      <div>
+        <span class="sec" data-c="4">Waiting for you</span><div class="card"><div style="display:grid;gap:12px" id="rqs">${rq}</div></div>
+        ${can && L.LinkAdminSheet ? `<span class="sec" data-c="5">Sheets and links</span><div class="card"><div class="lklist">${link(L.LinkAdminSheet, 'Admin sheet', 'ZICA Production Portal · private, all data')}${link(L.LinkFacultySheet, 'Faculty workbook', 'Artist Production Tracker · shots, same data as the portal')}${link(L.LinkAuditTab, 'File Audit', 'Where every Drive file sits')}${link(L.LinkBridgeScript, 'Bridge script', 'Apps Script editor · ZICA Bridge')}${link(location.origin + location.pathname, 'Live portal', 'This site')}</div><div id="syncBox" class="muted" style="font-size:13px;font-weight:700;margin-top:12px"></div></div>` : ''}
         <span class="sec" data-c="4">Who sees what</span><div class="card who3">
-        <div class="row"><span class="chip br">Admin</span><span>Everything, including exam photos and videos. Your 3 accounts only.</span></div>
-        <div class="row"><span class="chip">Faculty</span><span>Only the productions and batches you allow. Never exam material.</span></div>
+        <div class="row"><span class="chip br">Admin</span><span>Everything, including exam photos and videos. ${P.admins ? P.admins.length : 3} accounts only.</span></div>
+        <div class="row"><span class="chip">Faculty</span><span>Only the productions ticked above. Never exam material, never the Admin sheet.</span></div>
         <div class="row"><span class="chip ok">Student</span><span>Only the productions they are approved for, and their own work.</span></div>
-        <div class="row"><span class="chip">Management</span><span>View only. No controls.</span></div></div></div>
+        <div class="row"><span class="chip">Management</span><span>View only. No controls.${P.viewers?.length ? ' (' + P.viewers.map(esc).join(', ') + ')' : ''}</span></div></div>
+      </div>
     </div></div>`, () => {
     wireTop(); chatSync();
+    const paintPeople = () => {
+      $('#facList').innerHTML = P.faculty.map(facCard).join('') || '<p class="muted" style="margin:0;font-weight:700">No faculty yet.</p>';
+      $$('#prods [data-pf]').forEach((d) => { const names = facOf(d.dataset.pf).map((u) => u.name); d.innerHTML = `<span class="muted" style="font-size:13px;font-weight:700">Faculty: ${names.length ? esc(names.join(', ')) : 'nobody yet'}</span>`; });
+    };
+    paintPeople();
     $$('#rqs [data-act]').forEach((b) => b.addEventListener('click', async () => {
       const row = b.closest('.rq'); const act = b.dataset.act; $$('button', row).forEach((x) => { x.disabled = true; });
       const { data: r, error: er } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: act });
@@ -1140,13 +1289,40 @@ async function viewAdmin() {
       row.style.transition = '.4s'; row.style.opacity = '0'; row.style.transform = 'translateX(30px)'; setTimeout(() => row.remove(), 400);
       toast(act === 'approve' ? 'Approved. They can open it now.' : act === 'reject' ? 'Rejected.' : 'Ignored.');
     }));
-    $$('#prods [data-save]').forEach((b) => b.addEventListener('click', async () => {
-      const row = b.closest('.rq'), d = $('input[type=date]', row).value; if (!d) { toast('Pick a date first.'); return; }
+    $('#prods').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-save]'); if (!b) return;
+      const row = b.closest('.pcard'), d = $('input[type=date]', row).value; if (!d) { toast('Pick a date first.'); return; }
       b.disabled = true; const { data: r } = await sb.rpc('prod_admin_set_end', { p_event: b.dataset.save, p_end: d }); b.disabled = false;
       if (!r?.ok) { toast(r?.error || 'Could not save the date.'); return; }
-      const e = ME.events.find((x) => x.id === b.dataset.save); if (e) e.end = r.end; delete HOMES[b.dataset.save];
-      $('.muted', row).textContent = (new Date(r.end) < new Date() ? 'Ended ' : 'Ends ') + fmtDate(r.end); const bb = b.getBoundingClientRect(); confetti(bb.left + 30, bb.top); toast('End date saved: ' + fmtDate(r.end));
-    }));
+      const ev = ME.events.find((x) => x.id === b.dataset.save); if (ev) ev.end = r.end; delete HOMES[b.dataset.save];
+      const bb = b.getBoundingClientRect(); confetti(bb.left + 30, bb.top); toast('End date saved: ' + fmtDate(r.end));
+    });
+    $('#prods').addEventListener('change', (e) => { const s = e.target.closest('[data-pvev]'); if (s && s.value) location.hash = '#/e/' + s.dataset.pvev + '/as/' + encodeURIComponent(s.value); });
+    $('#facList').addEventListener('click', async (e) => {
+      const row = e.target.closest('.fac'); if (!row) return; const u = P.faculty.find((x) => x.email === row.dataset.em); if (!u) return;
+      const tg = e.target.closest('[data-tg]'), st = e.target.closest('[data-fst]'), pv = e.target.closest('[data-fpv]');
+      if (tg) {
+        const on = tg.dataset.on === '1', ev = evOf(tg.dataset.tg);
+        if (!confirm(`${on ? 'Take away' : 'Give'} ${u.name}'s access to ${shortName(ev)}?`)) return;
+        tg.disabled = true; const r = await rpcDo('prod_admin_faculty_set', { p_email: u.email, p_event: ev.id, p_on: !on }); if (!r) { tg.disabled = false; return; }
+        u.events = r.events; u.all = false; toast(on ? 'Access removed.' : 'Access given.'); paintPeople(); return;
+      }
+      if (st) { const on = st.dataset.fst === '1'; if (!confirm(`${on ? 'Resume' : 'Pause'} ${u.name}'s portal access?`)) return; const r = await rpcDo('prod_admin_faculty_status', { p_email: u.email, p_active: on }); if (r) { u.status = r.status; toast(on ? 'Resumed.' : 'Paused. They can no longer open the portal.'); paintPeople(); } return; }
+      if (pv) { if (!u.events.length || u.status !== 'Active') { toast('Give them a production first.'); return; } location.hash = '#/e/' + u.events[0] + '/as/' + encodeURIComponent(u.email); }
+    });
+    const addModal = (pre = {}) => modal(`<h3 style="margin-bottom:6px">${pre.email ? 'Give faculty access' : 'Add faculty'}</h3><p class="muted" style="margin:0 0 12px;font-size:13px">They sign in with this Google account. They see only the production you choose.</p>
+      <div class="shform"><label class="wide">Name<input id="fnName" maxlength="80" value="${esc(pre.name || '')}" placeholder="e.g. Mr. Full Name"></label><label class="wide">Google e-mail<input id="fnMail" type="email" value="${esc(pre.email || '')}" placeholder="name@gmail.com"${pre.email ? ' readonly' : ''}></label>
+      <label class="wide">Production<select id="fnEv">${P.events.map((ev) => `<option value="${esc(ev.id)}"${ev.id === pre.ev ? ' selected' : ''}>${esc(shortName(ev))}</option>`).join('')}</select></label></div>
+      <div class="row" style="gap:8px;margin-top:14px"><button class="btn" id="fnGo">Add</button><button class="btn ghost" data-x>Cancel</button></div>`, (o, close) => {
+      $('#fnGo', o).addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; const r = await rpcDo('prod_admin_faculty_add', { p_email: $('#fnMail', o).value, p_name: $('#fnName', o).value, p_event: $('#fnEv', o).value }); if (!r) { b.disabled = false; return; } close(); toast('Added. They can sign in now.'); viewAdmin(); });
+    });
+    $('#facAdd')?.addEventListener('click', () => addModal());
+    $('#staffOnly')?.addEventListener('click', (e) => { const g = e.target.closest('[data-give]'); if (g) addModal({ email: g.dataset.give, name: g.dataset.nm, ev: g.dataset.ev }); });
+    if (can && $('#syncBox')) sb.rpc('prod_sync_status').then(({ data: sy }) => {
+      const box = $('#syncBox'); if (!box) return; const T = sy?.targets || [], ago = (t) => { const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+      box.innerHTML = ['faculty', 'admin'].map((key) => { const t = T.find((x) => x.target === key), nm = key === 'faculty' ? 'Faculty workbook' : 'Admin sheet'; return !t ? `${nm}: not synced yet` : t.last_error ? `<span style="color:var(--bad)">${nm}: ⚠ ${esc(String(t.last_error).slice(0, 90))}</span>` : `${nm}: synced ${t.last_ok_at ? esc(ago(t.last_ok_at)) : 'never'} ✓`; }).join('<br>') + '<div><button class="btn sm ghost" id="crSync" style="margin-top:8px">Sync sheets now</button></div>';
+      $('#crSync').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…'; try { const r = await bridge('sync', {}); toast(r?.busy ? 'A sync is already running.' : 'Sheets are up to date.'); } catch (er) { toast(String(er.message || 'Sync did not work.').slice(0, 120)); } b.disabled = false; b.textContent = 'Sync sheets now'; });
+    });
   });
 }
 
@@ -1156,13 +1332,22 @@ async function load() {
   ME = data;
 }
 async function route() {
-  stopLive(); EPOCH++; { const m = (location.hash || '').match(/^#\/e\/(.+)$/); CUR_EV = m ? decodeURIComponent(m[1]) : null; }
+  stopLive(); EPOCH++; const ep = EPOCH;
+  const em = (location.hash || '').match(/^#\/e\/([^/]+)(?:\/as\/(.+))?$/); CUR_EV = em ? decodeURIComponent(em[1]) : null;
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { ME = null; return viewLogin(); }
+  if (!session) { ME = null; PREVIEW = null; return viewLogin(); }
   if (!ME) { viewLoading(); try { await load(); } catch (e) { return viewLogin('We could not reach the portal. Check your internet and try again.'); } }
   if (ME.role === 'none') return viewGate();
   const h = location.hash || '#/';
-  if (h.startsWith('#/e/')) return viewEvent(decodeURIComponent(h.slice(4)));
+  let want = null;   // read-only "view as" for the Academic Head
+  if (em && em[2] && ME.role === 'admin') {
+    const P = await ensurePeople(); if (ep !== EPOCH) return; const mail = decodeURIComponent(em[2]).toLowerCase(), fac = P?.faculty.find((x) => x.email === mail), u = fac || P?.students.find((x) => x.email === mail);
+    if (!u) { toast('Could not open that preview.'); location.hash = '#/e/' + em[1]; return; }
+    want = { email: u.email, name: u.name, role: fac ? 'Faculty' : 'Student' };
+  }
+  if ((PREVIEW?.email || '') !== (want?.email || '')) { HOMES = {}; Object.keys(ROS).forEach((k) => delete ROS[k]); }
+  PREVIEW = want;
+  if (em) return viewEvent(decodeURIComponent(em[1]));
   if (h === '#/admin' && (ME.role === 'admin' || ME.role === 'viewer')) return viewAdmin();
   if (h === '#/request') return viewGate();
   return viewHome();
