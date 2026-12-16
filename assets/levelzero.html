@@ -1,0 +1,65 @@
+
+
+
+<main id="stage" aria-label="Level Zero idea map">
+  <div class="lay" id="bg" style="background-image:url('assets/lz/ocean.webp')"></div>
+  <div id="veil"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="world"><svg id="svg" width="1" height="1"></svg></div>
+  <div class="lay" id="front" style="background-image:url('assets/lz/ocean_front.webp')"></div>
+</main>
+
+
+
+
+<header class="hud" id="top">
+  <div class="brand"><img src="assets/nexus/portal_levelzero.webp" alt=""><div><h1>LEVEL <b>ZERO</b></h1><p>Idea Map · Unreal batch pre-production</p></div></div>
+  <div class="tools">
+    <button class="btn back" id="lzBack" aria-label="Back to NEXUS">‹ NEXUS</button>
+    <button class="btn" id="me" aria-label="My avatar"><span id="meAva"></span><span class="lbl">My avatar</span></button>
+    <button class="btn" id="snd" aria-pressed="true">Sound</button>
+    <button class="btn pri" id="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Drop<span class="lbl"> your</span> ideas</span></button>
+  </div>
+</header>
+<div class="hud" id="chips" role="group" aria-label="Filter ideas"></div>
+<nav class="hud" id="rail" aria-label="Creators"></nav>
+<div class="hud" id="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="See everything"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="ztree" aria-label="Go to the production tree"><svg class="i" viewBox="0 0 24 24"><path d="M12 21v-8M12 13l-5-5M12 13l5-5M12 9V3"/></svg></button></div>
+
+
+
+<section class="hud" id="bar" aria-live="polite"></section>
+<div id="notes" role="dialog" aria-label="Notes"><b style="font-family:'Chakra Petch'">Notes for the creator</b><div id="nlist"></div><div class="nrow"><input id="nin" placeholder="Write a note" aria-label="Note"><button class="btn" id="nadd">Add</button></div></div>
+
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Idea viewer">
+  <div class="vtop"><h3 id="vt"></h3><div><button class="btn" id="vmute" hidden>Sound off</button><button class="btn" id="vprev" aria-label="Previous idea">‹</button><button class="btn" id="vnext" aria-label="Next idea">›</button><button class="btn" id="vx" aria-label="Close">✕</button></div></div>
+  <div id="view"><div id="vm"></div></div>
+  <p class="vhint">Scroll or pinch to zoom · drag to move · double-click to reset</p>
+</div>
+
+
+<div class="ov" id="avo" role="dialog" aria-modal="true" aria-label="Choose your hero">
+  <div class="hs-bg" id="hsbg"></div><canvas id="hsfx" aria-hidden="true"></canvas>
+  <header class="hs-top"><img src="assets/nexus/portal_levelzero.webp" alt=""><div><h2>LEVEL <b>ZERO</b></h2><p>Choose your hero. Your paths become gadgets that level up with your syllabus.</p></div><span class="hs-batch">8 AM Unreal · Aug 2026</span></header>
+  <div class="hs">
+    <aside class="hs-l"><p class="ah">Heroes</p><div class="heroes" id="heroes"></div></aside>
+    <section class="hs-c" id="hsc"><img class="hs-spot" src="assets/lz/spot.webp" alt=""><div class="hs-fig" id="hsfig"><img id="hsav" src="assets/lz/av1.webp" alt=""><span class="scan"></span></div>
+      <button class="hs-arrow" id="hprev" style="left:4%" aria-label="Previous hero">‹</button><button class="hs-arrow" id="hnext" style="right:4%" aria-label="Next hero">›</button>
+      <div class="hs-name"><b id="hcls"></b><span id="htag"></span></div></section>
+    <aside class="hs-r"><p class="ah">Who are you?</p><select id="aname" aria-label="Your name"></select>
+      <p class="ah">Your paths · <span id="acnt">0 of 4</span></p><div class="tracks" id="tracks"></div>
+      <p class="ah">Hero stats</p><div class="stats" id="stats"></div>
+      <div class="hs-go"><button class="btn pri big" id="ago">Enter Level Zero</button><button class="skip" id="askip">Skip for now</button></div></aside>
+  </div>
+</div>
+<div class="ov" id="upv" role="dialog" aria-modal="true" aria-label="Drop your ideas"><div class="panel" style="width:min(600px,calc(100vw - 20px))">
+  <h2>Drop your ideas</h2><p class="s">Research images, sketches, AI explorations or short videos. They float into the map for the whole batch.</p>
+  <label class="drop" id="drop" style="margin-top:14px"><b>Drag files here or tap to choose</b><span>JPG · PNG · WebP · MP4, as many as you like</span><input type="file" id="fin" accept="image/*,video/*" multiple hidden></label>
+  <div class="thumbs" id="th"></div>
+  <p class="ah">One line about your game idea</p><input id="utitle" placeholder="e.g. Haunted moon base escape" aria-label="Idea title" maxlength="80">
+  <p class="ah">Where do these come from?</p><div class="src" id="usrc"><button aria-pressed="true" data-v="Researched">Researched</button><button aria-pressed="false" data-v="Made by me">Made by me</button><button aria-pressed="false" data-v="Made with AI">Made with AI</button></div>
+  <p class="ah">Sorted into <span id="ucat" class="chip">Environment</span> · guessed from your words, faculty can move it</p>
+  <div class="afoot"><button class="btn" id="ucan">Cancel</button><button class="btn pri" id="ugo" disabled>Launch into the map</button></div>
+</div></div>
+
+<div class="lzload" id="lzload"><span><img src="assets/nexus/portal_levelzero.webp" alt="">ENTERING LEVEL ZERO</span></div>

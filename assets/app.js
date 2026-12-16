@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=18';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=19';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -69,8 +69,8 @@ function countUps(root) {
   $$('.bar b[data-w]', root).forEach((b) => setTimeout(() => { b.style.width = b.dataset.w + '%'; }, 120));
 }
 const pct = (v) => { v = +v || 0; return Math.max(0, Math.min(100, Math.round(v > 1 ? v : v * 100))); };
-const kindOf = (ev) => (/2d|movie|film/i.test(ev.name || '') ? '2d' : '3d');
-const shortName = (ev) => (ev.name || '').split('–')[0].trim();
+const kindOf = (ev) => (/level zero/i.test(ev.name || '') ? 'lz' : /2d|movie|film/i.test(ev.name || '') ? '2d' : '3d');
+const shortName = (ev) => (ev.name || '').split(/[–·]/)[0].trim();
 const initials = (n) => (n || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
 const dateInput = (iso) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '');
@@ -142,7 +142,7 @@ function viewGate() {
   let sel = null, roleWanted = 'Student';
   const opts = (ME.all_events || []).map((e) => {
     const k = kindOf({ name: e.name });
-    return `<button class="opt" data-id="${esc(e.id)}" style="--c:${esc(e.color || '#FF6A00')}" ${taken.has(e.id) ? 'disabled' : ''}><span class="dot"></span><b>${esc(shortName(e))}</b><span class="muted" style="font-size:13px">${taken.has(e.id) ? 'Request sent · waiting for approval' : k === '2d' ? 'From storyboard to screen' : 'Build a brand from scratch'}</span></button>`;
+    return `<button class="opt" data-id="${esc(e.id)}" style="--c:${esc(e.color || '#FF6A00')}" ${taken.has(e.id) ? 'disabled' : ''}><span class="dot"></span><b>${esc(shortName(e))}</b><span class="muted" style="font-size:13px">${taken.has(e.id) ? 'Request sent · waiting for approval' : k === '2d' ? 'From storyboard to screen' : k === 'lz' ? 'The Unreal game production lab' : 'Build a brand from scratch'}</span></button>`;
   }).join('');
   show(`${topbar('home')}<div class="wrap"><section class="hero">
     <div class="copy">
@@ -171,9 +171,8 @@ function viewGate() {
 }
 
 /* ---------- ZICA NEXUS: the connected front door (after Google sign-in) ---------- */
-const NX = { img: (k) => `assets/nexus/portal_${k}.webp` };
+const NX = { img: (k) => `assets/nexus/portal_${k === 'lz' ? 'levelzero' : k}.webp` };
 const NX_SOON = [   // portals that are being built: visible, but not open yet (no data, no request button)
-  { id: 'soon-lz', name: 'Level Zero', art: 'levelzero', line: 'The collaborative game production lab', tag: 'Game Art + Unreal' },
   { id: 'soon-design', name: 'Design Lab', art: 'design', line: 'Graphic design and UI/UX production', tag: 'Opening soon' },
 ];
 function nxTile(o, i) {
@@ -228,7 +227,7 @@ async function nxProgress() {
 }
 function nxRequest(ev) {
   if (!ev) return; const k = kindOf({ name: ev.name }); let role = 'Student';
-  modal(`<div class="nxm"><img src="${esc(NX.img(k))}" alt="" width="150" height="150"><div><span class="nx-eb">LOCKED PORTAL</span><h3>${esc(shortName(ev))}</h3><p class="muted" style="margin:2px 0 0">${esc(k === '2d' ? 'From storyboard to screen' : 'Build a brand from scratch')}</p></div></div>
+  modal(`<div class="nxm"><img src="${esc(NX.img(k))}" alt="" width="150" height="150"><div><span class="nx-eb">LOCKED PORTAL</span><h3>${esc(shortName(ev))}</h3><p class="muted" style="margin:2px 0 0">${esc(k === '2d' ? 'From storyboard to screen' : k === 'lz' ? 'The Unreal game production lab' : 'Build a brand from scratch')}</p></div></div>
     <p class="muted" style="margin:12px 0 8px;font-size:14px">Details open once the Academic Head approves you. Tell us who you are and we take it from there.</p>
     <div class="row wrapx" style="gap:8px"><span class="muted" style="font-weight:800">I am a</span><button class="chip br" data-role="Student">Student</button><button class="chip" data-role="Faculty">Faculty</button></div>
     <input id="nxNote" maxlength="300" placeholder="Optional note, e.g. batch name" aria-label="Optional note" style="margin:10px 0">
@@ -248,7 +247,7 @@ function worldCard(ev, i) {
   const done = h ? pct(h.totals && h.totals.assets ? (h.totals.approved / h.totals.assets) : 0) : 0;
   const line = ev.cap === 'student' ? 'Your work, your pace' : ev.cap === 'faculty' ? 'Review and guide' : ev.cap === 'viewer' ? 'View only' : 'All yours';
   return `<a class="card pc hover pop" data-ev="${esc(ev.id)}" href="#/e/${esc(ev.id)}" style="animation-delay:${(i || 0) * 70}ms"><div class="pic" style="${cssUrl(imgCard(ev))}"><span class="chip ${k === '2d' ? 'br' : 'glass'}">LIVE · ${k.toUpperCase()}</span></div>
-    <div class="body"><h3>${esc(shortName(ev))}</h3><span class="muted" style="font-size:14px">${esc(k === '2d' ? 'From storyboard to screen' : 'Build a brand from scratch')} · ${esc(line)}</span>
+    <div class="body"><h3>${esc(shortName(ev))}</h3><span class="muted" style="font-size:14px">${esc(k === '2d' ? 'From storyboard to screen' : k === 'lz' ? 'The Unreal game production lab' : 'Build a brand from scratch')} · ${esc(line)}</span>
     <div style="margin-top:6px"><div class="bar"><b data-w="${done}"></b></div><div class="muted" style="margin-top:8px;font-size:13px;font-weight:700">${h ? `${h.totals.approved} of ${h.totals.assets} assets approved` : 'Loading progress…'}</div></div></div></a>`;
 }
 
@@ -279,7 +278,7 @@ async function loadHomes() {
 
 /* ---------- live bits: presence + work timer (per event page) ---------- */
 const LIVE = { t: [] };
-function stopLive() { if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
+function stopLive() { if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } if (LIVE.lz) { LIVE.lz(); LIVE.lz = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
@@ -1473,6 +1472,14 @@ async function load() {
   const { data, error } = await sb.rpc('prod_me'); if (error || !data?.ok) throw error || new Error('me failed');
   ME = data;
 }
+async function viewLevelZero(ev, ep) {
+  setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
+  try {
+    const m = await import('./levelzero.js?v=19'); if (ep !== EPOCH) return;
+    const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
+    if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
+  } catch (e) { toast('Level Zero could not open. Please refresh.'); }
+}
 async function route() {
   stopLive(); EPOCH++; const ep = EPOCH;
   const em = (location.hash || '').match(/^#\/e\/([^/]+)(?:\/as\/(.+))?$/); CUR_EV = em ? decodeURIComponent(em[1]) : null;
@@ -1489,7 +1496,7 @@ async function route() {
   }
   if ((PREVIEW?.email || '') !== (want?.email || '')) { HOMES = {}; Object.keys(ROS).forEach((k) => delete ROS[k]); }
   PREVIEW = want;
-  if (em) return viewEvent(decodeURIComponent(em[1]));
+  if (em) { const id = decodeURIComponent(em[1]), ev = (ME.events || []).find((x) => x.id === id); if (ev && kindOf(ev) === 'lz' && !em[2]) return viewLevelZero(ev, ep); return viewEvent(id); }
   if (h === '#/admin' && (ME.role === 'admin' || ME.role === 'viewer')) return viewAdmin();
   if (h === '#/request') return viewGate();
   if (h === '#/classic') return viewHomeClassic();
