@@ -256,3 +256,7 @@ select option{background:#071a27}
 .rqr .btn{min-height:38px;padding:0 12px}
 .btn.ok{background:linear-gradient(135deg,#6ff0b0,#2bc27a);color:#032014}
 @media (max-width:600px){.rqr{grid-template-columns:1fr}.rqr .row{justify-content:flex-start}}
+
+.tracks .lv{margin-left:auto;font-style:normal;font:800 10.5px Inter;color:#ffd9a8;padding:2px 7px;border-radius:99px;background:rgba(255,154,60,.16)}
+.gad{scale:var(--s,1)}
+.gad .glv{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:800 10px Inter;color:#fff;background:rgba(4,14,22,.85);padding:1px 6px;border-radius:99px;white-space:nowrap;box-shadow:0 0 0 1px var(--c)}

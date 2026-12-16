@@ -17,6 +17,8 @@ const TRACKS = [['concept', 'Concept art', 'pen', '#ff9a3c'], ['char', 'Characte
 const TR = Object.fromEntries(TRACKS.map((t) => [t[0], { n: t[1], g: t[2], c: t[3] }]));
 const HEROES = [[1, 'Shadow Coder', 'Turns impossible ideas into blueprints'], [2, 'Iron Vanguard', 'Builds worlds that never fall'], [3, 'Sky Pilot', 'Flies camera paths no one else can'], [4, 'Street Artist', 'Paints story onto every surface'], [5, 'Bolt', 'The loyal robot sidekick'], [6, 'Dune Nomad', 'Explores every corner of the level'], [7, 'Arcanist', 'Conjures light, fire and magic'], [8, 'Cyber Ronin', 'Swift, precise, silent animator']];
 const STAT = { Art: ['concept', 'char', 'model', 'tex', 'env', 'light', 'ui'], Tech: ['model', 'rig', 'vfx', 'bp', 'level', 'ui'], Motion: ['rig', 'anim', 'vfx', 'light'], Story: ['concept', 'char', 'env', 'level', 'anim'] };
+// Unreal syllabus topics (tracker IDs) behind each path: a gadget gains a level for every topic the student acknowledges
+const TOPIC_PATHS = { concept: ['T15', 'T17', 'T45'], char: ['T27', 'T28'], model: ['T04', 'T36', 'T40', 'T44'], tex: ['T05', 'T06'], env: ['T13', 'T14', 'T16', 'T37', 'T38', 'T39'], rig: ['T28', 'T29'], anim: ['T29', 'T30', 'T31', 'T42'], light: ['T07', 'T08', 'T09', 'T10', 'T11'], vfx: ['T24', 'T41'], bp: ['T18', 'T19', 'T20', 'T21', 'T22', 'T23'], level: ['T15', 'T16', 'T32', 'T33', 'T34', 'T35'], ui: ['T25', 'T26'] };
 const SPOTLIGHT = 'Srija Mitra';
 const KEYART = { 'Srija Mitra': 'assets/lz/ka_srija.webp', 'Nayan Jadhav': 'assets/lz/ka_nayan.webp' };   // creators' own key art, shown softly behind their ideas            // the featured creator (gold ring and light beam); change here to rotate it
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -31,8 +33,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=21').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=21">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=22').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=22">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -50,11 +52,15 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   $('#snd').onclick = () => { sOn = !sOn; try { localStorage.setItem('zp-nxsnd', sOn ? '1' : '0'); } catch (e) { /* ok */ } paintSnd(); }; paintSnd();
 
   /* ---------- state ---------- */
+  let ACK = {};   // roster id -> acknowledged topic ids (from the Unreal tracker, via the bridge)
+  const myTopics = () => ACK[S?.roster_me] || [];
+  const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
   const PODS = {}; CK.forEach((k) => { PODS[k] = []; });
   const world = $('#world'), stage = $('#stage'), svg = $('#svg');
   const TW = PORT ? 250 : 560;
   const BR = CK.map((k, i) => ({ k, x: (i - 3) * TW, y: -1000 - (3 - Math.abs(i - 3)) * (PORT ? 70 : 110) }));
+  async function fetchAcks() { try { const { data } = await sb.rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
   async function fetchState() { const { data, error } = await sb.rpc('prod_lz_state', { p_event: event.id }); if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Could not open Level Zero'); return data; }
 
   function profileFor(who) {   // avatar + project for a creator key
@@ -88,7 +94,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
     if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
-    el.innerHTML = `<span class="isl"></span><div class="cr-in" data-c="${esc(c.id)}"><img class="isle" src="assets/lz/island.webp" alt="">${avaHTML(c.av)}<div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight</span>' : ''}<span class="chip">${c.items.length} ideas</span>${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>`;
+    el.innerHTML = `<span class="isl"></span><div class="cr-in" data-c="${esc(c.id)}"><img class="isle" src="assets/lz/island.webp" alt="">${avaHTML(c.av)}<div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight</span>' : ''}<span class="chip">${c.items.length} ideas</span>${ACK[c.id.slice(1)] && c.id[0] === 'r' ? `<span class="chip g">Level ${1 + ACK[c.id.slice(1)].length}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>`;
     world.appendChild(el);
     const n = c.items.length;
     c.items.forEach((d, i) => {
@@ -189,7 +195,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   /* ---------- roster rail, chips ---------- */
   function rail() {
     const real = S.roster.map((r) => { const c = CREATORS.find((x) => x.id === 'r' + r.id), av = r.hero ? { hero: r.hero, paths: r.paths, name: r.name } : r.claimed ? { name: r.name, star: r.name === SPOTLIGHT } : { holo: 1 };
-      return `<button class="mate${c || r.claimed ? '' : ' wait'}" ${c ? `data-go="${esc(c.id)}"` : r.mine ? 'data-go="me"' : ''}>${avaHTML(c && !r.hero ? { name: r.name, star: r.name === SPOTLIGHT } : av)}<b>${esc(r.name.split(' ')[0])}</b><small>${c ? c.items.length + ' ideas' : r.mine ? 'you' : r.claimed ? 'joined' : 'not joined yet'}</small></button>`; }).join('');
+      return `<button class="mate${c || r.claimed ? '' : ' wait'}" ${c ? `data-go="${esc(c.id)}"` : r.mine ? 'data-go="me"' : ''}>${avaHTML(c && !r.hero ? { name: r.name, star: r.name === SPOTLIGHT } : av)}<b>${esc(r.name.split(' ')[0])}</b><small>${ACK[r.id] ? 'Lv ' + (1 + ACK[r.id].length) + ' · ' : ''}${c ? c.items.length + ' ideas' : r.mine ? 'you' : r.claimed ? 'joined' : 'not joined yet'}</small></button>`; }).join('');
     const oth = S.others.map((o) => { const c = CREATORS.find((x) => x.id === o.key); return `<button class="mate" ${CAP === 'admin' && !o.mine ? `data-link="${esc(o.key)}" data-name="${esc(o.name)}"` : c ? `data-go="${esc(c.id)}"` : o.mine ? 'data-go="me"' : ''}>${avaHTML(o.hero ? o : { name: o.name })}<b>${esc(o.mine ? 'You' : o.name.split(' ')[0])}</b><small>${c ? c.items.length + ' ideas' : 'faculty'}</small></button>`; }).join('');
     const n = S.roster.filter((r) => CREATORS.some((c) => c.id === 'r' + r.id)).length;
     $('#rail').innerHTML = `<h2>${n} of ${S.roster.length} dropped ideas</h2>${real}${oth}`;
@@ -312,11 +318,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     $('#heroes').innerHTML = HEROES.map(([k, n]) => `<button class="hero" data-h="${k}" aria-pressed="${draft.hero === k}"><img src="assets/lz/avp${k}.webp" alt=""><b>${esc(n)}</b></button>`).join('');
     if (shown !== draft.hero) { shown = draft.hero; const f = $('#hsfig'); $('#hsav').src = `assets/lz/av${h[0]}.webp`; f.classList.remove('warp'); void f.offsetWidth; f.classList.add('warp'); }
     $('#hcls').textContent = h[1]; $('#htag').textContent = h[2];
-    $('#tracks').innerHTML = TRACKS.map(([k, n, g, c]) => `<button data-t="${k}" aria-pressed="${draft.g.includes(k)}" style="--c:${c}"><img src="assets/lz/g_${k}.webp" alt="">${esc(n)}</button>`).join('');
+    $('#tracks').innerHTML = TRACKS.map(([k, n, g, c]) => `<button data-t="${k}" aria-pressed="${draft.g.includes(k)}" style="--c:${c}" title="${(TOPIC_PATHS[k] || []).filter((t) => myTopics().includes(t)).length} of ${(TOPIC_PATHS[k] || []).length} syllabus topics acknowledged"><img src="assets/lz/g_${k}.webp" alt="">${esc(n)}<em class="lv">Lv ${pathLv(myTopics(), k)}</em></button>`).join('');
     $('#acnt').textContent = draft.g.length ? `${draft.g.length} picked` : 'pick as many as you like';
     $('#stats').innerHTML = Object.entries(STAT).map(([k, L]) => { const v = Math.min(100, 20 + draft.g.filter((x) => L.includes(x)).length * 16); return `<div class="stat">${k}<i><b style="width:${v}%"></b></i><em>${v}</em></div>`; }).join('');
     $$('.gad', $('#hsc')).forEach((x) => { if (!draft.g.includes(x.dataset.k)) x.remove(); });
-    draft.g.forEach((k) => { if (!$('#hsc').querySelector(`.gad[data-k="${k}"]`)) { const t = TR[k], e = document.createElement('span'); e.className = 'gad'; e.dataset.k = k; e.style.setProperty('--c', t.c); e.title = t.n; e.innerHTML = `<img src="assets/lz/g_${k}.webp" alt="">`; $('#hsc').appendChild(e); } });
+    draft.g.forEach((k) => { if (!$('#hsc').querySelector(`.gad[data-k="${k}"]`)) { const t = TR[k], e = document.createElement('span'); e.className = 'gad'; e.dataset.k = k; e.style.setProperty('--c', t.c); e.title = t.n; e.innerHTML = `<img src="assets/lz/g_${k}.webp" alt=""><b class="glv">Lv ${pathLv(myTopics(), k)}</b>`; e.style.setProperty('--s', (0.85 + Math.min(6, pathLv(myTopics(), k) - 1) * 0.06).toFixed(2)); $('#hsc').appendChild(e); } });
   }
   $('#heroes').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; draft.hero = +b.dataset.h; sfx.gad(); paintHS(); });
   const cycle = (d) => { draft.hero = ((draft.hero - 1 + d + 8) % 8) + 1; sfx.gad(); paintHS(); };
@@ -392,9 +398,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   /* ---------- load, refresh, exit ---------- */
   async function refresh(keepCam) {
-    try { S = await fetchState(); } catch (e) { return toast(e.message); }
+    try { [S] = await Promise.all([fetchState(), fetchAcks()]); } catch (e) { return toast(e.message); }
     CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
-    const sig = S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',');
+    const sig = JSON.stringify(ACK) + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',');
     if (sig !== render.sig) { render.sig = sig; render(keepCam && ITEMS.length > 0); return; }
     S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, notes: d.notes }); paintCard(it); });
     if (FOCUS && !$('#notes').classList.contains('on')) paintBar();
@@ -423,7 +429,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   $('#lzBack').onclick = () => { exit(); onExit(); };
 
   drawTree();
-  try { S = await fetchState(); } catch (e) { $('#lzload').innerHTML = `<span>${esc(e.message)}<button class="btn" id="lzOut">Back to NEXUS</button></span>`; $('#lzOut').onclick = () => { exit(); onExit(); }; return exit; }
+  try { [S] = await Promise.all([fetchState(), fetchAcks()]); } catch (e) { $('#lzload').innerHTML = `<span>${esc(e.message)}<button class="btn" id="lzOut">Back to NEXUS</button></span>`; $('#lzOut').onclick = () => { exit(); onExit(); }; return exit; }
   CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
   try { const { data: { session } } = await sb.auth.getSession(); GN = session?.user?.user_metadata?.full_name || ''; } catch (e) { /* ok */ }
   render.sig = ''; await refresh(false);
