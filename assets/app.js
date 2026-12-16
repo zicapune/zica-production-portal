@@ -1,4 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
+import { sceneFx, tiltAll, sound } from './nexus.js?v=17';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -79,7 +80,7 @@ const cssUrl = (u) => (u ? `background-image:url('${esc(u)}')` : '');
 const GLOGO = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica-lockup-white.png" alt="ZICA Pune"><img class="lk-b" src="assets/brand/zica-lockup-dark.png" alt="ZICA Pune"></div>';
 
-function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d'); if (kind) document.body.classList.add('w-' + kind); }
+function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx'); if (kind) document.body.classList.add('w-' + kind); }
 function show(html, after) { app.innerHTML = `<div class="cut">${html}</div>`; window.scrollTo(0, 0); if (after) after(); countUps(app); }
 
 /* ---------- shell ---------- */
@@ -169,6 +170,77 @@ function viewGate() {
   });
 }
 
+/* ---------- ZICA NEXUS: the connected front door (after Google sign-in) ---------- */
+const NX = { img: (k) => `assets/nexus/portal_${k}.webp` };
+const NX_SOON = [   // portals that are being built: visible, but not open yet (no data, no request button)
+  { id: 'soon-lz', name: 'Level Zero', art: 'levelzero', line: 'The collaborative game production lab', tag: 'Game Art + Unreal' },
+  { id: 'soon-design', name: 'Design Lab', art: 'design', line: 'Graphic design and UI/UX production', tag: 'Opening soon' },
+];
+function nxTile(o, i) {
+  const bob = (5 + (i % 4) * 0.7).toFixed(1) + 's', d = (0.08 + i * 0.09).toFixed(2) + 's';
+  const lock = o.lock ? '<span class="nxp-lk" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : '';
+  const inner = `<span class="nxp-fl"><span class="nxp-glow"></span><span class="nxp-i"><img src="${esc(o.img)}" alt="" width="320" height="320" draggable="false">${lock}</span></span>
+    <b class="nxp-n">${esc(o.name)}</b><span class="nxp-s">${o.sub}</span>`;
+  const st = `style="--d:${d};--bob:${bob}"`;
+  if (o.href) return `<a class="nxp" href="${esc(o.href)}" data-go="1" ${st}>${inner}</a>`;
+  return `<button type="button" class="nxp lock${o.soon ? ' soon' : ''}" ${o.req ? `data-req="${esc(o.req)}"` : ''} ${o.soon ? 'data-soon="1"' : ''} ${st}>${inner}</button>`;
+}
+function viewHome() {
+  setWorld('nx');
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const open = new Set(ME.events.map((e) => e.id)), pend = new Set((ME.requests || []).filter((r) => r.status === 'Pending').map((r) => r.event_id));
+  const locked = (ME.all_events || []).filter((e) => !open.has(e.id) && ME.role !== 'viewer');
+  const who = { student: 'Student', faculty: 'Faculty', admin: 'Academic Head', viewer: 'View only' };
+  const mine = ME.events.map((ev, i) => nxTile({ href: `#/e/${ev.id}`, name: shortName(ev), img: NX.img(kindOf(ev)), sub: `<span class="nxd"></span>${esc(who[ev.cap] || roleLabel())} · <em data-nxp="${esc(ev.id)}">entering…</em>` }, i));
+  const find = [
+    ...locked.map((e) => nxTile({ lock: 1, req: e.id, name: shortName(e), img: NX.img(kindOf({ name: e.name })), sub: pend.has(e.id) ? '<span class="nxc warn">Waiting for approval</span>' : '<span class="nxc">Request access</span>' }, 0)),
+    ...NX_SOON.map((o) => nxTile({ lock: 1, soon: 1, name: o.name, img: NX.img(o.art), sub: `<span class="nxc dim">Opening soon</span>` }, 0)),
+  ].map((h, i) => h.replace(/--d:[^;]+;--bob:[^"]+/, `--d:${(0.4 + i * 0.1).toFixed(2)}s;--bob:${(5.4 + (i % 3) * 0.8).toFixed(1)}s`));
+  show(`${topbar('home')}<section class="nx" id="nx" aria-label="ZICA NEXUS">
+    <div class="nx-l nx-world" data-depth="12" style="background-image:url('assets/nexus/world.webp')"></div>
+    <span class="nx-shaft s1"></span><span class="nx-shaft s2"></span><canvas class="nxfx" aria-hidden="true"></canvas>
+    <div class="nx-in">
+      <div class="nx-hd"><div><span class="nx-eb">ZICA NEXUS</span><h1>${esc(greet)}, ${esc(ME.name.split(' ')[0])}.<br><span>Choose your world.</span></h1></div>
+        <div class="nx-tools"><button type="button" class="nxb" id="nxSnd" aria-pressed="${sound.on}" title="Soft sounds on or off">${sound.on ? '🔊' : '🔇'}<span>Sound</span></button>${ME.role === 'admin' || ME.role === 'viewer' ? `<a class="nxb" href="#/admin">${ME.role === 'viewer' ? 'Overview' : 'Control room'}</a>` : ''}</div></div>
+      <h2 class="nx-sec">Your portals <i>${ME.events.length}</i></h2>
+      <div class="nx-row">${mine.join('') || '<p class="nx-empty">You are not inside a production yet. Pick one below and ask for access.</p>'}</div>
+      ${find.length ? `<h2 class="nx-sec dim">Discover <i>ask for access, the Academic Head decides</i></h2><div class="nx-row small">${find.join('')}</div>` : ''}
+      <p class="nx-foot"><a href="#/classic">Classic home</a></p>
+    </div>
+    <div class="nx-l nx-depth" data-depth="34" style="background-image:url('assets/nexus/depth.webp')"></div>
+  </section>`, () => {
+    wireTop(); const root = $('#nx'); LIVE.fx = sceneFx(root); tiltAll(root, '.nxp'); chatSync();
+    if (lsGet('zp-nxsnd') === '1') root.addEventListener('pointerdown', () => { if (!sound.on) { sound.set(true); $('#nxSnd') && ($('#nxSnd').firstChild.textContent = '🔊'); } }, { once: true });
+    root.addEventListener('pointerover', (e) => { const t = e.target.closest('.nxp'); if (t && !t.contains(e.relatedTarget)) sound.hover(); });
+    root.addEventListener('click', (e) => {
+      const sn = e.target.closest('#nxSnd'); if (sn) { sound.set(!sound.on); lsSet('zp-nxsnd', sound.on ? '1' : '0'); sn.firstChild.textContent = sound.on ? '🔊' : '🔇'; sn.setAttribute('aria-pressed', sound.on); sound.click(); return; }
+      const go = e.target.closest('a.nxp[data-go]'); if (go) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); sound.click(); root.classList.add('nx-go'); go.classList.add('go'); setTimeout(() => { location.hash = go.getAttribute('href'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); return; }
+      const rq = e.target.closest('[data-req]'); if (rq) { if (pend.has(rq.dataset.req)) { sound.soft(); toast('Request sent. Waiting for the Academic Head to approve.'); return; } nxRequest(ME.all_events.find((x) => x.id === rq.dataset.req)); return; }
+      if (e.target.closest('[data-soon]')) { sound.soft(); toast('This portal is opening soon.'); }
+    });
+    nxProgress();
+  });
+}
+async function nxProgress() {
+  await Promise.all(ME.events.map(async (ev) => { if (!HOMES[ev.id]) { const { data } = await sb.rpc('prod_event_home', { p_event: ev.id }); if (data?.ok) HOMES[ev.id] = data; } const h = HOMES[ev.id], el = $(`[data-nxp="${ev.id}"]`); if (el) el.textContent = h?.totals?.assets ? `${h.totals.approved} of ${h.totals.assets} assets approved` : 'ready'; }));
+}
+function nxRequest(ev) {
+  if (!ev) return; const k = kindOf({ name: ev.name }); let role = 'Student';
+  modal(`<div class="nxm"><img src="${esc(NX.img(k))}" alt="" width="150" height="150"><div><span class="nx-eb">LOCKED PORTAL</span><h3>${esc(shortName(ev))}</h3><p class="muted" style="margin:2px 0 0">${esc(k === '2d' ? 'From storyboard to screen' : 'Build a brand from scratch')}</p></div></div>
+    <p class="muted" style="margin:12px 0 8px;font-size:14px">Details open once the Academic Head approves you. Tell us who you are and we take it from there.</p>
+    <div class="row wrapx" style="gap:8px"><span class="muted" style="font-weight:800">I am a</span><button class="chip br" data-role="Student">Student</button><button class="chip" data-role="Faculty">Faculty</button></div>
+    <input id="nxNote" maxlength="300" placeholder="Optional note, e.g. batch name" aria-label="Optional note" style="margin:10px 0">
+    <div class="row wrapx" style="gap:8px"><button class="btn" id="nxGo">Request access</button><button class="btn ghost" data-x>Not now</button></div>`, (o, close) => {
+    $$('[data-role]', o).forEach((b) => b.addEventListener('click', () => { role = b.dataset.role; $$('[data-role]', o).forEach((x) => x.classList.toggle('br', x === b)); }));
+    $('#nxGo', o).addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Sending…';
+      const { data, error } = await sb.rpc('prod_request_access', { p_event: ev.id, p_role: role, p_note: $('#nxNote', o).value });
+      if (error || !data?.ok) { toast('Could not send. Please try again.'); btn.disabled = false; btn.textContent = 'Request access'; return; }
+      sound.click(); close(); toast(data.already ? 'You already have access. Refreshing…' : 'Request sent. The Academic Head has been notified.'); await load(); route();
+    });
+  });
+}
+
 function worldCard(ev, i) {
   const k = kindOf(ev), h = HOMES[ev.id];
   const done = h ? pct(h.totals && h.totals.assets ? (h.totals.approved / h.totals.assets) : 0) : 0;
@@ -178,7 +250,7 @@ function worldCard(ev, i) {
     <div style="margin-top:6px"><div class="bar"><b data-w="${done}"></b></div><div class="muted" style="margin-top:8px;font-size:13px;font-weight:700">${h ? `${h.totals.approved} of ${h.totals.assets} assets approved` : 'Loading progress…'}</div></div></div></a>`;
 }
 
-function viewHome() {
+function viewHomeClassic() {
   setWorld(null);
   const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const open = new Set(ME.events.map((e) => e.id));
@@ -205,7 +277,7 @@ async function loadHomes() {
 
 /* ---------- live bits: presence + work timer (per event page) ---------- */
 const LIVE = { t: [] };
-function stopLive() { LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
+function stopLive() { if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
@@ -1418,6 +1490,7 @@ async function route() {
   if (em) return viewEvent(decodeURIComponent(em[1]));
   if (h === '#/admin' && (ME.role === 'admin' || ME.role === 'viewer')) return viewAdmin();
   if (h === '#/request') return viewGate();
+  if (h === '#/classic') return viewHomeClassic();
   return viewHome();
 }
 addEventListener('hashchange', route);
