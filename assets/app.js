@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=20';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=21';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -201,7 +201,7 @@ function viewHome() {
     <span class="nx-shaft s1"></span><span class="nx-shaft s2"></span><canvas class="nxfx" aria-hidden="true"></canvas>
     <div class="nx-in" data-depth="-7" data-sc="1">
       <div class="nx-hd"><div><span class="nx-eb">ZICA NEXUS</span><h1>${esc(greet)}, ${esc(ME.name.split(' ')[0])}.<br><span>Choose your world.</span></h1></div>
-        <div class="nx-tools"><button type="button" class="nxb" id="nxSnd" aria-pressed="${nxWant()}" title="Soft sounds on or off">${nxWant() ? '🔊' : '🔇'}<span>Sound</span></button>${ME.role === 'admin' || ME.role === 'viewer' ? `<a class="nxb" href="#/admin">${ME.role === 'viewer' ? 'Overview' : 'Control room'}</a>` : ''}</div></div>
+        <div class="nx-tools"><button type="button" class="nxb" id="nxSnd" aria-pressed="${nxWant()}" title="Soft sounds on or off">${nxWant() ? '🔊' : '🔇'}<span>Sound</span></button>${ME.role === 'admin' ? '<button type="button" class="nxb nxrq" id="nxReq" hidden>Requests <b id="nxReqN">0</b></button>' : ''}${ME.role === 'admin' || ME.role === 'viewer' ? `<a class="nxb" href="#/admin">${ME.role === 'viewer' ? 'Overview' : 'Control room'}</a>` : ''}</div></div>
       <h2 class="nx-sec">Your portals <i>${ME.events.length}</i></h2>
       <div class="nx-row">${mine.join('') || '<p class="nx-empty">You are not inside a production yet. Pick one below and ask for access.</p>'}</div>
       ${find.length ? `<h2 class="nx-sec dim">Discover <i>ask for access, the Academic Head decides</i></h2><div class="nx-row small">${find.join('')}</div>` : ''}
@@ -219,7 +219,21 @@ function viewHome() {
       const rq = e.target.closest('[data-req]'); if (rq) { if (pend.has(rq.dataset.req)) { sound.soft(); toast('Request sent. Waiting for the Academic Head to approve.'); return; } nxRequest(ME.all_events.find((x) => x.id === rq.dataset.req)); return; }
       if (e.target.closest('[data-soon]')) { sound.soft(); toast('This portal is opening soon.'); }
     });
-    nxProgress();
+    nxProgress(); if (ME.role === 'admin') nxRequests();
+  });
+}
+async function nxRequests() {   // the Academic Head sees who is waiting the moment NEXUS opens, and decides right here
+  const { data } = await sb.rpc('prod_admin_overview'); const L = data?.requests || [], b = $('#nxReq'); if (!b) return;
+  b.hidden = !L.length; $('#nxReqN').textContent = L.length;
+  b.onclick = () => modal(`<h3 style="margin:0 0 10px">Waiting for you · <span id="rqN">${L.length}</span></h3><div id="rqL" style="display:grid;gap:10px">${L.map((r) => `<div class="rq" data-id="${r.id}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:200px"><b>${esc(r.name || r.email)}</b><div class="muted" style="font-size:13px;word-break:break-all">${esc(r.email)}</div><div style="font-size:13px;margin-top:2px">Wants <b>${esc(r.role)}</b> access to <b>${esc(r.event_name || 'a production')}</b>${r.note ? ` · “${esc(r.note)}”` : ''}</div></div><div class="row wrapx" style="gap:6px"><button class="btn ok sm" data-act="approve">Approve</button><button class="btn ghost sm" data-act="reject">Reject</button><button class="btn ghost sm" data-act="ignore">Ignore</button></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:12px 0 0">Everything else is in the <a href="#/admin">Control room</a>.</p>`, (o) => {
+    $$('[data-act]', o).forEach((x) => x.addEventListener('click', async () => {
+      const row = x.closest('[data-id]'); $$('button', row).forEach((y) => { y.disabled = true; });
+      const { data: r, error } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: x.dataset.act });
+      if (error || !r?.ok) { toast(r?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((y) => { y.disabled = false; }); return; }
+      if (x.dataset.act === 'approve') { const bb = x.getBoundingClientRect(); confetti(bb.left + 30, bb.top); }
+      row.remove(); const n = $$('[data-id]', o).length; $('#rqN', o).textContent = n; $('#nxReqN') && ($('#nxReqN').textContent = n); if (!n && $('#nxReq')) $('#nxReq').hidden = true;
+      toast(x.dataset.act === 'approve' ? 'Approved. They can open it now.' : x.dataset.act === 'reject' ? 'Rejected.' : 'Ignored.');
+    }));
   });
 }
 async function nxProgress() {
@@ -1475,7 +1489,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=20'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=21'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { toast('Level Zero could not open. Please refresh.'); }

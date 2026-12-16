@@ -31,8 +31,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=20').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=20">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=21').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=21">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -399,6 +399,26 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, notes: d.notes }); paintCard(it); });
     if (FOCUS && !$('#notes').classList.contains('on')) paintBar();
   }
+  /* ---------- Academic Head: access requests without leaving Level Zero ---------- */
+  let RQ = [];
+  async function requests() {
+    const { data } = await sb.rpc('prod_admin_overview'); RQ = data?.requests || [];
+    $('#lzReq').hidden = !RQ.length; $('#lzReqN').textContent = RQ.length;
+  }
+  function reqPanel() {
+    const d = document.createElement('div'); d.className = 'rqp';
+    const paint = () => { d.innerHTML = `<div><h3>Waiting for you · ${RQ.length}</h3>${RQ.map((r) => `<div class="rqr" data-id="${r.id}"><div><b>${esc(r.name || r.email)}</b><small>${esc(r.email)}</small><small>Wants ${esc(r.role)} access to ${esc(r.event_name || 'a production')}${r.note ? ' · “' + esc(r.note) + '”' : ''}</small></div><div class="row"><button class="btn ok" data-act="approve">Approve</button><button class="btn" data-act="reject">Reject</button><button class="btn" data-act="ignore">Ignore</button></div></div>`).join('') || '<p class="hello-s">All clear. Nobody is waiting.</p>'}<div style="display:flex;justify-content:flex-end;padding:0;background:none;box-shadow:none;width:auto"><button class="btn" data-x>Close</button></div></div>`; };
+    paint(); R.appendChild(d);
+    d.addEventListener('click', async (e) => {
+      if (e.target === d || e.target.closest('[data-x]')) { d.remove(); return; }
+      const b = e.target.closest('[data-act]'); if (!b) return; const row = b.closest('[data-id]'); $$('button', row).forEach((x) => { x.disabled = true; });
+      const { data, error } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: b.dataset.act });
+      if (error || !data?.ok) { toast(data?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((x) => { x.disabled = false; }); return; }
+      if (b.dataset.act === 'approve') sfx.rise(); toast(b.dataset.act === 'approve' ? 'Approved. They can open it now.' : b.dataset.act === 'reject' ? 'Rejected.' : 'Ignored.');
+      RQ = RQ.filter((r) => String(r.id) !== row.dataset.id); paint(); $('#lzReq').hidden = !RQ.length; $('#lzReqN').textContent = RQ.length;
+    });
+  }
+  $('#lzReq').onclick = reqPanel;
   const exit = () => { if (!alive) return; alive = false; cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', size); host.remove(); document.documentElement.style.overflow = ''; };
   $('#lzBack').onclick = () => { exit(); onExit(); };
 
@@ -410,8 +430,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   flyTo(0, BR[3].y + 200, PORT ? 0.3 : 0.45); cam = { ...tgt };
   setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
   $('#lzload').classList.add('off');
-  if (!S.me && CAP !== 'viewer') openAvatar();
+  if (!S.me && CAP === 'student') openAvatar();   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
+  if (CAP === 'admin') requests();
   raf = requestAnimationFrame(frame);
-  poll = setInterval(() => { if (!document.hidden && !$('#ov').classList.contains('on') && !$('#upv').classList.contains('on') && !ITEMS.some((x) => x.hv)) refresh(true); }, 20000);
+  poll = setInterval(() => { if (!document.hidden && !$('#ov').classList.contains('on') && !$('#upv').classList.contains('on') && !ITEMS.some((x) => x.hv)) refresh(true); if (CAP === 'admin') requests(); }, 20000);
   return exit;
 }
