@@ -33,8 +33,8 @@ export function sceneFx(root) {
     raf = requestAnimationFrame(frame); if (!vis || document.hidden) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const ax = Math.sin(now * 0.00017) * 0.4, ay = Math.cos(now * 0.00012) * 0.25;
-    cx += (tx + ax - cx) * 0.045; cy += (ty + ay - cy) * 0.045;
-    layers.forEach((l) => { const d = +l.dataset.depth || 0; l.style.transform = `translate3d(${(-cx * d).toFixed(2)}px,${(-cy * d * 0.55).toFixed(2)}px,0) scale(1.07)`; });
+    cx += (tx + ax - cx) * 0.085; cy += (ty + ay - cy) * 0.085;
+    layers.forEach((l) => { const d = +l.dataset.depth || 0; l.style.transform = `translate3d(${(-cx * d).toFixed(2)}px,${(-cy * d * 0.55).toFixed(2)}px,0) scale(${l.dataset.sc || 1.07})`; });
     if (!ctx) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
     for (const p of P) {
       p.y -= p.v * dt * (0.6 + p.z); p.ph += dt * (0.6 + p.z); if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }

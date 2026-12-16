@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=17';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=18';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -102,7 +102,7 @@ function wireTop() {
   $('#themeBtn')?.addEventListener('click', toggleTheme);
   $('#avBtn')?.addEventListener('click', (e) => { e.stopPropagation(); $('#menu').classList.toggle('open'); });
   document.addEventListener('click', () => $('#menu')?.classList.remove('open'), { once: true });
-  $('#outBtn')?.addEventListener('click', async () => { await sb.auth.signOut(); ME = null; HOMES = {}; chatDestroy(); setWorld(null); route(); });
+  $('#outBtn')?.addEventListener('click', async () => { await sb.auth.signOut(); history.replaceState(null, '', location.pathname); ME = null; HOMES = {}; chatDestroy(); setWorld(null); route(); });
 }
 
 /* ---------- views ---------- */
@@ -185,6 +185,7 @@ function nxTile(o, i) {
   if (o.href) return `<a class="nxp" href="${esc(o.href)}" data-go="1" ${st}>${inner}</a>`;
   return `<button type="button" class="nxp lock${o.soon ? ' soon' : ''}" ${o.req ? `data-req="${esc(o.req)}"` : ''} ${o.soon ? 'data-soon="1"' : ''} ${st}>${inner}</button>`;
 }
+function nxWant() { return lsGet('zp-nxsnd') !== '0'; }
 function viewHome() {
   setWorld('nx');
   const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
@@ -197,23 +198,24 @@ function viewHome() {
     ...NX_SOON.map((o) => nxTile({ lock: 1, soon: 1, name: o.name, img: NX.img(o.art), sub: `<span class="nxc dim">Opening soon</span>` }, 0)),
   ].map((h, i) => h.replace(/--d:[^;]+;--bob:[^"]+/, `--d:${(0.4 + i * 0.1).toFixed(2)}s;--bob:${(5.4 + (i % 3) * 0.8).toFixed(1)}s`));
   show(`${topbar('home')}<section class="nx" id="nx" aria-label="ZICA NEXUS">
-    <div class="nx-l nx-world" data-depth="12" style="background-image:url('assets/nexus/world.webp')"></div>
+    <div class="nx-l nx-world" data-depth="24" style="background-image:url('assets/nexus/world.webp')"></div>
     <span class="nx-shaft s1"></span><span class="nx-shaft s2"></span><canvas class="nxfx" aria-hidden="true"></canvas>
-    <div class="nx-in">
+    <div class="nx-in" data-depth="-7" data-sc="1">
       <div class="nx-hd"><div><span class="nx-eb">ZICA NEXUS</span><h1>${esc(greet)}, ${esc(ME.name.split(' ')[0])}.<br><span>Choose your world.</span></h1></div>
-        <div class="nx-tools"><button type="button" class="nxb" id="nxSnd" aria-pressed="${sound.on}" title="Soft sounds on or off">${sound.on ? '🔊' : '🔇'}<span>Sound</span></button>${ME.role === 'admin' || ME.role === 'viewer' ? `<a class="nxb" href="#/admin">${ME.role === 'viewer' ? 'Overview' : 'Control room'}</a>` : ''}</div></div>
+        <div class="nx-tools"><button type="button" class="nxb" id="nxSnd" aria-pressed="${nxWant()}" title="Soft sounds on or off">${nxWant() ? '🔊' : '🔇'}<span>Sound</span></button>${ME.role === 'admin' || ME.role === 'viewer' ? `<a class="nxb" href="#/admin">${ME.role === 'viewer' ? 'Overview' : 'Control room'}</a>` : ''}</div></div>
       <h2 class="nx-sec">Your portals <i>${ME.events.length}</i></h2>
       <div class="nx-row">${mine.join('') || '<p class="nx-empty">You are not inside a production yet. Pick one below and ask for access.</p>'}</div>
       ${find.length ? `<h2 class="nx-sec dim">Discover <i>ask for access, the Academic Head decides</i></h2><div class="nx-row small">${find.join('')}</div>` : ''}
       <p class="nx-foot"><a href="#/classic">Classic home</a></p>
     </div>
-    <div class="nx-l nx-depth" data-depth="34" style="background-image:url('assets/nexus/depth.webp')"></div>
+    <div class="nx-l nx-depth" data-depth="62" style="background-image:url('assets/nexus/depth.webp')"></div>
   </section>`, () => {
     wireTop(); const root = $('#nx'); LIVE.fx = sceneFx(root); tiltAll(root, '.nxp'); chatSync();
-    if (lsGet('zp-nxsnd') === '1') root.addEventListener('pointerdown', () => { if (!sound.on) { sound.set(true); $('#nxSnd') && ($('#nxSnd').firstChild.textContent = '🔊'); } }, { once: true });
+    // Sound is on unless the person switched it off. Browsers only allow audio after the first tap or click, so it wakes up then.
+    if (nxWant()) { const wake = (e) => { if (!e.target.closest('#nxSnd')) sound.set(true); removeEventListener('pointerdown', wake, true); removeEventListener('keydown', wake, true); }; addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true); }
     root.addEventListener('pointerover', (e) => { const t = e.target.closest('.nxp'); if (t && !t.contains(e.relatedTarget)) sound.hover(); });
     root.addEventListener('click', (e) => {
-      const sn = e.target.closest('#nxSnd'); if (sn) { sound.set(!sound.on); lsSet('zp-nxsnd', sound.on ? '1' : '0'); sn.firstChild.textContent = sound.on ? '🔊' : '🔇'; sn.setAttribute('aria-pressed', sound.on); sound.click(); return; }
+      const sn = e.target.closest('#nxSnd'); if (sn) { const v = !nxWant(); sound.set(v); lsSet('zp-nxsnd', v ? '1' : '0'); sn.firstChild.textContent = v ? '🔊' : '🔇'; sn.setAttribute('aria-pressed', v); sound.click(); return; }
       const go = e.target.closest('a.nxp[data-go]'); if (go) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); sound.click(); root.classList.add('nx-go'); go.classList.add('go'); setTimeout(() => { location.hash = go.getAttribute('href'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); return; }
       const rq = e.target.closest('[data-req]'); if (rq) { if (pend.has(rq.dataset.req)) { sound.soft(); toast('Request sent. Waiting for the Academic Head to approve.'); return; } nxRequest(ME.all_events.find((x) => x.id === rq.dataset.req)); return; }
       if (e.target.closest('[data-soon]')) { sound.soft(); toast('This portal is opening soon.'); }
