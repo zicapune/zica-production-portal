@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=31';
+import { openCampfire, mountFlame } from './campfire.js?v=32';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=31').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=31">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=32').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=32">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -146,7 +146,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500);
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -417,7 +417,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     let b = $('#cta'); if (!b) { b = document.createElement('button'); b.id = 'cta'; b.className = 'hud'; R.appendChild(b); b.onclick = () => { const m = b._m; if (m && m[1]) m[1](); }; }
     const mineN = CREATORS.find((c) => S.roster.some((r) => r.mine && 'r' + r.id === c.id))?.items.length || 0, open = ASSETS.filter((a) => !(a.team || []).length).length, wait = ITEMS.filter((x) => !x.ok).length;
     const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y' : 'ies'} at the Story Campfire · read and react` : '🔥 The Story Campfire is open: the batch writes the story the game follows', () => openCF()]]
-      : [mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y is' : 'ies are'} at the Story Campfire · tell yours` : '🔥 Tell the first story at the Story Campfire · earn the Storyteller badge', () => openCF(true)], ['🏆 Tap any hero to see their profile and badges', null]];
+      : [ITEMS.some((i) => !i.mine && !i.my) ? [`♥ ${ITEMS.filter((i) => !i.mine && !i.my).length} ideas are waiting for your reaction · tap to see them`, () => { FILTER = 'todo'; chips(); applyFilter(); fitTo(bounds(1)); }] : null, mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], ['🎨 Approved ideas start with a reference sheet: the final look everyone builds from', () => howPanel()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y is' : 'ies are'} at the Story Campfire · tell yours` : '🔥 Tell the first story at the Story Campfire · earn the Storyteller badge', () => openCF(true)], ['🏆 Tap any hero to see their profile and badges', null]];
+    $('#add').classList.toggle('call', CAP === 'student' && !mineN);
     const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; b.textContent = b._m[0]; b.classList.toggle('act', !!b._m[1]); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
     clearTimeout(ctaT); ctaT = setTimeout(() => alive && cta(), 7000);
   }
@@ -432,6 +433,26 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
     if (!CFO) return;
   }
+  function heroCheck() {
+    if (CAP !== 'student' || PV || !S.me || !S.me.hero || $('#hcheck')) return; let seen = false; try { seen = localStorage.getItem('lz-herocheck1') === '1'; } catch (e) { /* ok */ } if (seen) return;
+    const h = HEROES[S.me.hero - 1], d = document.createElement('div'); d.id = 'hcheck'; d.className = 'hud hcheck';
+    d.innerHTML = `<img src="assets/lz/avp${S.me.hero}.webp" alt=""><div><b>Quick check: is ${esc(h[1])} really you?</b><span>Your hero stands on your island, guards your stories and represents you to the batch. Pick the one that truly feels like you: you can change it any time.</span><div class="row"><button class="btn" data-k>Yes, keep it</button><button class="btn pri" data-c>Change my hero</button></div></div>`;
+    R.appendChild(d); const done = () => { try { localStorage.setItem('lz-herocheck1', '1'); } catch (e) { /* ok */ } d.remove(); };
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-k]')) { done(); toast('Great. Your hero it is.'); } if (e.target.closest('[data-c]')) { done(); openAvatar(); } });
+  }
+  /* ---------- faculty: the whole batch at a glance ---------- */
+  async function boardPanel() {
+    const { data } = await rpc('prod_lz_board', { p_event: event.id }); if (!data?.ok) return toast(data?.error || 'Could not load the batch board');
+    const P = data.people || [], joined = P.filter((p) => p.joined), wait = ITEMS.filter((x) => !x.ok).sort((a, b) => b.love - a.love || a.no - b.no), tot = data.total_ideas || 0;
+    const d = document.createElement('div'); d.className = 'rqp apn board';
+    d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><h3>Batch board</h3>
+      <div class="pfs"><div><b>${joined.length}/${P.length}</b>joined</div><div><b>${joined.filter((p) => p.hero).length}</b>heroes chosen</div><div><b>${tot}</b>ideas</div><div><b>${ITEMS.filter((x) => x.ok).length}</b>approved</div><div><b>${ASSETS.length}</b>assets</div><div><b>${STORIES.length}</b>stories</div></div>
+      <div class="apcols two"><div><p class="ah">Students</p><div class="btbl">${P.map((p) => `<div class="brow ${p.joined ? '' : 'off'}"><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><div><b>${esc(p.name)}</b><small>${p.joined ? `${p.hero ? esc(HEROES[p.hero - 1][1]) : 'no hero yet'} · ${p.paths} paths${p.island ? ' · ' + esc(ISL[p.island]?.[0] || '') + ' island' : ''}${p.hello ? ' · own hello' : ''}` : 'not joined yet'}</small></div><span title="Ideas dropped">💡 ${p.ideas}</span><span title="Ideas they reacted to">♥ ${p.reacted}/${Math.max(0, tot - p.ideas)}</span><span title="Stories told">🔥 ${p.stories}</span></div>`).join('')}</div></div>
+      <div><p class="ah">Waiting for approval · most loved first</p><div class="alist">${wait.slice(0, 30).map((it) => `<button class="arow" data-it="${esc(it.id)}"><span class="apimg sm" style="background-image:url('${esc(thumb(it))}')"></span><span class="ainf"><b>${esc(CODE[it.id] || '')} · ${esc(it.t)}</b><small>${esc(it.who.name)} · ${esc(CATS[it.cat].n)}</small></span><span class="votes"><i style="color:var(--love)">♥ ${it.love}</i> <i>〜 ${it.may}</i> <i>⊘ ${it.no}</i></span></button>`).join('') || '<p class="hello-s">Nothing waiting.</p>'}</div></div></div></div>`;
+    R.appendChild(d);
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-it]'); if (r) { d.remove(); const it = ITEMS.find((x) => String(x.id) === r.dataset.it); if (it) { flyTo(it.bx, it.by, PORT ? 0.7 : 0.9); setFocus(it); } } });
+  }
+  $('#boardB').onclick = boardPanel;
   function paintCF() { const n = STORIES.length, e = $('#cfpN'); if (e) e.textContent = n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tell yours` : 'tell the first story'; const b = $('#cfN'); if (b) { b.textContent = n; b.hidden = !n; } }
   $('#cfBtn').onclick = () => openCF();
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
@@ -520,11 +541,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function chips() {
     const cnt = Object.fromEntries(CK.map((k) => [k, ITEMS.filter((i) => i.cat === k).length]));
     const low = CK.slice().sort((a, b) => cnt[a] - cnt[b]).slice(0, 2).map((k) => CATS[k].n);
-    const base = [['all', 'All ideas'], ['fav', 'Batch favourites'], ['ok', 'In production'], ['vid', 'Videos'], ['mine', 'Mine']];
+    const todo = ITEMS.filter((i) => !i.mine && !i.my).length, base = [['all', 'All ideas'], ...(CAP === 'viewer' ? [] : [['todo', `♥ Not reacted yet ${todo}`]]), ['fav', 'Batch favourites'], ['ok', 'In production'], ['vid', 'Videos'], ['mine', 'Mine']];
     $('#chips').innerHTML = base.map(([k, l]) => `<button data-f="${k}" aria-pressed="${FILTER === k}">${l}</button>`).join('') + CK.map((k) => `<button data-f="${k}" aria-pressed="${FILTER === k}" style="--c:${CATS[k].c}"><i></i>${esc(CATS[k].n)} ${cnt[k]}</button>`).join('') + `<button class="radar" tabindex="-1">Needs ideas: ${esc(low.join(', '))}</button>`;
   }
   $('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; FILTER = b.dataset.f; chips(); applyFilter(); });
-  function applyFilter() { ITEMS.forEach((it) => { const on = FILTER === 'all' || (FILTER === 'fav' && isFav(it)) || (FILTER === 'ok' && it.ok) || (FILTER === 'vid' && it.kind === 'video') || (FILTER === 'mine' && it.mine) || FILTER === it.cat; it.dim = !on; it.el.style.opacity = on ? 1 : 0.14; it.el.style.pointerEvents = on ? 'auto' : 'none'; }); }
+  function applyFilter() { ITEMS.forEach((it) => { const on = FILTER === 'all' || (FILTER === 'todo' && !it.mine && !it.my) || (FILTER === 'fav' && isFav(it)) || (FILTER === 'ok' && it.ok) || (FILTER === 'vid' && it.kind === 'video') || (FILTER === 'mine' && it.mine) || FILTER === it.cat; it.dim = !on; it.el.style.opacity = on ? 1 : 0.14; it.el.style.pointerEvents = on ? 'auto' : 'none'; }); }
 
   /* ---------- camera ---------- */
   let cam = { x: 0, y: 0, z: 0.4 }, tgt = { x: 0, y: 0, z: 0.4 }, moved = false;
@@ -786,7 +807,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function howPanel() {
     const d = document.createElement('div'); d.className = 'rqp how';
     d.innerHTML = `<div><h3>How Level Zero works</h3>
-      <ol class="steps"><li><b>Drop your ideas</b><span>Research pictures, sketches, AI explorations, short videos. Say where they come from.</span></li><li><b>The batch reacts</b><span>Love it, Maybe or Not for us, plus notes. Loved ideas become Batch favourites.</span></li><li><b>Faculty greenlight</b><span>The faculty approve the strongest ideas. They fly up to their branch of the Production Tree.</span></li><li><b>Build it in Unreal</b><span>Approved ideas become production tasks you build, with stages, deadlines and reviews. <em>Coming next.</em></span></li></ol>
+      <ol class="steps"><li><b>Drop your ideas</b><span>Research pictures, sketches, AI explorations, short videos. Say where they come from. Every idea gets a code (IDEA-001…).</span></li><li><b>React to everyone's ideas</b><span>Love it, Maybe or Not for us, plus notes. The more the batch reacts, the faster the faculty can pick. Use the <em>Not reacted yet</em> filter to find the ones you missed.</span></li><li><b>Tell the story</b><span>At the Story Campfire, write the story the game follows. The most loved story leads; faculty lock the final one.</span></li><li><b>Faculty greenlight</b><span>The most loved ideas are approved and grow onto their branch of the Production Tree as assets with steps and a deadline. Ask for the ones you want to build.</span></li><li><b>Final look first</b><span>Step 1 of every asset is the reference sheet: the final design. Ideas are only suggestions; the approved reference sheet is what everyone builds from.</span></li><li><b>Build it</b><span>Model, rig and texture in Maya or Blender (upload .ma / .mb / .fbx / .blend with textures, zipped). Levels, blueprints, lighting and VFX in Unreal (zip the asset or level folder). Upload every version in your production room.</span></li><li><b>Prove it in Unreal</b><span>To finish a step, attach an in-engine screenshot or a short clip. Faculty review it: approved, or sent back with a note.</span></li><li><b>Ship and shine</b><span>Approved work earns badges, levels up your hero and goes into the final game and showcase.</span></li></ol>
       <p class="ah" style="margin-top:6px">What each category means</p>
       <div class="guide">${CK.map((k) => `<div style="--c:${CATS[k].c}"><b><i></i>${esc(CATS[k].n)}</b><span>${esc(GUIDE[k][0])}</span><small><em>Examples:</em> ${esc(GUIDE[k][1])}</small><small><em>In Unreal:</em> ${esc(GUIDE[k][2])}</small></div>`).join('')}</div>
       <div style="display:flex;justify-content:flex-end;padding:0;background:none;box-shadow:none;width:auto"><button class="btn pri" data-x>Got it</button></div></div>`;
