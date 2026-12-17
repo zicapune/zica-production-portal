@@ -33,13 +33,38 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=22').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=22">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=23').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=23">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
-  const url = (p) => (!p ? '' : p.startsWith('gh:') ? p.slice(3) : pubUrl(p));
+  const url = (p) => (!p ? '' : p.startsWith('gh:') ? p.slice(3) : p.startsWith('blob:') ? p : pubUrl(p));
   let alive = true, raf = 0, poll = 0;
+  /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
+  let PV = null, pvToast = 0;
+  const WR = new Set(['prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide']);
+  const rpc = (fn, a) => (PV && WR.has(fn) ? Promise.resolve({ data: fake(fn, a), error: null }) : sb.rpc(fn, a));
+  function fake(fn, a) {
+    if (!pvToast++) toast('Preview: this works exactly like the real thing, but nothing is saved.');
+    if (fn === 'prod_lz_profile_save') { PV.me = { hero: a.p_hero, paths: a.p_paths, project: a.p_project ?? PV.me?.project }; return { ok: true, roster: PV.rid }; }
+    if (fn === 'prod_lz_vote') { PV.votes[a.p_idea] = a.p_v || null; const it = ITEMS.find((x) => x.id === a.p_idea) || {}; return { ok: true, love: it.love, may: it.may, no: it.no }; }
+    if (fn === 'prod_lz_approve') { PV.ok[a.p_idea] = a.p_on; return { ok: true }; }
+    if (fn === 'prod_lz_note_add') { (PV.notes[a.p_idea] = PV.notes[a.p_idea] || []).push(a.p_body); return { ok: true }; }
+    if (fn === 'prod_lz_idea_add') { a.p_items.forEach((x) => PV.extra.push({ ...x, id: 'pv' + Math.random().toString(36).slice(2, 8), who: PV.rid ? 'r' + PV.rid : 'uPREVIEW', name: PV.name, mine: true, ok: false, love: 0, may: 0, no: 0, my: null, notes: 0, at: new Date().toISOString() })); return { ok: true, added: a.p_items.length }; }
+    return { ok: true };
+  }
+  function applyPV(s) {
+    if (!PV) return s;
+    const t = JSON.parse(JSON.stringify(s)), K = ['', 'love', 'may', 'no'], r = t.roster.find((x) => x.id === PV.rid);
+    t.cap = PV.role; t.roster_me = PV.rid; t.myname = PV.name; t.others = t.others.filter((o) => !o.mine);
+    t.roster.forEach((x) => { x.mine = x.id === PV.rid; });
+    if (r && PV.me) { r.hero = PV.me.hero; r.paths = PV.me.paths; r.claimed = true; }
+    t.me = PV.me || (r && r.hero ? { hero: r.hero, paths: r.paths, project: r.project } : null);
+    if (PV.role === 'student' && !PV.rid && PV.me) t.others.push({ key: 'uPREVIEW', name: PV.name, hero: PV.me.hero, paths: PV.me.paths, mine: true });
+    t.ideas.forEach((i) => { i.mine = !!PV.rid && i.who === 'r' + PV.rid; if (i.my) i[K[i.my]]--; const v = PV.votes[i.id]; i.my = v || null; if (v) i[K[v]]++; if (i.id in PV.ok) i.ok = PV.ok[i.id]; i.notes += (PV.notes[i.id] || []).length; });
+    t.ideas.push(...PV.extra.map((x) => ({ ...x, my: PV.votes[x.id] || null, love: PV.votes[x.id] === 1 ? 1 : 0, may: PV.votes[x.id] === 2 ? 1 : 0, no: PV.votes[x.id] === 3 ? 1 : 0, ok: !!PV.ok[x.id] })));
+    return t;
+  }
   const toast = (t) => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; R.appendChild(d); setTimeout(() => d.remove(), 3200); };
 
   /* ---------- sound: follows the NEXUS sound switch; wakes on first tap ---------- */
@@ -48,7 +73,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const sfx = { hover: () => { tone(620, 0.08, 0.018); tone(930, 0.06, 0.009, 0.03); }, open: () => { tone(440, 0.16, 0.035, 0, 'triangle'); tone(880, 0.22, 0.03, 0.07); tone(1320, 0.3, 0.02, 0.14); }, love: () => { tone(660, 0.12, 0.035); tone(990, 0.2, 0.03, 0.08); }, may: () => tone(520, 0.15, 0.03), no: () => tone(220, 0.18, 0.035, 0, 'triangle'), rise: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, 0.025, i * 0.09)); }, gad: () => { tone(880, 0.08, 0.025); tone(1320, 0.12, 0.02, 0.05); } };
   const wake = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* no audio */ } } if (ac && ac.state === 'suspended') ac.resume(); };
   R.addEventListener('pointerdown', wake, true);
-  const paintSnd = () => { $('#snd').setAttribute('aria-pressed', sOn); $('#snd').textContent = sOn ? 'Sound' : 'Muted'; };
+  const paintSnd = () => { $('#snd').setAttribute('aria-pressed', sOn); $('#snd').setAttribute('aria-label', sOn ? 'Sound on' : 'Sound off'); $('#snd').innerHTML = `<svg class="i" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${sOn ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`; };
   $('#snd').onclick = () => { sOn = !sOn; try { localStorage.setItem('zp-nxsnd', sOn ? '1' : '0'); } catch (e) { /* ok */ } paintSnd(); }; paintSnd();
 
   /* ---------- state ---------- */
@@ -60,8 +85,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const world = $('#world'), stage = $('#stage'), svg = $('#svg');
   const TW = PORT ? 250 : 560;
   const BR = CK.map((k, i) => ({ k, x: (i - 3) * TW, y: -1000 - (3 - Math.abs(i - 3)) * (PORT ? 70 : 110) }));
-  async function fetchAcks() { try { const { data } = await sb.rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
-  async function fetchState() { const { data, error } = await sb.rpc('prod_lz_state', { p_event: event.id }); if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Could not open Level Zero'); return data; }
+  async function fetchAcks() { try { const { data } = await rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
+  async function fetchState() { const { data, error } = await rpc('prod_lz_state', { p_event: event.id }); if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Could not open Level Zero'); if (!REAL) REAL = data.cap; return applyPV(data); }
+  let REAL = null;
 
   function profileFor(who) {   // avatar + project for a creator key
     if (who.startsWith('r')) { const r = S.roster.find((x) => 'r' + x.id === who); return r || {}; }
@@ -94,7 +120,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
     if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
-    el.innerHTML = `<span class="isl"></span><div class="cr-in" data-c="${esc(c.id)}"><img class="isle" src="assets/lz/island.webp" alt="">${avaHTML(c.av)}<div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight</span>' : ''}<span class="chip">${c.items.length} ideas</span>${ACK[c.id.slice(1)] && c.id[0] === 'r' ? `<span class="chip g">Level ${1 + ACK[c.id.slice(1)].length}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>`;
+    el.innerHTML = `<span class="isl"></span><div class="cr-in" data-c="${esc(c.id)}"><img class="isle" src="assets/lz/island.webp" alt="">${avaHTML(c.av)}<div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${ACK[c.id.slice(1)] && c.id[0] === 'r' ? `<span class="chip g">Level ${1 + ACK[c.id.slice(1)].length}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>`;
     world.appendChild(el);
     const n = c.items.length;
     c.items.forEach((d, i) => {
@@ -164,7 +190,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     ${isStaff() ? `<button class="re ap" data-ap="1" aria-pressed="${!!it.ok}">${ico('star')}${it.ok ? 'Approved' : 'Approve'}<span>${it.ok ? 'tap to undo' : 'for production'}</span></button><select class="mvsel" data-mv="1" aria-label="Move to category">${CK.map((k) => `<option value="${k}" ${k === it.cat ? 'selected' : ''}>${esc(CATS[k].n)}</option>`).join('')}</select>` : ''}
     <button class="re t" data-nt="1">${ico('note')}Notes<span>${it.notes}</span></button>${(it.mine && !it.ok) || CAP === 'admin' ? `<button class="re x" data-del="1">${ico('bin')}Remove<span>${CAP === 'admin' && !it.mine ? 'admin' : 'mine'}</span></button>` : ''}</div>`;
   }
-  $('#bar').addEventListener('change', async (e) => { const s = e.target.closest('[data-mv]'); if (!s || !FOCUS) return; const it = FOCUS; const { data } = await sb.rpc('prod_lz_idea_edit', { p_idea: it.id, p_cat: s.value, p_title: null }); if (!data?.ok) return toast(data?.error || 'Could not move it'); toast('Moved to ' + CATS[s.value].n); refresh(true); });
+  $('#bar').addEventListener('change', async (e) => { const s = e.target.closest('[data-mv]'); if (!s || !FOCUS) return; const it = FOCUS; const { data } = await rpc('prod_lz_idea_edit', { p_idea: it.id, p_cat: s.value, p_title: null }); if (!data?.ok) return toast(data?.error || 'Could not move it'); toast('Moved to ' + CATS[s.value].n); refresh(true); });
   $('#bar').addEventListener('click', async (e) => {
     const it = FOCUS; if (!it) return;
     if (e.target.closest('#bth')) return openView(it);
@@ -172,24 +198,24 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (r) {
       const v = +r.dataset.r, nv = it.my === v ? 0 : v, key = ['', 'love', 'may', 'no'], old = it.my;
       if (old) it[key[old]]--; it.my = nv || null; if (nv) it[key[nv]]++; (nv === 1 ? sfx.love : nv === 2 ? sfx.may : nv === 3 ? sfx.no : sfx.hover)(); paintBar(); paintCard(it); chips();
-      const { data, error } = await sb.rpc('prod_lz_vote', { p_idea: it.id, p_v: nv });
+      const { data, error } = await rpc('prod_lz_vote', { p_idea: it.id, p_v: nv });
       if (error || !data?.ok) { toast('Could not save your reaction. Try again.'); return refresh(true); }
       Object.assign(it, { love: data.love, may: data.may, no: data.no }); if (FOCUS === it) paintBar(); paintCard(it); return;
     }
     if (e.target.closest('[data-ap]')) {
-      const on = !it.ok; const { data } = await sb.rpc('prod_lz_approve', { p_idea: it.id, p_on: on });
+      const on = !it.ok; const { data } = await rpc('prod_lz_approve', { p_idea: it.id, p_on: on });
       if (!data?.ok) return toast(data?.error || 'Could not approve');
       it.ok = on; paintCard(it); if (on) { addPod(it); toast('Approved. It now grows on the Production Tree.'); } else removePod(it); paintBar(); chips(); return;
     }
     if (e.target.closest('[data-nt]')) { $('#notes').classList.toggle('on'); paintNotes(); $('#nin').focus(); return; }
-    if (e.target.closest('[data-del]')) { if (!e.target.closest('[data-del]').dataset.sure) { const b = e.target.closest('[data-del]'); b.dataset.sure = 1; b.querySelector('span').textContent = 'tap again'; return; } const { data } = await sb.rpc('prod_lz_idea_delete', { p_idea: it.id }); if (!data?.ok) return toast(data?.error || 'Could not remove'); FOCUS = null; toast('Removed.'); refresh(true); }
+    if (e.target.closest('[data-del]')) { if (!e.target.closest('[data-del]').dataset.sure) { const b = e.target.closest('[data-del]'); b.dataset.sure = 1; b.querySelector('span').textContent = 'tap again'; return; } const { data } = await rpc('prod_lz_idea_delete', { p_idea: it.id }); if (!data?.ok) return toast(data?.error || 'Could not remove'); FOCUS = null; toast('Removed.'); refresh(true); }
   });
   async function paintNotes() {
     const it = FOCUS; if (!it) return; $('#nlist').innerHTML = '<div style="color:var(--mut)">Loading…</div>';
-    const { data } = await sb.rpc('prod_lz_notes', { p_idea: it.id }); if (FOCUS !== it) return;
-    const L = data?.notes || []; $('#nlist').innerHTML = L.map((n) => `<div><b>${esc(n.by)}</b> · ${esc(n.t)}</div>`).join('') || '<div style="color:var(--mut)">No notes yet. Encourage, suggest, ask.</div>';
+    const { data } = await rpc('prod_lz_notes', { p_idea: it.id }); if (FOCUS !== it) return;
+    const L = [...(data?.notes || []), ...((PV && PV.notes[it.id]) || []).map((t) => ({ by: PV.name, t }))]; $('#nlist').innerHTML = L.map((n) => `<div><b>${esc(n.by)}</b> · ${esc(n.t)}</div>`).join('') || '<div style="color:var(--mut)">No notes yet. Encourage, suggest, ask.</div>';
   }
-  $('#nadd').onclick = async () => { const v = $('#nin').value.trim(); if (!v || !FOCUS || CAP === 'viewer') return; const { data } = await sb.rpc('prod_lz_note_add', { p_idea: FOCUS.id, p_body: v }); if (!data?.ok) return toast('Could not save the note'); $('#nin').value = ''; FOCUS.notes++; paintNotes(); paintBar(); $('#notes').classList.add('on'); };
+  $('#nadd').onclick = async () => { const v = $('#nin').value.trim(); if (!v || !FOCUS || CAP === 'viewer') return; const { data } = await rpc('prod_lz_note_add', { p_idea: FOCUS.id, p_body: v }); if (!data?.ok) return toast('Could not save the note'); $('#nin').value = ''; FOCUS.notes++; paintNotes(); paintBar(); $('#notes').classList.add('on'); };
   $('#nin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#nadd').click(); });
 
   /* ---------- roster rail, chips ---------- */
@@ -207,7 +233,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const d = document.createElement('div'); d.className = 'lnk';
     d.innerHTML = `<div><h3>Link ${esc(name)}</h3><p class="hello-s">Signed in under a Google name that did not match the batch list. Choose who this is.</p><select>${free.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select><div style="display:flex;gap:8px;justify-content:flex-end;padding:0;background:none;box-shadow:none;width:auto"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Link</button></div></div>`;
     R.appendChild(d); d.addEventListener('click', async (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); if (!e.target.closest('[data-ok]')) return;
-      const { data } = await sb.rpc('prod_lz_admin_link', { p_event: event.id, p_key: key, p_roster: +d.querySelector('select').value }); d.remove(); if (!data?.ok) return toast(data?.error || 'Could not link'); toast('Linked.'); refresh(true); });
+      const { data } = await rpc('prod_lz_admin_link', { p_event: event.id, p_key: key, p_roster: +d.querySelector('select').value }); d.remove(); if (!data?.ok) return toast(data?.error || 'Could not link'); toast('Linked.'); refresh(true); });
   }
   function chips() {
     const cnt = Object.fromEntries(CK.map((k) => [k, ITEMS.filter((i) => i.cat === k).length]));
@@ -331,7 +357,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   $('#avo').addEventListener('pointermove', (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; $('#hsbg').style.transform = `translate(${(-x * 30).toFixed(1)}px,${(-y * 16).toFixed(1)}px) scale(1.06)`; $('#hsfig').style.translate = `${(x * 14).toFixed(1)}px 0`; });
   let GN = '';
   function hello() {
-    const full = S.roster.find((r) => r.mine)?.name || GN || S.myname || '', first = full.split(/\s+/)[0] || 'there';
+    const full = S.roster.find((r) => r.mine)?.name || (PV ? PV.name : GN) || S.myname || '', first = full.split(/\s+/)[0] || 'there';
     $('#hello').textContent = S.me ? `Welcome back, ${first}` : `Hi ${first}, welcome to Level Zero`;
     $('#hellos').textContent = isStaff() ? 'Faculty view. Pick a hero too: it appears beside your notes and approvals.' : `Signed in as ${full}. Pick the hero that feels like you, and every path you are curious about. You can change them any time from My avatar.`;
   }
@@ -339,7 +365,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   async function enter(skip) {
     if (skip) { $('#avo').classList.remove('on'); return; }
     const btn = $('#ago'); btn.disabled = true; btn.textContent = 'Saving…';
-    const { data, error } = await sb.rpc('prod_lz_profile_save', { p_event: event.id, p_hero: draft.hero, p_paths: draft.g, p_roster: null, p_project: null });
+    const { data, error } = await rpc('prod_lz_profile_save', { p_event: event.id, p_hero: draft.hero, p_paths: draft.g, p_roster: null, p_project: null });
     btn.disabled = false; btn.textContent = 'Enter Level Zero';
     if (error || !data?.ok) { toast(data?.error || 'Could not save. Please try again.'); return; }
     $('#hsfig').classList.add('out'); sfx.rise(); if (!S.me) setTimeout(() => toast(data.roster ? 'Your hero has joined the batch map.' : 'Saved. The Academic Head will match you to the batch list.'), 900);
@@ -376,6 +402,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       for (let i = 0; i < picked.length; i++) {
         const p = picked[i], id = rid(); btn.textContent = `Uploading ${i + 1} of ${picked.length}…`;
         const own = guessCat(p.f.name, ''), cat = own || base, t = p.f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
+        if (PV) { const im = p.f.type.startsWith('video') ? null : await loadImg(p.url); items.push({ t, cat, src, kind: p.f.type.startsWith('video') ? 'video' : 'image', path: p.url, thumb: p.f.type.startsWith('video') ? null : p.url, w: im ? im.naturalWidth : 16, h: im ? im.naturalHeight : 9 }); continue; }
         if (p.f.type.startsWith('video')) {
           const v = await loadVid(p.url), th = await shrink(v, 520, 0.8), ext = (p.f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'mp4';
           await put(dir + id + '.' + ext, p.f, p.f.type); await put(dir + id + '_t.webp', th.blob, 'image/webp');
@@ -386,9 +413,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
           items.push({ t, cat, src, kind: 'image', path: dir + id + '.webp', thumb: dir + id + '_t.webp', w: full.w, h: full.h });
         }
       }
-      const { data, error } = await sb.rpc('prod_lz_idea_add', { p_event: event.id, p_items: items });
+      const { data, error } = await rpc('prod_lz_idea_add', { p_event: event.id, p_items: items });
       if (error || !data?.ok) throw new Error(data?.error || error.message);
-      if (project && S.me) await sb.rpc('prod_lz_profile_save', { p_event: event.id, p_hero: S.me.hero, p_paths: S.me.paths || [], p_roster: null, p_project: project });
+      if (project && S.me && !PV) await rpc('prod_lz_profile_save', { p_event: event.id, p_hero: S.me.hero, p_paths: S.me.paths || [], p_roster: null, p_project: project });
       upv.classList.remove('on'); sfx.rise(); toast(`${data.added} idea${data.added > 1 ? 's' : ''} launched into the map.`);
       picked = []; $('#th').innerHTML = ''; chk(); await refresh(true);
       const mine = CREATORS.find((c) => c.items.some((x) => x.mine)); if (mine) flyTo(mine.x, mine.y, PORT ? 0.5 : 0.7);
@@ -408,7 +435,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   /* ---------- Academic Head: access requests without leaving Level Zero ---------- */
   let RQ = [];
   async function requests() {
-    const { data } = await sb.rpc('prod_admin_overview'); RQ = data?.requests || [];
+    const { data } = await rpc('prod_admin_overview'); RQ = data?.requests || [];
     $('#lzReq').hidden = !RQ.length; $('#lzReqN').textContent = RQ.length;
   }
   function reqPanel() {
@@ -418,13 +445,28 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.addEventListener('click', async (e) => {
       if (e.target === d || e.target.closest('[data-x]')) { d.remove(); return; }
       const b = e.target.closest('[data-act]'); if (!b) return; const row = b.closest('[data-id]'); $$('button', row).forEach((x) => { x.disabled = true; });
-      const { data, error } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: b.dataset.act });
+      const { data, error } = await rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: b.dataset.act });
       if (error || !data?.ok) { toast(data?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((x) => { x.disabled = false; }); return; }
       if (b.dataset.act === 'approve') sfx.rise(); toast(b.dataset.act === 'approve' ? 'Approved. They can open it now.' : b.dataset.act === 'reject' ? 'Rejected.' : 'Ignored.');
       RQ = RQ.filter((r) => String(r.id) !== row.dataset.id); paint(); $('#lzReq').hidden = !RQ.length; $('#lzReqN').textContent = RQ.length;
     });
   }
   $('#lzReq').onclick = reqPanel;
+  function viewAsSetup() {
+    if (REAL !== 'admin') return;
+    const sel = $('#lzView'); sel.hidden = false;
+    sel.innerHTML = `<option value="me">View as: Academic Head (you)</option><option value="fac">Faculty</option><option value="new">New student · first visit</option>${S.roster.map((r) => `<option value="r${r.id}">Student · ${esc(r.name)}</option>`).join('')}`;
+    sel.onchange = () => setView(sel.value);
+  }
+  async function setView(v) {
+    const r = v[0] === 'r' ? S.roster.find((x) => 'r' + x.id === v) : null;
+    PV = v === 'me' ? null : { role: v === 'fac' ? 'faculty' : 'student', rid: r ? r.id : null, name: v === 'fac' ? 'Faculty preview' : v === 'new' ? 'New Student' : r.name, me: null, votes: {}, ok: {}, notes: {}, extra: [] };
+    pvToast = 0; $('#lzView').value = v; FOCUS = null; $('#avo').classList.remove('on'); $('#notes').classList.remove('on');
+    const b = $('#pvb'); b.hidden = !PV; if (PV) b.innerHTML = `<b>Preview</b> · seeing Level Zero as <b>${esc(PV.name)}</b> (${PV.role}) · nothing you do here is saved <button class="btn" id="pvx">Exit preview</button>`;
+    if (PV) $('#pvx').onclick = () => setView('me');
+    render.sig = ''; await refresh(false); $('#lzReq').hidden = !!PV || !RQ.length;
+    if (!S.me && CAP === 'student') openAvatar();
+  }
   const exit = () => { if (!alive) return; alive = false; cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', size); host.remove(); document.documentElement.style.overflow = ''; };
   $('#lzBack').onclick = () => { exit(); onExit(); };
 
@@ -437,8 +479,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
   $('#lzload').classList.add('off');
   if (!S.me && CAP === 'student') openAvatar();   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
-  if (CAP === 'admin') requests();
+  if (CAP === 'admin') { requests(); viewAsSetup(); }
   raf = requestAnimationFrame(frame);
-  poll = setInterval(() => { if (!document.hidden && !$('#ov').classList.contains('on') && !$('#upv').classList.contains('on') && !ITEMS.some((x) => x.hv)) refresh(true); if (CAP === 'admin') requests(); }, 20000);
+  poll = setInterval(() => { if (!document.hidden && !$('#ov').classList.contains('on') && !$('#upv').classList.contains('on') && !ITEMS.some((x) => x.hv)) refresh(true); if (CAP === 'admin' && !PV) requests(); }, 20000);
   return exit;
 }
