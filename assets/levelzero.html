@@ -18,6 +18,7 @@
     <button class="btn back" id="lzBack" aria-label="Back to NEXUS">‹ NEXUS</button>
     <select class="btn lzview" id="lzView" hidden aria-label="View as"></select>
     <button class="btn" id="lzReq" hidden aria-label="Access requests waiting">Requests<b class="rqn" id="lzReqN">0</b></button>
+    <button class="btn" id="howB" aria-label="How Level Zero works"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span class="lbl">How it works</span></button>
     <button class="btn" id="me" aria-label="My avatar"><span id="meAva"></span><span class="lbl">My avatar</span></button>
     <button class="btn" id="snd" aria-pressed="true">Sound</button>
     <button class="btn pri" id="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Drop<span class="lbl"> your</span> ideas</span></button>
@@ -33,10 +34,10 @@
 <div id="notes" role="dialog" aria-label="Notes"><b style="font-family:'Chakra Petch'">Notes for the creator</b><div id="nlist"></div><div class="nrow"><input id="nin" placeholder="Write a note" aria-label="Note"><button class="btn" id="nadd">Add</button></div></div>
 
 
-<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Idea viewer">
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Idea viewer"><div class="vbg" id="vbg"></div>
   <div class="vtop"><h3 id="vt"></h3><div><button class="btn" id="vmute" hidden>Sound off</button><button class="btn" id="vprev" aria-label="Previous idea">‹</button><button class="btn" id="vnext" aria-label="Next idea">›</button><button class="btn" id="vx" aria-label="Close">✕</button></div></div>
   <div id="view"><div id="vm"></div></div>
-  <p class="vhint">Scroll or pinch to zoom · drag to move · double-click to reset</p>
+  <p class="vhint">Scroll or pinch to zoom · drag to move · tap outside the picture to close</p>
 </div>
 
 
