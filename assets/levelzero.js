@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=35';
+import { openCampfire, mountFlame } from './campfire.js?v=36';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=35').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=35">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=36').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=36">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -259,13 +259,16 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     // the Story Campfire burns in the round pit at the front of the base
     const sx = bx + KIT.base.socket[0] * sb, sy = by + KIT.base.socket[1] * sb, ck = 0.66 * TS;
     const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-100%) translate(${sx}px,${sy + 20 * TS + 58 * ck}px) scale(${ck.toFixed(3)})`;
-    cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cfp-flame" width="240" height="320"></canvas><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
+    cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cfp-flame" width="240" height="320"></canvas><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="cfp-holo"><i></i><i></i><i></i></span><span class="cfp-ping"></span><span class="cfp-ping two"></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
     cp.onclick = () => { if (!moved) openCF(); }; put(cp); FLAMEDRAW = mountFlame(cp.querySelector('.cfp-flame'));
+    // a floating call-out above the fire that stays readable at any zoom
+    const cc = document.createElement('button'); cc.type = 'button'; cc.className = 'cfcall'; cc.innerHTML = '<span class="cfc-in"><i>🔥</i><span><b id="cfcT">Tell your story</b><small id="cfcS">tap the campfire</small></span></span><em></em>';
+    cc.onclick = () => { if (!moved) openCF(); }; put(cc); CFCALL = { el: cc, x: sx, y: sy + 20 * TS + 58 * ck - 235 * ck };
     if (!TREE_T) { const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t; }
     BR.forEach((b) => { if (!b.el) { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; } });
     paintCF();
   }
-  let TREE_T = null, FLAMEDRAW = null;
+  let TREE_T = null, FLAMEDRAW = null, CFCALL = null;
   function paintPaths() {   // every hero is connected to the tree by a soft trail of light on the water
     let g = svg.querySelector('#crp'); if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'crp'; svg.insertBefore(g, svg.firstChild.nextSibling); }
     g.innerHTML = CREATORS.map((c, i) => { const x0 = c.x, y0 = c.y + 150, x1 = Math.sign(c.x) * 60 * TS, y1 = TB + 260 * TS; return `<path class="tdots trail" d="M${x0},${y0} Q${((x0 + x1) / 2).toFixed(0)},${(Math.max(y0, y1) + 120).toFixed(0)} ${x1},${y1}" stroke="${c.star ? '#ffcf5a' : '#43d6e8'}" style="animation-delay:${-i * 0.5}s"/>`; }).join('');
@@ -492,7 +495,26 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q;
     if (k === 'how') howPanel(); else if (k === 'hero' || k === 'isle') openAvatar(); else if (k === 'idea') $('#add').click(); else if (k === 'react') { FILTER = 'todo'; chips(); applyFilter(); fitTo(bounds(1)); } else if (k === 'story') openCF(true); else if (k === 'ask') $('#ztree').click();
   }
-  function paintCF() { const n = STORIES.length, e = $('#cfpN'); if (e) e.textContent = n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tell yours` : 'tell the first story'; const b = $('#cfN'); if (b) { b.textContent = n; b.hidden = !n; } }
+  function paintCF() {
+    const n = STORIES.length, e = $('#cfpN'); if (e) e.textContent = n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tell yours` : 'tell the first story'; const b = $('#cfN'); if (b) { b.textContent = n; b.hidden = !n; }
+    if (!S) return;
+    const me = S.roster.find((r) => r.mine), told = !!me && STORIES.some((x) => x.key === 'r' + me.id), stu = CAP === 'student';
+    const t = $('#cfcT'), sub = $('#cfcS');
+    if (t) { t.textContent = stu && !told ? 'Tell your game story' : n ? 'Story Campfire' : 'Light the first story'; sub.textContent = stu && !told ? (n ? `${n} classmate${n === 1 ? '' : 's'} already did · tap here` : 'be the first · tap here') : n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tap to read and react` : 'tap here'; CFCALL?.el.classList.toggle('hot', stu && !told); }
+    $('#cfBtn').classList.toggle('call', stu && !told);
+    if (stu && !told && !PV) cfNudge(n);
+  }
+  function cfNudge(n) {
+    try { if (sessionStorage.getItem('lz-cfn')) return; sessionStorage.setItem('lz-cfn', '1'); } catch (e) { return; }
+    let tries = 0; const show = () => {
+      if ($('.hcheck') || $('.rqp') || $('#cfo:not([hidden])')) { if (++tries < 4) setTimeout(show, 20000); return; }
+      const d = document.createElement('div'); d.className = 'cfnote';
+      d.innerHTML = `<i class="cfn-f">🔥</i><div><b>The Story Campfire is lit</b><small>${n ? `${n} classmate${n === 1 ? ' has' : 's have'} told the story of the game. Add yours: hero, world, twist. Two minutes.` : 'Nobody has told the story of your game yet. Be the first: hero, world, twist. Two minutes.'}</small></div><div class="cfn-b"><button class="btn" data-n="x">Later</button><button class="btn pri" data-n="go">Tell my story</button></div>`;
+      R.appendChild(d); requestAnimationFrame(() => d.classList.add('in'));
+      d.addEventListener('click', (e) => { const k = e.target.closest('[data-n]')?.dataset.n; if (!k) return; d.remove(); if (k === 'go') { if (CFCALL) flyTo(CFCALL.x, CFCALL.y + 170 * TS, PORT ? 0.7 : 0.9); setTimeout(() => openCF(true), 700); } });
+      setTimeout(() => d.isConnected && d.remove(), 25000);
+    }; setTimeout(show, 14000);
+  }
   $('#cfBtn').onclick = () => openCF();
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
   function paintMissions() {
@@ -624,6 +646,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (FLAMEDRAW) FLAMEDRAW(T, 0.62 + Math.min(5, STORIES.length) * 0.06 + Math.sin(T * 7) * 0.015);
     world.classList.toggle('far', cam.z < 0.38);
     const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; });
+    if (CFCALL) CFCALL.el.style.transform = `translate(${CFCALL.x}px,${CFCALL.y}px) translate(-50%,-100%) scale(${Math.min(1.7, Math.max(0.5, 0.7 / cam.z)).toFixed(3)})`;
     const linv = Math.min(2.2, Math.max(0.3, 0.9 / cam.z)); BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y + RGR + 6}px) translate(-50%,0) scale(${linv.toFixed(3)})`; });
     const nx = (mouse.x / innerWidth - 0.5) * 2, ny = (mouse.y / innerHeight - 0.5) * 2; px += (nx + Math.sin(T * 0.17) * 0.4 - px) * 0.08; py += (ny + Math.cos(T * 0.12) * 0.25 - py) * 0.08;
     bg.style.transform = `translate3d(${(-px * 22 + cam.x * 0.02).toFixed(1)}px,${(-py * 12 + cam.y * 0.02).toFixed(1)}px,0) scale(1.08)`;
