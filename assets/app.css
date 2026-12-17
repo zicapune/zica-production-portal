@@ -773,3 +773,35 @@ body.w-nx .top .nav a:hover{color:#fff}
 .nx-sec{text-shadow:0 1px 12px #000,0 0 3px #000}
 
 .nxb.nxrq{border-color:#ff8a8a;background:rgba(120,20,30,.55)}.nxb.nxrq b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#ff5f6d;color:#fff;font-size:12px}
+
+/* ---------- Level Zero production room: same engine, the Level Zero world (night production bay, teal and orange holo panels) ---------- */
+body.w-lz,body.dark.w-lz{
+  --bg:#050d14; --bgimg:linear-gradient(180deg,rgba(4,10,16,.55),rgba(4,10,16,.82) 55%,rgba(4,10,16,.95)),url('lz/lz_room.webp'); --bgsize:cover,cover; --bgpos:center,center top;
+  --panel:rgba(8,22,32,.86); --soft:rgba(67,214,232,.10); --ink:#eaf6f8; --muted:#9db7bf; --line:rgba(67,214,232,.22); --tline:rgba(255,255,255,.08);
+  --bw:1px; --bc:rgba(67,214,232,.35); --sh:0 14px 34px rgba(0,0,0,.45),0 0 24px rgba(67,214,232,.08); --sh-sm:0 6px 16px rgba(0,0,0,.35); --bsh:0 0 18px rgba(255,150,50,.35); --bsh-sm:0 0 10px rgba(255,150,50,.25);
+  --head:'Chakra Petch','Exo 2',sans-serif; --head-w:700; --head-s:normal; --head-ls:.04em; --head-case:uppercase;
+  --accent:#ff9a3c; --accent-d:#c86a14; --btn:linear-gradient(135deg,#ffcf7a,#ff7a1a); --btn-ink:#2a1100; --hdr:rgba(3,10,16,.88); --go:#43d6e8;
+  --c1:#43d6e8; --c2:#ff9a3c; --c3:#c08bff; --c4:#4be39a; --c5:#ff6f91; --c6:#ffcf5a; --c-ink:#04121a; --film:#04121a; --glass:rgba(8,22,32,.86);
+  --rad:4px; --rad-s:4px; --rad-xs:3px; color-scheme:dark;
+}
+body.w-lz .card{clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-color:rgba(67,214,232,.3);box-shadow:inset 0 0 0 1px rgba(67,214,232,.12),inset 0 -2px 0 rgba(255,154,60,.35),var(--sh)}
+body.w-lz .card.stripe:before{background:linear-gradient(90deg,#43d6e8,#ff9a3c)}
+body.w-lz .btn{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);border:0;font-family:'Chakra Petch',sans-serif;letter-spacing:.05em;text-transform:uppercase;font-size:14px}
+body.w-lz .btn:hover{filter:brightness(1.12) drop-shadow(0 0 12px rgba(255,150,50,.6))}
+body.w-lz .btn.ghost,body.w-lz .btn.sec,body.w-lz .btn.alt{background:rgba(8,22,32,.9);color:#eaf6f8;box-shadow:inset 0 0 0 1px rgba(67,214,232,.45)}
+body.w-lz .chip{border:1px solid rgba(67,214,232,.35);background:rgba(67,214,232,.08);border-radius:3px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:3px 12px}
+body.w-lz .top{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid rgba(67,214,232,.3);box-shadow:0 1px 0 rgba(255,154,60,.25)}
+body.w-lz h1,body.w-lz h2{text-shadow:0 0 24px rgba(67,214,232,.25)}
+body.w-lz h1{color:#fff}body.w-lz h1 b,body.w-lz h1 em{color:#ff9a3c}
+body.w-lz input,body.w-lz select,body.w-lz textarea{background:rgba(4,14,20,.9);color:#eaf6f8;border-color:rgba(67,214,232,.35)}
+body.w-lz progress,body.w-lz .bar{accent-color:#43d6e8}
+body.w-lz .banner{background:#050d14;border:0;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:inset 0 0 0 1px rgba(67,214,232,.35),inset 0 -3px 0 rgba(255,154,60,.6)}
+body.w-lz .banner .bg{background-size:cover;background-position:center 40%;filter:saturate(1.05)}
+body.w-lz .banner .shade{background:linear-gradient(90deg,rgba(3,10,16,.92),rgba(3,10,16,.55) 55%,rgba(3,10,16,.15))}
+body.w-lz .banner .claq{background:rgba(3,12,18,.9);color:#ffcf5a;border:0;box-shadow:inset 0 0 0 1px rgba(255,207,90,.5);font-family:'Chakra Petch',sans-serif;letter-spacing:.16em;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);transform:none}
+body.w-lz .banner .eyebrow{color:#43d6e8;font-family:'Chakra Petch',sans-serif;letter-spacing:.18em}
+body.w-lz .banner .mascot{filter:drop-shadow(0 0 30px rgba(255,150,50,.6));animation:lzfloat 5s ease-in-out infinite}
+@keyframes lzfloat{50%{translate:0 -10px}}
+body.w-lz .lzback{position:absolute;right:18px;bottom:18px;z-index:3;min-height:40px;padding:0 16px;background:rgba(3,12,18,.9);color:#eaf6f8;box-shadow:inset 0 0 0 1px rgba(67,214,232,.5)}
+body.w-lz .sec{background:rgba(3,12,18,.9)!important;color:#eaf6f8!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(67,214,232,.45),inset 0 -2px 0 #ff9a3c!important;font-family:'Chakra Petch',sans-serif;letter-spacing:.1em;text-transform:uppercase;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transform:none!important;border-radius:0!important}
+body.w-lz .brand img{filter:drop-shadow(0 0 8px rgba(67,214,232,.4))}

@@ -494,3 +494,14 @@ a.btn{text-decoration:none}
 .bdge:not(.on) .hex:has(img)::after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:16px}
 
 .cfp-portal{width:210px;bottom:52px;animation:cfpb 4s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(255,140,40,.7)) drop-shadow(0 18px 20px rgba(0,0,0,.6))}@keyframes cfpb{50%{translate:-50% -8px}}
+
+/* v29: campfire in the tree's base circle, calmer colour grade so the art sits in the scene */
+.cfportal{width:300px;height:330px;align-content:end}
+.cfportal .cfp-pit{bottom:58px;width:260px}
+.cfp-flame{position:absolute;left:50%;bottom:118px;width:150px;height:200px;translate:-50% 0;mix-blend-mode:screen;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,140,40,.7))}
+.cfportal b{font-size:19px}.cfportal small{font-size:13px}
+#bg{filter:brightness(.8) saturate(1.04)}
+.stand .fig{filter:saturate(.8) brightness(.95) drop-shadow(0 0 2px rgba(120,230,255,.55)) drop-shadow(0 0 14px color-mix(in srgb,var(--a) 50%,transparent)) drop-shadow(0 18px 18px rgba(0,0,0,.6))}
+.stand:hover .fig{filter:saturate(.92) drop-shadow(0 0 3px rgba(120,230,255,.7)) drop-shadow(0 0 26px var(--a)) drop-shadow(0 18px 18px rgba(0,0,0,.6))}
+.ricon{filter:saturate(.85) drop-shadow(0 0 16px var(--c)) drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+#me.pulse{position:relative}#me.pulse::after{content:"";position:absolute;right:6px;top:6px;width:10px;height:10px;border-radius:50%;background:#ff9a3c;box-shadow:0 0 0 3px rgba(255,154,60,.3);animation:tpulse 1.4s infinite}

@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire } from './campfire.js?v=28';
+import { openCampfire, mountFlame } from './campfire.js?v=29';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=28').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=28">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=29').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=29">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -202,13 +202,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     ['s', 'f'].forEach((k) => { const g = document.createElement('img'); g.className = 'treeglow ' + k; g.src = 'assets/lz/tree_glow.webp'; g.alt = ''; g.draggable = false; g.style.cssText = im.style.cssText; world.insertBefore(g, svg); });
     BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, svg.nextSibling);
       const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rbtn'; rb.setAttribute('aria-label', 'Open ' + CATS[b.k].n); rb.style.cssText = `width:${RGR * 2}px;height:${RGR * 2}px;transform:translate(${b.x - RGR}px,${b.y - RGR}px);--c:${CATS[b.k].c}`; rb.onclick = () => { if (!moved) catPanel(b.k); }; world.appendChild(rb); });
-    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-50%) translate(${PORT ? 330 : 660}px,${TB - 190}px) scale(1.5)`;   // beside the foot of the tree
-    cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit cfp-portal" src="assets/lz/portal_campfire.webp" alt=""><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
-    cp.onclick = () => { if (!moved) openCF(); }; world.appendChild(cp);
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-100%) translate(0px,${TOP + 1418 * TS}px) scale(${(TS * 0.72).toFixed(2)})`;   // in the glowing circle at the centre of the tree's base
+    cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cfp-flame" width="240" height="320"></canvas><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
+    cp.onclick = () => { if (!moved) openCF(); }; world.appendChild(cp); FLAMEDRAW = mountFlame(cp.querySelector('.cfp-flame'));
     const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t;
     BR.forEach((b) => { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; });
   }
-  let TREE_T = null;
+  let TREE_T = null, FLAMEDRAW = null;
   function paintBranches() {
     BR.forEach((b) => { b.el.innerHTML = `${esc(CATS[b.k].n)}<b>${PODS[b.k].length}</b>`; });
     const top = BR.find((b) => !b.side), n = PODS[top.k].length, rows = Math.ceil(n / 4);
@@ -388,10 +388,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); if (e.target.closest('[data-work]')) { exit(); location.hash = '#/lz-work'; return; } const s2 = e.target.closest('[data-see]'); if (s2) { d.remove(); const p = PODS[(ASSETS.find((x) => x.id === s2.dataset.see) || {}).cat]?.find((q) => q.a.id === s2.dataset.see); if (p) flyTo(p.q.x, p.q.y, 0.8); } });
   };
   function nudge() {
-    const n = $('#nudge'); if (!n) return; const miss = CAP === 'student' && !PV && (!S.me || !(S.me.paths || []).length || !MY_ISLE);
-    n.hidden = !miss; $('#me').classList.toggle('pulse', miss);
-    if (miss) n.innerHTML = S.me && (S.me.paths || []).length ? `<b>New for your hero</b><span>Choose your island (your glow follows it) and record your own hello.</span><button class="btn pri" id="nudgeGo">Update my avatar</button>` : `<b>Finish your hero</b><span>${S.me ? 'Pick at least one path, so the faculty can match you to assets.' : 'Choose your hero and your paths, so the faculty can match you to assets.'}</span><button class="btn pri" id="nudgeGo">Finish now</button>`;
+    const n = $('#nudge'); if (!n) return; const later = (() => { try { return sessionStorage.getItem('lz-later') === '1'; } catch (e) { return false; } })(), miss = CAP === 'student' && !PV && (!S.me || !(S.me.paths || []).length || (!MY_ISLE && !later));
+    n.hidden = !miss; $('#me').classList.toggle('pulse', miss || (CAP === 'student' && !PV && !!S.me && !MY_ISLE));
+    if (miss) n.innerHTML = S.me && (S.me.paths || []).length ? `<b>New for your hero</b><span>Choose your island (your glow follows it) and record your own hello.</span><button class="btn pri" id="nudgeGo">Update my avatar</button><button class="btn" id="nudgeLater">Later</button>` : `<b>Finish your hero</b><span>${S.me ? 'Pick at least one path, so the faculty can match you to assets.' : 'Choose your hero and your paths, so the faculty can match you to assets.'}</span><button class="btn pri" id="nudgeGo">Finish now</button>`;
     $('#nudgeGo')?.addEventListener('click', openAvatar);
+    $('#nudgeLater')?.addEventListener('click', () => { try { sessionStorage.setItem('lz-later', '1'); } catch (e) { /* ok */ } n.hidden = true; toast('No rush. A dot stays on My avatar until you update it.'); });
   }
 
   /* ---------- the bar: reactions always in the same place ---------- */
@@ -501,6 +502,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (document.hidden) return;
     cam.x += (tgt.x - cam.x) * 0.1; cam.y += (tgt.y - cam.y) * 0.1; cam.z += (tgt.z - cam.z) * 0.1;
     world.style.transform = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.z.toFixed(4)})`;
+    if (FLAMEDRAW) FLAMEDRAW(T, 0.62 + Math.min(5, STORIES.length) * 0.06 + Math.sin(T * 7) * 0.015);
     world.classList.toggle('far', cam.z < 0.38);
     const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; });
     BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y + RGR + 6}px) translate(-50%,0) scale(${inv.toFixed(3)})`; });

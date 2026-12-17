@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=28';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=29';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -80,7 +80,7 @@ const cssUrl = (u) => (u ? `background-image:url('${esc(u)}')` : '');
 const GLOGO = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica-lockup-white.png" alt="ZICA Pune"><img class="lk-b" src="assets/brand/zica-lockup-dark.png" alt="ZICA Pune"></div>';
 
-function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx'); if (kind) document.body.classList.add('w-' + kind); }
+function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); }
 function show(html, after) { app.innerHTML = `<div class="cut">${html}</div>`; window.scrollTo(0, 0); if (after) after(); countUps(app); }
 
 /* ---------- shell ---------- */
@@ -1291,13 +1291,13 @@ async function viewEvent(id, keepY) {
   const ended = ev.end && new Date(ev.end) < new Date();
   const endChip = ev.end ? `<span class="chip glass">${ended ? 'Ended' : 'Ends'} ${esc(fmtDate(ev.end))}</span>` : '';
   show(`${topbar('home')}${pvBar(id)}<div class="wrap">
-    <section class="banner pop"><div class="bg" style="${cssUrl(imgBanner(ev))}"></div><div class="shade"></div>
-      ${k === '2d' ? '<div class="film t"></div><div class="film b"></div>' : ''}
-      <span class="claq">${k === '2d' ? 'SCENE 01 · TAKE 01' : 'MISSION BRIEF · LIVE'}</span>
-      <div class="bcopy"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : 'War Room'}</span>
-        <h1>${esc(ev.name)}</h1><div class="desc">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : 'Build a brand from scratch, asset by asset.'))}</div>
+    <section class="banner pop"><div class="bg" style="${k === 'lz' ? "background-image:url('assets/lz/lz_room.webp')" : cssUrl(imgBanner(ev))}"></div><div class="shade"></div>
+      ${k === '2d' ? '<div class="film t"></div><div class="film b"></div>' : ''}${k === 'lz' ? '<a class="btn lzback" href="#/e/' + esc(id) + '">‹ Back to the Idea Map</a>' : ''}
+      <span class="claq">${k === '2d' ? 'SCENE 01 · TAKE 01' : k === 'lz' ? 'PRODUCTION BAY · LIVE' : 'MISSION BRIEF · LIVE'}</span>
+      <div class="bcopy"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : k === 'lz' ? 'Level Zero · production room' : 'War Room'}</span>
+        <h1>${esc(ev.name)}</h1><div class="desc">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : k === 'lz' ? 'Your missions, timers, uploads and reviews. Build the game together, one step at a time.' : 'Build a brand from scratch, asset by asset.'))}</div>
         <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span><span id="pvHost"></span></div></div>
-      <div class="mascotrow"><img class="mascot" src="assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
+      <div class="mascotrow"><img class="mascot" src="${k === 'lz' ? 'assets/nexus/portal_levelzero.webp' : `assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp`}" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
     <div id="liveBox"></div>
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
@@ -1489,7 +1489,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=28'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=29'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { toast('Level Zero could not open. Please refresh.'); }

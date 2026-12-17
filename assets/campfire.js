@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=28';
+const V = 'v=29';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -18,6 +18,32 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
 const logline = (s) => (!s.hero || !s.goal ? '' : `${s.heroName ? s.heroName + ', ' + s.hero + ',' : cap(s.hero)} wants ${s.goal}${s.wall ? ', but ' + s.wall : ''}${s.world ? ', in ' + s.world : ''}.`);
 let cssP = null;
+const FLAME = `precision mediump float;uniform float t;uniform vec2 r;uniform float s;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/max(.35,s);
+ float T=t*2.3;float nz=fbm(vec2(x*3.6,y*4.2-T))+.5*fbm(vec2(x*7.,y*8.-T*1.7))-.25;
+ x+=(nz-.5)*.28*y;
+ float cone=1.-smoothstep(0.,1.,abs(x)*1.75/(1.1-y*.95+.02));
+ float f=cone*(1.-y*1.05);
+ f=f*1.5-.24+(nz-.5)*(.5+1.1*y);
+ f=clamp(f*smoothstep(0.,.35,cone),0.,1.);
+ f*=smoothstep(0.,.16+.05*(nz-.5),uv.y);
+ vec3 c=vec3(1.35*f,1.05*f*f*f+.12*f,pow(f,7.)*.9);
+ c=mix(vec3(.9,.18,.02)*f,c,smoothstep(.05,.45,f));
+ gl_FragColor=vec4(c,clamp(f*1.3,0.,1.));}`;
+/* a small live flame for any canvas (used at the foot of the production tree) */
+export function mountFlame(cv) {
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true }); if (!gl) return null;
+  const sh = (tp, src) => { const o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FLAME)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+  const uT = gl.getUniformLocation(pr, 't'), uR = gl.getUniformLocation(pr, 'r'), uS = gl.getUniformLocation(pr, 's');
+  return (T, sc) => { gl.viewport(0, 0, cv.width, cv.height); gl.uniform1f(uT, T); gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uS, sc); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+}
 
 export async function openCampfire(ctx) {
   const { sb, event, R, url, toast, people, ideas, sound, onClose, preview } = ctx;
@@ -197,6 +223,7 @@ void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/ma
  float f=cone*(1.-y*1.05);
  f=f*1.5-.24+(nz-.5)*(.5+1.1*y);
  f=clamp(f*smoothstep(0.,.35,cone),0.,1.);
+ f*=smoothstep(0.,.16+.05*(nz-.5),uv.y);
  vec3 c=vec3(1.35*f,1.05*f*f*f+.12*f,pow(f,7.)*.9);
  c=mix(vec3(.9,.18,.02)*f,c,smoothstep(.05,.45,f));
  gl_FragColor=vec4(c,clamp(f*1.3,0.,1.));}`;
