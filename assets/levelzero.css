@@ -492,3 +492,5 @@ a.btn{text-decoration:none}
 .bdge.on .hex:has(img){background:none;box-shadow:none;filter:drop-shadow(0 0 14px rgba(255,180,70,.75))}
 .bdge:not(.on) .hex img{filter:grayscale(1) brightness(.4) contrast(1.1)}
 .bdge:not(.on) .hex:has(img)::after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:16px}
+
+.cfp-portal{width:210px;bottom:52px;animation:cfpb 4s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(255,140,40,.7)) drop-shadow(0 18px 20px rgba(0,0,0,.6))}@keyframes cfpb{50%{translate:-50% -8px}}
