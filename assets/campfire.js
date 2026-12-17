@@ -1,0 +1,261 @@
+/* Story Campfire — the batch writes the story the game follows.
+   Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
+   (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
+const V = 'v=28';
+const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
+const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
+const LISTS = {
+  world: ['World', 'where it happens', ['an abandoned underground research lab', 'an overgrown sci-fi station full of giant trees', 'a chain of floating islands above a storm', 'a flooded city lit by neon', 'desert ruins hiding a glowing core', 'a frozen outpost at the edge of the map', 'a volcanic forge city']],
+  hero: ['The hero', 'who the player is', ['a night-shift engineer who can hear machines think', 'a courier with a broken jetpack', 'a rookie security robot', 'a lost student on a school trip', 'a retired pilot pulled back for one last job', 'twin explorers who never agree']],
+  goal: ['Wants', 'what they are trying to do', ['to escape before the levels flood', 'to find a missing friend', 'to restore power floor by floor', 'to deliver the last seed vault', 'to uncover what really happened here', 'to protect the last living creature']],
+  wall: ['In the way', 'what stops them', ['an AI that still follows orders from twenty years ago', 'a storm that rises every night', 'creatures that wake when the lights come on', 'a rival crew racing for the same prize', 'the clock: one hour of oxygen left', 'their own fear of the dark']],
+  twist: ['The twist', 'what changes everything', ['the voice guiding them is their own, recorded years ago', 'the villain was trying to save everyone', 'the place itself is alive', 'it was all a training simulation', 'the hero caused the disaster']],
+  end: ['The ending', 'how it closes', ['they escape, but leave something precious behind', 'they stay behind as the new guardian', 'they free everyone trapped inside', 'they open the door to the next game', 'a cliffhanger: the lights go out again']] };
+const PARTS = ['world', 'hero', 'goal', 'wall', 'twist', 'end'];
+const HUES = ['#43d6e8', '#ffcf5a', '#c77dff', '#5dffb0', '#ff7ab6', '#7aa8ff', '#ff9a3c', '#9fe8ff'];
+const LVS = [0, 2, 4, 6, 9, 12];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+const logline = (s) => (!s.hero || !s.goal ? '' : `${s.heroName ? s.heroName + ', ' + s.hero + ',' : cap(s.hero)} wants ${s.goal}${s.wall ? ', but ' + s.wall : ''}${s.world ? ', in ' + s.world : ''}.`);
+let cssP = null;
+
+export async function openCampfire(ctx) {
+  const { sb, event, R, url, toast, people, ideas, sound, onClose, preview } = ctx;
+  if (!cssP) cssP = fetch(`assets/campfire.css?${V}`).then((r) => r.text());
+  const css = await cssP;
+  const root = document.createElement('div'); root.id = 'cfo'; root.innerHTML = `<style>${css}</style>
+  <div class="cf-scene"><div class="cf-bg"></div><div class="cf-night"></div><div class="cf-warm"></div>
+    <canvas class="cf-links"></canvas><img class="cf-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cf-fire"></canvas>
+    <div class="cf-lans"></div><canvas class="cf-fx"></canvas><div class="cf-front"></div></div>
+  <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><button class="cb pri" data-tell>✦ Tell a story</button></header>
+  <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
+  <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
+  <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
+  <div class="cf-ov" data-ov="write"><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>`;
+  R.appendChild(root);
+  const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
+  const PORT = () => innerWidth < 700;
+  let ST = [], CAP = 'student', ME = '', alive = true, HOT = null, burst = 0, flash = 0, lastLv = 0, cur = null, poll = 0;
+  const GROW = {};
+  const IDX = new Map(ideas.map((d, i) => [d.id, i]));
+  const hue = (s) => HUES[(s.id - 1) % HUES.length];
+  const person = (k) => people[k] || {};
+  const lead = () => ST.find((s) => s.locked) || [...ST].sort((a, b) => b.love - a.love || a.id - b.id)[0];
+  const level = () => { let l = 1; LVS.forEach((t, i) => { if (ST.length >= t) l = i + 1; }); return l; };
+  const staff = () => CAP === 'admin' || CAP === 'faculty';
+  const rpc = async (fn, a) => { if (preview && fn !== 'prod_lz_stories') { toast('Preview: nothing is saved.'); return { ok: true, pv: 1 }; } const { data, error } = await sb.rpc(fn, a); if (error) return { ok: false, error: error.message }; return data || { ok: false }; };
+
+  /* ---------- sound: a few soft crackle pops, only while sound is on ---------- */
+  let ac = null; const pop = () => { if (!sound() || !ac) return; const t = ac.currentTime, b = ac.createBuffer(1, 800, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < 800; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / 800, 6); const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 2400; g.gain.value = 0.05 + Math.random() * 0.06; s.buffer = b; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); };
+  const tone = (fq, d = 0.1, g = 0.03, t0 = 0, ty = 'sine') => { if (!sound() || !ac) return; const t = ac.currentTime + t0, o = ac.createOscillator(), v = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(fq, t); v.gain.setValueAtTime(0.0001, t); v.gain.linearRampToValueAtTime(g, t + 0.015); v.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + d + 0.03); };
+  const sfx = { open: () => { tone(392, 0.3, 0.03, 0, 'triangle'); tone(587, 0.4, 0.025, 0.1); }, love: () => { tone(660, 0.12, 0.035); tone(990, 0.2, 0.03, 0.08); }, rise: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.5, 0.025, i * 0.09)), soft: () => tone(520, 0.12, 0.02), zap: () => { tone(1400, 0.08, 0.015, 0, 'sawtooth'); tone(900, 0.12, 0.012, 0.05, 'square'); } };
+  root.addEventListener('pointerdown', () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ok */ } } if (ac && ac.state === 'suspended') ac.resume(); }, true);
+
+  /* ---------- data ---------- */
+  async function load() {
+    const d = await rpc('prod_lz_stories', { p_event: event.id });
+    if (!d.ok) { toast(d.error || 'Could not open the campfire'); return false; }
+    CAP = d.cap; ME = d.me; ST = (d.stories || []).map((s) => ({ ...s, links: (s.links || []).filter((x) => IDX.has(x)), comments: s.comments || [], st: s.st || {}, mySt: s.mySt || [], gen: s.gen || [] }));
+    return true;
+  }
+  async function reload(born) { if (await load()) paint(born); }
+
+  /* ---------- scene ---------- */
+  let FX = 0, FY = 0;
+  function layout() { const m = PORT(); FX = innerWidth / 2; FY = m ? innerHeight * 0.66 : innerHeight * 0.64; root.style.setProperty('--fy', FY + 'px'); root.style.setProperty('--pw', (m ? 220 : 340) + 'px'); }
+  function dock() {
+    $('.cf-ideas').innerHTML = `<p>IDEAS FROM THE MAP<br><span>hover one to see which stories it feeds</span></p>` + ideas.map((d, i) => `<button class="cf-idea cp" data-i="${i}" title="${esc(d.code ? d.code + ' · ' : '')}${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy">${d.kind === 'video' ? '<span class="vid">▶</span>' : ''}<span>${esc(d.code || '')} ${esc(d.t)}</span></button>`).join('');
+  }
+  const LAN = [];
+  function lanterns(bornId) {
+    const box = $('.cf-lans'); box.innerHTML = ''; LAN.length = 0; const L = lead();
+    ST.forEach((s, i) => {
+      const p = person(s.key), el = document.createElement('div'); el.className = 'cf-lan'; el.style.setProperty('--hc', hue(s));
+      const side = PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l');   // phones: the guard stands on the inner side so it stays on screen
+      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}<span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
+      el.querySelector('.card').onpointerenter = () => { HOT = { story: s.id }; paintHot(); }; el.querySelector('.card').onpointerleave = () => { HOT = null; paintHot(); };
+      box.appendChild(el); LAN.push({ el, s, side, ph: s.id * 1.7 });
+    });
+    place(performance.now() / 1000);
+    if (bornId) { const l = LAN.find((x) => x.s.id === bornId); if (l) { const x = parseFloat(l.el.style.left), y = parseFloat(l.el.style.top); l.el.style.setProperty('--fx0', (FX - x) + 'px'); l.el.style.setProperty('--fy0', (FY - 140 - y) + 'px'); l.el.classList.add('born'); } }
+  }
+  function place(T) {
+    const n = LAN.length, W = innerWidth, m = PORT(), top = m ? 262 : Math.max(300, innerHeight * 0.36);
+    if (m) LAN.forEach((l, i) => { const row = Math.floor(i / 2), x = W / 2 + (i % 2 ? 1 : -1) * W * 0.25, y = top + row * 78 + (i % 2 ? 26 : 0); l.el.style.left = x + 'px'; l.el.style.top = y + Math.sin(T * 0.8 + l.ph) * 5 + 'px'; });
+    else {
+      const per = Math.max(2, Math.min(6, Math.floor((W - 60) / 270))), rows = Math.ceil(n / per);
+      LAN.forEach((l, i) => { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), j = i % per, span = (inRow - 1) * Math.min(270, (W - 300) / Math.max(1, per - 1)), x = W / 2 - span / 2 + j * (inRow > 1 ? span / (inRow - 1) : 0), y = top - (rows - 1 - r) * 150 + (j % 2 ? 22 : 0);
+        l.el.style.left = x + 'px'; l.el.style.top = Math.max(250, y) + Math.sin(T * 0.8 + l.ph) * 6 + 'px'; l.el.style.rotate = (Math.sin(T * 0.6 + l.ph) * 1) + 'deg'; });
+    }
+  }
+  function paintHot() {
+    LAN.forEach((l) => l.el.classList.toggle('hot', !!HOT && (HOT.story === l.s.id || (HOT.idea != null && l.s.links.includes(ideas[HOT.idea]?.id)))));
+    const s = HOT && HOT.story ? ST.find((x) => x.id === HOT.story) : null;
+    $$('.cf-idea').forEach((b) => { const i = +b.dataset.i, on = !!HOT && ((s && s.links.includes(ideas[i].id)) || HOT.idea === i); b.classList.toggle('hot', on); if (s) b.style.setProperty('--hc', hue(s)); });
+    if (s) { const first = s.links.map((id) => IDX.get(id)).filter((x) => x != null)[0]; const b = first != null && root.querySelector(`.cf-idea[data-i="${first}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+  }
+  function banner() {
+    const s = lead();
+    $('[data-banner]').innerHTML = s ? `<small>${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED · LEADING THE FIRE'}</small><h2>${esc(s.title)}</h2><p>${esc(logline(s))}</p><div class="row">${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}<span class="chip" style="color:#ff6f91">♥ ${s.love}</span><span class="chip">by ${esc(s.name)}</span></div>`
+      : `<small>THE FIRE IS WAITING</small><h2>Tell the first story</h2><p>Pick a hero and what they want. The most loved story leads; faculty lock the final one.</p>`;
+  }
+  function meter() {
+    const l = level(), n = ST.length, next = LVS[l];
+    $('.cf-meter .lvl').textContent = '🔥 FIRE LV ' + l; $('.cf-meter .bar').innerHTML = LVS.map((_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+    $('.cf-meter small').textContent = next ? `${n} stor${n === 1 ? 'y' : 'ies'} told · ${next - n} more and the fire grows` : `${n} stories · full blaze`;
+    if (lastLv && l > lastLv) { const d = document.createElement('div'); d.className = 'cf-lvup'; d.innerHTML = `<b>FIRE LV ${l}</b>`; root.appendChild(d); setTimeout(() => d.remove(), 2300); sfx.rise(); } lastLv = l;
+  }
+  function paint(born) { lanterns(born); banner(); meter(); if (cur) { const c = ST.find((x) => x.id === cur.id); if (c && $('[data-ov="read"]').classList.contains('on')) openStory(c, true); } }
+  $('[data-banner]').onclick = () => { const s = lead(); s ? openStory(s) : openComposer(); };
+  $('.cf-lans').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openStory(ST.find((x) => x.id === +b.dataset.s)); });
+  $('.cf-ideas').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-i]'); if (b) { HOT = { idea: +b.dataset.i }; paintHot(); } });
+  $('.cf-ideas').addEventListener('pointerleave', () => { HOT = null; paintHot(); });
+
+  /* ---------- reader ---------- */
+  function openStory(s, quiet) {
+    cur = s; if (!quiet) sfx.open(); const L = lead() === s, p = person(s.key), sh = $('[data-ov="read"] .cf-sheet');
+    sh.style.setProperty('--rim', hue(s));
+    sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button>${L ? `<p class="kick">${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED RIGHT NOW'}</p>` : ''}<h2>${esc(s.title)}</h2>
+      <div class="by">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}<b>${esc(s.name)}</b>${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div>
+      <p class="one">${esc(logline(s))}</p>
+      <div class="beats">${[['World', s.world], ['The hero', s.heroName ? `${s.heroName}, ${s.hero}` : cap(s.hero)], ['Wants', s.goal], ['In the way', s.wall], ['The twist', s.twist], ['The ending', s.end]].filter((x) => x[1]).map(([k, v]) => `<div><b>${k}</b><span>${esc(v)}</span></div>`).join('')}</div>
+      ${s.links.length ? `<p class="ah">Ideas this story grows from</p><div class="links">${s.links.map((id) => { const d = ideas[IDX.get(id)]; return d ? `<figure><img src="${esc(d.thumb)}" alt=""><figcaption>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</figcaption></figure>` : ''; }).join('')}</div>` : ''}
+      <p class="ah">Your reaction</p><div class="reacts">${CAP === 'viewer' ? '' : `<button class="cb l" data-r="1" aria-pressed="${s.my === 1}">♥ Love it <span>${s.love}</span></button><button class="cb" data-r="2" aria-pressed="${s.my === 2}">〜 Maybe <span>${s.may}</span></button><button class="cb" data-r="3" aria-pressed="${s.my === 3}">⊘ Not for us <span>${s.no}</span></button>`}${staff() ? `<button class="cb pri lock" data-lock>${s.locked ? '★ Unlock' : '★ Lock as our story'}</button>` : ''}${s.mine || CAP === 'admin' ? '<button class="cb del" data-del>Remove</button>' : ''}</div>
+      <div class="stk">${STK.map(([e, m]) => `<button class="cp" data-st="${e}" aria-pressed="${s.mySt.includes(e)}" title="${esc(m)}" aria-label="${esc(m)}">${e}<small>${s.st[e] || ''}</small><em>${esc(m)}</em></button>`).join('')}</div>
+      <p class="ah">Around the fire · ${s.comments.length} comment${s.comments.length === 1 ? '' : 's'}</p><div class="cm">${s.comments.map((c) => { const q = person(c.key); return `<div class="c">${q.hero ? `<img src="assets/lz/avp${q.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(c.name)}</b>${STK.some((x) => x[0] === c.body) ? `<span class="s">${c.body}</span>` : esc(c.body)}</div></div>`; }).join('') || '<p class="mut">Be the first: add a scene, a character or a question.</p>'}</div>
+      ${CAP === 'viewer' ? '' : `<div class="crow"><input data-cin placeholder="Add a scene, a twist, a question…" aria-label="Comment" maxlength="500"><button class="cb pri" data-cgo>Add</button></div><div class="stk sm">${STK.map(([e, m]) => `<button class="cp" data-cs="${e}" title="Reply with: ${esc(m)}" aria-label="Reply with ${esc(m)}">${e}</button>`).join('')}</div>`}`;
+    $('[data-ov="read"]').classList.add('on');
+  }
+  const closeOv = (k) => $(`[data-ov="${k}"]`).classList.remove('on');
+  $('[data-ov="read"]').addEventListener('click', async (e) => {
+    if (e.target.matches('.cf-ov,.cf-sw') || e.target.closest('[data-x]')) return closeOv('read');
+    const s = cur; if (!s) return;
+    const r = e.target.closest('[data-r]'); if (r) { const v = +r.dataset.r, nv = s.my === v ? 0 : v, k = ['', 'love', 'may', 'no']; if (s.my) s[k[s.my]]--; s.my = nv || null; if (nv) s[k[nv]]++; sfx.love(); paint(); openStory(s, true); const d = await rpc('prod_lz_story_react', { p_event: event.id, p_story: s.id, p_v: nv }); if (!d.ok) toast(d.error || 'Not saved'); return; }
+    const st = e.target.closest('[data-st]'); if (st) { const k = st.dataset.st, i = s.mySt.indexOf(k); if (i < 0) { s.mySt.push(k); s.st[k] = (s.st[k] || 0) + 1; } else { s.mySt.splice(i, 1); s.st[k]--; } sfx.soft(); openStory(s, true); const d = await rpc('prod_lz_story_sticker', { p_event: event.id, p_story: s.id, p_e: k }); if (!d.ok) toast(d.error || 'Not saved'); return; }
+    const cs = e.target.closest('[data-cs]'); if (cs) { sfx.soft(); const d = await rpc('prod_lz_story_comment', { p_event: event.id, p_story: s.id, p_body: cs.dataset.cs }); if (!d.ok) return toast(d.error || 'Not saved'); if (d.pv) { s.comments.push({ key: ME, name: 'You', body: cs.dataset.cs }); openStory(s, true); } else reload(); return; }
+    if (e.target.closest('[data-cgo]')) { const inp = $('[data-cin]'), v = inp.value.trim(); if (!v) return; inp.value = ''; sfx.soft(); const d = await rpc('prod_lz_story_comment', { p_event: event.id, p_story: s.id, p_body: v }); if (!d.ok) return toast(d.error || 'Not saved'); if (d.pv) { s.comments.push({ key: ME, name: 'You', body: v }); openStory(s, true); } else reload(); return; }
+    if (e.target.closest('[data-lock]')) { const on = !s.locked, d = await rpc('prod_lz_story_lock', { p_event: event.id, p_story: s.id, p_on: on }); if (!d.ok) return toast(d.error || 'Not saved'); sfx.rise(); burst = 2; toast(on ? `"${s.title}" is locked: the whole game now follows it.` : 'Unlocked. The most loved story leads again.'); if (d.pv) { ST.forEach((x) => { x.locked = false; }); s.locked = on; paint(); openStory(s, true); } else reload(); return; }
+    const del = e.target.closest('[data-del]'); if (del) { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Tap again to remove'; return; } const d = await rpc('prod_lz_story_delete', { p_event: event.id, p_story: s.id }); if (!d.ok) return toast(d.error || 'Could not remove'); closeOv('read'); toast('Removed.'); if (!d.pv) reload(); }
+  });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-cin]')) root.querySelector('[data-cgo]')?.click(); });
+
+  /* ---------- composer: dropdowns, genres, ideas ---------- */
+  let gen = new Set(), links = new Set();
+  const form = $('[data-ov="write"] form');
+  function openComposer() {
+    if (CAP === 'viewer') return toast('View-only access.');
+    gen = new Set(); links = new Set();
+    const sel = (k) => { const [lab, sub, opts] = LISTS[k]; return `<div class="fld ${k === 'world' ? 'w' : ''}"><label for="cf_${k}">${lab}<small>${sub}</small></label><select id="cf_${k}" data-k="${k}"><option value="">Choose…</option>${opts.map((o) => `<option>${esc(o)}</option>`).join('')}<option value="__own">✎ Write my own…</option></select><input data-own="${k}" placeholder="Write it in one line" maxlength="160" hidden></div>`; };
+    form.innerHTML = `<button type="button" class="cb x" data-x aria-label="Close">✕</button><h2>Tell a story</h2><p class="mut">Pick from the lists, or choose <b>✎ Write my own…</b> to type your own line. A title, a hero and what they want is enough to start.</p>
+      <p class="ah">Genres · pick as many as fit</p><div class="gen">${GENRES.map((g) => `<button type="button" class="cp" data-g="${g}" aria-pressed="false">${g}</button>`).join('')}</div>
+      <p class="ah">The story</p><div class="form"><div class="fld w"><label for="cf_title">Title<small>short and mysterious works best</small></label><input id="cf_title" maxlength="60" placeholder="e.g. The Last Signal"></div>${sel('world')}${sel('hero')}<div class="fld"><label for="cf_heroName">Hero name<small>optional</small></label><input id="cf_heroName" maxlength="40" placeholder="e.g. Mira"></div>${sel('goal')}${sel('wall')}${sel('twist')}${sel('end')}</div>
+      <p class="ah">Ideas from the map this story uses · each one sends its energy to your story</p><div class="pick">${ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" aria-pressed="false" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span></button>`).join('')}</div>
+      <div class="live"></div><div class="power"><span>Story power</span><div class="bar">${PARTS.map(() => '<i></i>').join('')}</div><span class="pn"></span></div>
+      <div class="foot"><button type="button" class="cb" data-dice>🎲 Surprise me</button><button type="submit" class="cb pri">✦ Add to the campfire</button></div>`;
+    live(); $('[data-ov="write"]').classList.add('on'); setTimeout(() => root.querySelector('#cf_title')?.focus(), 100);
+  }
+  const val = (k) => { const s = root.querySelector('#cf_' + k); if (!s) return ''; if (s.tagName === 'INPUT') return s.value.trim(); return s.value === '__own' ? root.querySelector(`[data-own="${k}"]`).value.trim() : s.value; };
+  const draft = () => ({ title: val('title'), heroName: val('heroName'), ...Object.fromEntries(PARTS.map((k) => [k, val(k)])) });
+  function live() { const d = draft(), n = PARTS.filter((k) => d[k]).length; form.querySelector('.live').innerHTML = `<small>YOUR STORY IN ONE LINE · it writes itself as you choose</small>${esc(logline(d) || 'Pick a hero and what they want, and your story line appears here.')}`; form.querySelectorAll('.power i').forEach((x, i) => x.classList.toggle('on', i < n)); form.querySelector('.pn').textContent = n + ' / 6'; }
+  form.addEventListener('change', (e) => { const k = e.target.dataset.k; if (k) { const o = root.querySelector(`[data-own="${k}"]`); o.hidden = e.target.value !== '__own'; if (!o.hidden) o.focus(); } live(); });
+  form.addEventListener('input', live);
+  form.addEventListener('click', (e) => {
+    if (e.target.closest('[data-x]')) return closeOv('write');
+    const g = e.target.closest('[data-g]'); if (g) { const k = g.dataset.g; gen.has(k) ? gen.delete(k) : gen.add(k); g.setAttribute('aria-pressed', gen.has(k)); sfx.soft(); return; }
+    const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; links.has(i) ? links.delete(i) : links.add(i); l.setAttribute('aria-pressed', links.has(i)); sfx.zap(); return; }
+    if (e.target.closest('[data-dice]')) { PARTS.forEach((k) => { const s = root.querySelector('#cf_' + k); if (!s.value || (s.value === '__own' && !root.querySelector(`[data-own="${k}"]`).value)) { const o = LISTS[k][2]; s.value = o[Math.floor(Math.random() * o.length)]; root.querySelector(`[data-own="${k}"]`).hidden = true; } }); if (!gen.size) { const a = GENRES[Math.floor(Math.random() * 6)]; gen.add(a); form.querySelector(`[data-g="${a}"]`).setAttribute('aria-pressed', 'true'); } live(); sfx.soft(); }
+  });
+  $('[data-ov="write"]').addEventListener('click', (e) => { if (e.target.matches('.cf-ov,.cf-sw')) closeOv('write'); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const d = draft(); if (!d.title || !d.hero || !d.goal) return toast('A title, a hero and what they want is enough to start.');
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Lighting…';
+    const payload = { ...d, gen: [...gen], links: [...links].map((i) => ideas[i].id).filter((x) => typeof x === 'number') };
+    const r = await rpc('prod_lz_story_add', { p_event: event.id, p_story: payload }); btn.disabled = false; btn.textContent = '✦ Add to the campfire';
+    if (!r.ok) return toast(r.error || 'Could not save');
+    closeOv('write'); burst = 2.4; flash = 1; sfx.rise();
+    let id = r.id; if (r.pv) { id = (ST.reduce((a, x) => Math.max(a, x.id), 0) || 0) + 1; ST.push({ id, key: ME, name: 'You', mine: true, ...d, gen: [...gen], links: payload.links, love: 0, may: 0, no: 0, my: null, st: {}, mySt: [], comments: [], locked: false }); paint(id); } else { await load(); paint(id); }
+    GROW[id] = 0; HOT = { story: id }; paintHot(); setTimeout(() => { HOT = null; paintHot(); }, 3400);
+    toast(payload.links.length ? `Your story is lit. ${payload.links.length} idea${payload.links.length > 1 ? 's are' : ' is'} feeding it.` : 'Your story is lit above the fire.');
+  });
+  $('[data-tell]').onclick = openComposer;
+  $('[data-back]').onclick = () => close();
+
+  /* ---------- the fire: a flame shader (WebGL) over the stone pit, with embers ---------- */
+  const fc = $('.cf-fire'), lc = $('.cf-links'), ec = $('.cf-fx'), lx = lc.getContext('2d'), ex = ec.getContext('2d');
+  const DPR = Math.min(devicePixelRatio || 1, 1.5); let FW = 0, FH = 0, gl = null, prog = null, uT, uR, uS;
+  function initGL() {
+    gl = fc.getContext('webgl', { premultipliedAlpha: true, alpha: true }); if (!gl) return;
+    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const fs = `precision mediump float;uniform float t;uniform vec2 r;uniform float s;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/max(.35,s);
+ float T=t*2.3;float nz=fbm(vec2(x*3.6,y*4.2-T))+.5*fbm(vec2(x*7.,y*8.-T*1.7))-.25;
+ x+=(nz-.5)*.28*y;
+ float cone=1.-smoothstep(0.,1.,abs(x)*1.75/(1.1-y*.95+.02));
+ float f=cone*(1.-y*1.05);
+ f=f*1.5-.24+(nz-.5)*(.5+1.1*y);
+ f=clamp(f*smoothstep(0.,.35,cone),0.,1.);
+ vec3 c=vec3(1.35*f,1.05*f*f*f+.12*f,pow(f,7.)*.9);
+ c=mix(vec3(.9,.18,.02)*f,c,smoothstep(.05,.45,f));
+ gl_FragColor=vec4(c,clamp(f*1.3,0.,1.));}`;
+    const sh = (tp, src) => { const o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return; }
+    gl.useProgram(prog); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uT = gl.getUniformLocation(prog, 't'); uR = gl.getUniformLocation(prog, 'r'); uS = gl.getUniformLocation(prog, 's');
+  }
+  function sizeFire() { const m = PORT(); FW = m ? 200 : 300; FH = m ? 300 : 440; fc.width = FW * DPR; fc.height = FH * DPR; fc.style.width = FW + 'px'; fc.style.height = FH + 'px'; fc.style.left = (FX - FW / 2) + 'px'; fc.style.top = (FY - FH - (m ? 10 : 18)) + 'px'; if (gl) gl.viewport(0, 0, fc.width, fc.height); }
+  function drawFire(T) { if (!gl) return; const l = level(), s = 0.66 + l * 0.06 + (burst > 0 ? 0.25 : 0) + Math.sin(T * 7) * 0.015; gl.uniform1f(uT, T); gl.uniform2f(uR, fc.width, fc.height); gl.uniform1f(uS, Math.min(1.15, s)); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  const E = [], ember = () => ({ x: FX + (Math.random() - 0.5) * (PORT() ? 40 : 70), y: FY - (PORT() ? 70 : 110), vx: (Math.random() - 0.5) * 40, vy: -(60 + Math.random() * 120) * (burst > 0 ? 1.8 : 1), s: 0.8 + Math.random() * 1.8, life: 0, max: 1.6 + Math.random() * 2.6, ph: Math.random() * 6.28 });
+
+  /* ---------- electric links: from each idea the story uses, straight up into the story ---------- */
+  function paths() {
+    const P = [], ib = $$('.cf-idea').map((b) => b.getBoundingClientRect()), dk = $('.cf-dock').getBoundingClientRect();
+    ST.forEach((s) => { const l = LAN.find((x) => x.s.id === s.id); if (!l) return; const r = l.el.querySelector('.card').getBoundingClientRect(), hot = !!HOT && (HOT.story === s.id || (HOT.idea != null && s.links.includes(ideas[HOT.idea]?.id)));
+      s.links.forEach((id, j) => { const k = IDX.get(id), b = ib[k]; if (!b) return; const sx = Math.min(Math.max(b.left + b.width / 2, dk.left + 14), dk.right - 14), st = [sx, b.top + 2], en = [r.left + r.width / 2 + (j - (s.links.length - 1) / 2) * 10, r.bottom - 2], c = [(st[0] + en[0]) / 2 + (en[0] - st[0]) * 0.15, Math.min(st[1], en[1]) + (Math.abs(st[1] - en[1]) * 0.45)];
+        const pts = []; for (let i = 0; i <= 36; i++) { const t = i / 36, u = 1 - t; pts.push([u * u * st[0] + 2 * u * t * c[0] + t * t * en[0], u * u * st[1] + 2 * u * t * c[1] + t * t * en[1]]); } P.push({ pts, c: hue(s), hot, id: s.id }); }); });
+    return P;
+  }
+  function drawLinks(T, dt) {
+    lx.clearRect(0, 0, innerWidth, innerHeight); const P = paths(), any = !!HOT;
+    P.forEach((p, pi) => { const g = GROW[p.id] == null ? 1 : Math.min(1, GROW[p.id]), n = Math.max(2, Math.floor(p.pts.length * g)), pts = p.pts.slice(0, n), a = p.hot ? 1 : any ? 0.07 : 0.28;
+      lx.globalCompositeOperation = 'lighter'; lx.lineCap = 'round'; lx.lineJoin = 'round';
+      lx.globalAlpha = a * 0.35; lx.strokeStyle = p.c; lx.lineWidth = p.hot ? 8 : 4; lx.beginPath(); pts.forEach(([x, y], i) => (i ? lx.lineTo(x, y) : lx.moveTo(x, y))); lx.stroke();
+      const seed = Math.floor(T * 14) + pi * 7; lx.globalAlpha = a; lx.lineWidth = p.hot ? 1.8 : 1.1; lx.strokeStyle = p.hot ? '#fff' : p.c; lx.beginPath();
+      pts.forEach(([x, y], i) => { const j = i % 3 ? 0 : ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1) * (p.hot ? 7 : 4), q = pts[Math.min(i + 1, pts.length - 1)], dx = q[0] - x, dy = q[1] - y, L = Math.hypot(dx, dy) || 1; const qx = x - dy / L * j, qy = y + dx / L * j; i ? lx.lineTo(qx, qy) : lx.moveTo(qx, qy); }); lx.stroke();
+      const dots = g >= 1 ? (p.hot ? 4 : 2) : 0; for (let d = 0; d < dots; d++) { const t = ((T * (p.hot ? 0.34 : 0.18) + d / dots + pi * 0.13) % 1), [x, y] = pts[Math.floor(t * (pts.length - 1))], r = p.hot ? 4 : 2.6, gr = lx.createRadialGradient(x, y, 0, x, y, r * 4); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, p.c); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.globalAlpha = Math.min(1, a * 1.6); lx.fillStyle = gr; lx.beginPath(); lx.arc(x, y, r * 4, 0, 6.283); lx.fill(); }
+      if (g < 1) { const [x, y] = pts[pts.length - 1], gr = lx.createRadialGradient(x, y, 0, x, y, 18); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, p.c); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.globalAlpha = 1; lx.fillStyle = gr; lx.beginPath(); lx.arc(x, y, 18, 0, 6.283); lx.fill(); } });
+    Object.keys(GROW).forEach((k) => { GROW[k] += dt * 0.5; if (GROW[k] >= 1) delete GROW[k]; });
+    lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- loop ---------- */
+  let mx = 0, my = 0, px = 0, py = 0, t0 = performance.now(), nextPop = 0, raf = 0;
+  const onMove = (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; };
+  function size() { layout(); [lc, ec].forEach((c) => { c.width = innerWidth * DPR; c.height = innerHeight * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); }); sizeFire(); }
+  function frame(now) {
+    if (!alive) return; raf = requestAnimationFrame(frame); if (document.hidden) return;
+    const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; const T = now / 1000;
+    px += (mx - px) * 0.06; py += (my - py) * 0.06; $('.cf-bg').style.transform = `translate(${-px * 26}px,${-py * 14}px) scale(1.07)`; $('.cf-front').style.transform = `translate(${-px * 60}px,${-py * 30}px) scale(1.1)`;
+    if (burst > 0) burst -= dt; if (flash > 0) flash -= dt * 1.2;
+    root.style.setProperty('--fl', (0.72 + Math.sin(T * 7.3) * 0.06 + Math.sin(T * 13.1) * 0.05 + Math.sin(T * 2.1) * 0.06 + (burst > 0 ? 0.25 : 0) + Math.max(0, flash) * 0.5).toFixed(3));
+    place(T); drawFire(T); drawLinks(T, dt);
+    if (T > nextPop) { pop(); nextPop = T + 0.25 + Math.random() * 1.6; }
+    ex.clearRect(0, 0, innerWidth, innerHeight); ex.globalCompositeOperation = 'lighter';
+    const want = (PORT() ? 30 : 60) * (burst > 0 ? 2.5 : 1); while (E.length < want) E.push(ember());
+    for (let i = E.length - 1; i >= 0; i--) { const p = E[i]; p.life += dt; p.x += (p.vx + Math.sin(T * 2 + p.ph) * 16) * dt; p.y += p.vy * dt; if (p.life > p.max || p.y < -10) { E.splice(i, 1); continue; }
+      const a = 1 - p.life / p.max, r = p.s * (1 + a), g = ex.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3); g.addColorStop(0, `rgba(255,235,170,${a})`); g.addColorStop(0.4, `rgba(255,140,40,${a * 0.6})`); g.addColorStop(1, 'rgba(255,80,0,0)'); ex.fillStyle = g; ex.beginPath(); ex.arc(p.x, p.y, r * 3, 0, 6.283); ex.fill(); }
+    ex.globalCompositeOperation = 'source-over';
+  }
+  const onKey = (e) => { if (e.key !== 'Escape') return; const o = $$('.cf-ov.on'); if (o.length) o.forEach((x) => x.classList.remove('on')); else close(); };
+  function close() { alive = false; cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('resize', size); removeEventListener('pointermove', onMove); removeEventListener('keydown', onKey); root.classList.add('out'); setTimeout(() => root.remove(), 380); if (onClose) onClose(ST); }
+  addEventListener('resize', size); addEventListener('pointermove', onMove); addEventListener('keydown', onKey);
+  if (!(await load())) { root.remove(); return null; }
+  initGL(); dock(); size(); paint(); lastLv = level(); raf = requestAnimationFrame(frame); sfx.open();
+  poll = setInterval(() => { if (!$$('.cf-ov.on').length && !document.hidden) reload(); }, 30000);
+  if (ctx.compose) setTimeout(openComposer, 600);
+  return { close };
+}

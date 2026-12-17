@@ -464,3 +464,31 @@ a.btn{text-decoration:none}
 .rec{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .recdot{font-size:12.5px;color:#ff8f8f}.recdot:before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#ff4d4d;animation:tpulse 1s infinite}
 @media (max-width:760px){#rail{height:auto;min-height:90px;align-items:flex-start;padding:8px 10px}.mate small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px}#cta{top:auto;bottom:258px;font-size:12px}.pfh{grid-template-columns:1fr}.pfst{height:230px}.pffig{height:170px}.isles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v28: dotted branch lights, campfire portal, HD badges */
+.tdots{fill:none;stroke-width:5.5;stroke-linecap:round;stroke-dasharray:0 17;animation:tdf 1.5s linear infinite;opacity:.95}
+.tdots.glo{stroke-width:13;opacity:.55;filter:url(#dg)}
+.tspark{fill:none;stroke-width:11;stroke-linecap:round;stroke-dasharray:0 190;animation:tsp 2.6s linear infinite;filter:drop-shadow(0 0 6px #fff)}
+@keyframes tdf{to{stroke-dashoffset:-17}}@keyframes tsp{to{stroke-dashoffset:-190}}
+.cfportal{position:absolute;left:0;top:0;width:300px;height:250px;display:grid;justify-items:center;align-content:end;padding:0 0 4px;pointer-events:auto;cursor:pointer;z-index:4;transition:filter .3s}
+.cfportal:hover{filter:brightness(1.2) drop-shadow(0 0 30px rgba(255,150,50,.8))}
+.cfp-glow{position:absolute;left:50%;top:44%;width:420px;height:300px;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,150,50,.55),rgba(255,110,30,.18) 45%,transparent 75%);mix-blend-mode:screen;animation:cfpf 2.4s ease-in-out infinite;pointer-events:none}
+.cfp-pit{position:absolute;left:50%;bottom:44px;width:250px;translate:-50% 0;filter:drop-shadow(0 18px 20px rgba(0,0,0,.6))}
+.cfp-fl{position:absolute;left:50%;bottom:118px;width:120px;height:150px;translate:-50% 0;pointer-events:none;mix-blend-mode:screen}
+.cfp-fl i{position:absolute;left:50%;bottom:0;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;translate:-50% 0;transform-origin:50% 100%;filter:blur(3px)}
+.cfp-fl i:nth-child(1){width:110px;height:140px;background:radial-gradient(ellipse at 50% 85%,#ffdf7a,#ff8a1a 45%,rgba(255,60,0,0) 72%);animation:cff1 .8s ease-in-out infinite alternate}
+.cfp-fl i:nth-child(2){width:74px;height:120px;background:radial-gradient(ellipse at 50% 88%,#fff3c0,#ffb347 40%,rgba(255,110,0,0) 70%);animation:cff2 .62s ease-in-out infinite alternate}
+.cfp-fl i:nth-child(3){width:40px;height:78px;background:radial-gradient(ellipse at 50% 90%,#fff,#ffe9a0 45%,rgba(255,180,60,0) 72%);animation:cff1 .45s ease-in-out infinite alternate}
+.cfp-fl i:nth-child(4){width:60px;height:96px;left:38%;background:radial-gradient(ellipse at 50% 85%,#ffc65c,#ff6a00 50%,rgba(255,60,0,0) 72%);animation:cff2 .9s ease-in-out infinite alternate-reverse}
+@keyframes cff1{from{scale:1 1;rotate:-4deg}to{scale:.9 1.14;rotate:4deg}}@keyframes cff2{from{scale:1.06 .94;rotate:5deg}to{scale:.88 1.1;rotate:-5deg}}@keyframes cfpf{50%{opacity:.7;scale:1.06}}
+.cfp-sp{position:absolute;left:50%;bottom:170px;width:0;height:0}
+.cfp-sp i{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe3a0;box-shadow:0 0 8px #ff9a3c;animation:cfsp 2.4s linear infinite;opacity:0}
+.cfp-sp i:nth-child(2){left:-20px;animation-delay:-.4s}.cfp-sp i:nth-child(3){left:18px;animation-delay:-.9s}.cfp-sp i:nth-child(4){left:-8px;animation-delay:-1.3s}.cfp-sp i:nth-child(5){left:26px;animation-delay:-1.7s}.cfp-sp i:nth-child(6){left:-30px;animation-delay:-2.1s}
+@keyframes cfsp{0%{opacity:0;translate:0 0}15%{opacity:1}100%{opacity:0;translate:14px -150px}}
+.cfportal b{position:relative;padding:3px 14px;font:700 15px "Chakra Petch",sans-serif;letter-spacing:.16em;color:#ffe3ad;background:rgba(3,12,18,.88);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);box-shadow:inset 0 -2px 0 #ff9a3c;text-shadow:0 0 12px rgba(255,150,50,.8)}
+.cfportal small{position:relative;font:700 11px Inter;color:#ffcf9a;text-shadow:0 1px 4px #000}
+.cfb{box-shadow:inset 0 0 0 1px rgba(255,154,60,.6),0 0 18px rgba(255,140,40,.35)}
+.bdge .hex:has(img){clip-path:none;background:none;width:86px;height:86px}
+.bdge.on .hex:has(img){background:none;box-shadow:none;filter:drop-shadow(0 0 14px rgba(255,180,70,.75))}
+.bdge:not(.on) .hex img{filter:grayscale(1) brightness(.4) contrast(1.1)}
+.bdge:not(.on) .hex:has(img)::after{content:"🔒";position:absolute;right:4px;bottom:4px;font-size:16px}

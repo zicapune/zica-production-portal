@@ -1,6 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
+import { openCampfire } from './campfire.js?v=28';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -48,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=27').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=27">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=28').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=28">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -94,7 +95,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   /* ---------- state ---------- */
   let ACK = {};   // roster id -> acknowledged topic ids (from the Unreal tracker, via the bridge)
-  let ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {}, ISLE = {}, CLIPS = {}, MY_ISLE = null, MY_CLIP = null, CODE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
+  let STORIES = [], ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {}, ISLE = {}, CLIPS = {}, MY_ISLE = null, MY_CLIP = null, CODE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
   const myTopics = () => ACK[S?.roster_me] || [];
   const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
@@ -106,6 +107,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const fmtD = (d) => { try { return new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
   async function fetchAssets() {
     try { const { data } = await rpc('prod_lz_assets', { p_event: event.id }); ASSETS = (data?.assets || []).map((a) => ({ ...a, cat: CATKEY[a.category] || 'env' })); ELIG = data?.eligible || []; } catch (e) { ASSETS = []; }
+    try { const { data } = await rpc('prod_lz_stories', { p_event: event.id }); STORIES = data?.stories || []; } catch (e) { /* the campfire is a bonus */ }
     try { const { data } = await rpc('prod_lz_voices', { p_event: event.id }); VOICE = data?.voices || {}; SAYAS = data?.sayas || {}; ISLE = data?.islands || {}; CLIPS = data?.clips || {}; MY_ISLE = data?.mine_island || null; MY_CLIP = data?.mine_clip || null; } catch (e) { /* ok */ }
   }
   async function fetchAcks() { try { const { data } = await rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
@@ -138,7 +140,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -187,11 +189,22 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     return { x: b.x + b.side * (RGR + 30 + PW / 2 + col * PW), y: b.y + 10 + (row - (rows - 1) / 2) * PH };
   }
   function drawTree() {
-    svg.innerHTML = `<path class="dots" d="M0,${TOP + 1420 * TS} L0,${TOP + 330 * TS}" stroke="#fff4d6" style="stroke-dasharray:0 20;opacity:.9"/><g id="lnk"></g>`;
+    const W = (x, y) => [((x - 512) * TS).toFixed(1), (TOP + y * TS).toFixed(1)];
+    const smooth = (P) => { const q = P.map((a) => W(a[0], a[1]).map(Number)); let d = `M${q[0][0]},${q[0][1]}`; for (let i = 0; i < q.length - 1; i++) { const p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)]; d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return d; };
+    const TRK = [[510, 1400], [510, 1100], [510, 900]];
+    const BRP = { sty: [[510, 900], [495, 700], [475, 560], [470, 450], [490, 360], [510, 323]], env: [[505, 880], [470, 700], [455, 560], [420, 480], [370, 455], [325, 450]], chr: [[519, 880], [554, 700], [569, 560], [604, 480], [654, 455], [699, 450]], prp: [[505, 880], [470, 780], [440, 705], [360, 680], [290, 675]], bp: [[519, 880], [554, 780], [584, 705], [664, 680], [734, 675]], lfx: [[505, 1000], [480, 960], [420, 945], [365, 950]], ui: [[519, 1000], [544, 960], [604, 945], [659, 950]] };
+    let g = `<defs><filter id="dg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
+    const line = (d, c, i) => `<path class="tdots glo" d="${d}" stroke="${c}" style="animation-delay:${-i * 0.37}s"/><path class="tdots" d="${d}" stroke="#fff8e6" style="animation-delay:${-i * 0.37}s"/><path class="tspark" d="${d}" stroke="${c}" style="animation-delay:${-i * 0.61}s"/>`;
+    g += line(smooth(TRK), '#ffcf5a', 0);
+    Object.entries(BRP).forEach(([k, P], i) => { g += line(smooth(P), CATS[k] ? CATS[k].c : '#ffcf5a', i + 1); });
+    svg.innerHTML = g + '<g id="lnk"></g>';
     const im = document.createElement('img'); im.className = 'treeimg'; im.src = 'assets/lz/tree.webp'; im.alt = ''; im.draggable = false; im.style.cssText = `width:${1024 * TS}px;transform:translate(${-512 * TS}px,${TOP}px)`; world.insertBefore(im, svg);
     ['s', 'f'].forEach((k) => { const g = document.createElement('img'); g.className = 'treeglow ' + k; g.src = 'assets/lz/tree_glow.webp'; g.alt = ''; g.draggable = false; g.style.cssText = im.style.cssText; world.insertBefore(g, svg); });
     BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, svg.nextSibling);
       const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rbtn'; rb.setAttribute('aria-label', 'Open ' + CATS[b.k].n); rb.style.cssText = `width:${RGR * 2}px;height:${RGR * 2}px;transform:translate(${b.x - RGR}px,${b.y - RGR}px);--c:${CATS[b.k].c}`; rb.onclick = () => { if (!moved) catPanel(b.k); }; world.appendChild(rb); });
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-50%) translate(${PORT ? 330 : 660}px,${TB - 190}px) scale(1.5)`;   // beside the foot of the tree
+    cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit" src="assets/lz/campfire_pit.webp" alt=""><span class="cfp-fl"><i></i><i></i><i></i><i></i></span><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
+    cp.onclick = () => { if (!moved) openCF(); }; world.appendChild(cp);
     const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t;
     BR.forEach((b) => { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; });
   }
@@ -320,7 +333,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const BADGES = [['spark', '⚡', 'First spark', 'Drop your first idea on the map'], ['loved', '💗', 'Most loved', 'Have the most loved ideas, or a batch favourite'], ['storyteller', '🔥', 'Storyteller', 'Tell your first story at the Story Campfire'], ['canon', '👑', 'Canon', 'Your story becomes the story of the game'], ['ontime', '⏱', 'On time', 'Deliver an asset before its deadline'], ['firsttry', '💎', 'First try', 'Get a step approved on the first try'], ['team', '🤝', 'Team player', 'Finish an asset together with teammates'], ['pathmaster', '🧭', 'Path master', 'Acknowledge every topic of one path']];
   function earned(c, mine) {
     const tp = ACK[c.id.slice(1)] || [], E = new Set();
-    if (c.items.length) E.add('spark'); if (c.star || c.items.some(isFav)) E.add('loved');
+    if (c.items.length) E.add('spark'); if (STORIES.some((x) => x.key === c.id)) E.add('storyteller'); if (STORIES.some((x) => x.key === c.id && x.locked)) E.add('canon'); if (c.star || c.items.some(isFav)) E.add('loved');
     if (mine.some((a) => (a.team || []).length > 1 && stepInfo(a).all.length && stepInfo(a).done === stepInfo(a).all.length)) E.add('team');
     if ((c.av.paths || []).some((k) => (TOPIC_PATHS[k] || []).length && TOPIC_PATHS[k].every((t) => tp.includes(t)))) E.add('pathmaster');
     return E;
@@ -331,7 +344,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button>
       <div class="pfh"><div class="pfst"><span class="pfaura"></span>${c.av.hero ? `<img class="pffig" src="assets/lz/av${c.av.hero}.webp" alt="">` : '<img class="pffig holo" src="assets/lz/av0.webp" alt="">'}<img class="pfisl" src="assets/lz/island_${isle}.webp" alt=""></div>
         <div class="pfi"><p class="pfk">${c.av.hero ? esc(hero[1]) : 'Hero not chosen yet'} · ${esc(ISL[isle][0])} island</p><h3>${esc(c.name)}</h3>${lv ? `<p class="pflv">Level ${lv}</p>` : ''}
-          <div class="pfs"><div><b>${c.items.length}</b>ideas</div><div><b>${c.loves}</b>♥ received</div><div><b>${c.items.filter((x) => x.ok).length}</b>approved</div><div><b>${mine.length}</b>assets</div><div><b>${E.size}/8</b>badges</div></div>
+          <div class="pfs"><div><b>${c.items.length}</b>ideas</div><div><b>${c.loves}</b>♥ received</div><div><b>${c.items.filter((x) => x.ok).length}</b>approved</div><div><b>${mine.length}</b>assets</div><div><b>${STORIES.filter((x) => x.key === c.id).length}</b>stories</div><div><b>${E.size}/8</b>badges</div></div>
           <div class="row">${(c.av.paths || []).map((k) => TR[k] ? `<span class="pfp" style="--c:${TR[k].c}"><img src="assets/lz/g_${k}.webp" alt="">${esc(TR[k].n)} <em>Lv ${pathLv(tp, k)}</em></span>` : '').join('')}</div>
           <div class="row">${CLIPS[c.id] || c.av.hero ? '<button class="btn" data-hi>🔊 Hear hello</button>' : ''}${me ? '<button class="btn pri" data-ed>Edit my hero</button>' : ''}</div></div></div>
       <p class="ah">Working on now</p>${mine.length ? `<div class="alist">${mine.map((a) => { const { all, done, now } = stepInfo(a), m = a.team.find((x) => x.name === c.name), h = holds(m, all); return `<button class="arow" data-a="${esc(a.id)}"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span class="ainf"><b>${esc(a.id)} · ${esc(shortName(a))}</b><small>${h.length === all.length ? 'All steps' : esc(h.join(', '))}${now ? ' · now: ' + esc(now) : ''}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''}</small><i class="pbar"><b style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></b></i></span></button>`; }).join('')}</div>` : `<p class="hello-s pfnone">Not assigned to an asset yet. ${(c.av.paths || []).length ? 'Faculty match students to assets by their paths.' : 'Picking paths helps the faculty match them to assets.'}</p>`}
@@ -344,11 +357,24 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function cta() {
     let b = $('#cta'); if (!b) { b = document.createElement('button'); b.id = 'cta'; b.className = 'hud'; R.appendChild(b); b.onclick = () => { const m = b._m; if (m && m[1]) m[1](); }; }
     const mineN = CREATORS.find((c) => S.roster.some((r) => r.mine && 'r' + r.id === c.id))?.items.length || 0, open = ASSETS.filter((a) => !(a.team || []).length).length, wait = ITEMS.filter((x) => !x.ok).length;
-    const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, ['🔥 Story Campfire opens soon: the batch writes the story the game follows', null]]
-      : [mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, ['🔥 Story Campfire opens soon: start thinking of the story our game should tell', null], ['🏆 Tap any hero to see their profile and badges', null]];
+    const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y' : 'ies'} at the Story Campfire · read and react` : '🔥 The Story Campfire is open: the batch writes the story the game follows', () => openCF()]]
+      : [mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y is' : 'ies are'} at the Story Campfire · tell yours` : '🔥 Tell the first story at the Story Campfire · earn the Storyteller badge', () => openCF(true)], ['🏆 Tap any hero to see their profile and badges', null]];
     const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; b.textContent = b._m[0]; b.classList.toggle('act', !!b._m[1]); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
     clearTimeout(ctaT); ctaT = setTimeout(() => alive && cta(), 7000);
   }
+  let CFO = null;
+  async function openCF(compose) {
+    if (CFO) return; const people = {};
+    S.roster.forEach((r) => { people['r' + r.id] = { name: r.name, hero: r.hero, ic: ISL[ISLE['r' + r.id]]?.[1] }; });
+    (S.others || []).forEach((o) => { people[o.key] = { name: o.name, hero: o.hero, ic: ISL[ISLE[o.key]]?.[1] }; });
+    CREATORS.forEach((c) => { if (!people[c.id]) people[c.id] = { name: c.name, hero: c.av.hero, ic: ISL[c.av.isle]?.[1] }; });
+    const me = S.roster.find((r) => r.mine); if (me && S.me) people['r' + me.id].hero = S.me.hero;
+    const ideas = [...S.ideas].sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || (b.love || 0) - (a.love || 0)).map((d) => ({ id: d.id, code: CODE[d.id], t: d.t, thumb: url(d.thumb || d.path), kind: d.kind, cat: d.cat }));
+    CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
+    if (!CFO) return;
+  }
+  function paintCF() { const n = STORIES.length, e = $('#cfpN'); if (e) e.textContent = n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tell yours` : 'tell the first story'; const b = $('#cfN'); if (b) { b.textContent = n; b.hidden = !n; } }
+  $('#cfBtn').onclick = () => openCF();
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
   function paintMissions() {
     const b = $('#miss'); if (!b) return; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.me));
@@ -459,7 +485,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   stage.addEventListener('click', (e) => { if (moved || !FOCUS || e.target.closest('.it,.pod,.stand,.cr,button,a,input,select,textarea')) return; FOCUS = null; ITEMS.forEach((x) => x.el.classList.remove('simon')); $('#notes').classList.remove('on'); paintBar(); });
   const onUp = (e) => { ptr.delete(e.pointerId); pinch = 0; stage.classList.remove('pan'); setTimeout(() => { moved = false; }, 0); };
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
-  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 110, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (512 * TS + (PORT ? 260 : 640)), (innerHeight - 220) / (1536 * TS + 240)));
+  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 10, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (512 * TS + (PORT ? 260 : 640)), (innerHeight - 200) / (1536 * TS + 520)));
 
   /* ---------- living loop ---------- */
   let px = 0, py = 0; const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
