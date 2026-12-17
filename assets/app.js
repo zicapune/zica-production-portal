@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=30';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=31';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -572,6 +572,23 @@ function uploadUi(box, file, run) {   // shows the live bar inside `box` (.uppro
   const onP = (l, t) => { const p = Math.min(100, Math.round(l / t * 100)), sp = l / Math.max(1, (Date.now() - t0) / 1000); bar.style.width = p + '%'; txt.textContent = p >= 100 ? 'Finishing up… saving and sending alerts' : `${p}% · ${fmtSize(l)} of ${fmtSize(t)} · ${fmtSize(sp)}/s`; };
   onP(0, file.size);
   return run(onP).finally(() => removeEventListener('beforeunload', warn));
+}
+/* Level Zero: finishing a step needs proof from Unreal (an in-engine screenshot or a short clip). It is saved to Drive with the asset, named like every other upload. */
+function lzProof(id, asset, stage, go) {
+  modal(`<div class="lzproof"><span class="eyebrow">UNREAL PROOF</span><h3>Show “${esc(stage)}” working in Unreal</h3>
+    <p class="muted">Attach an in-engine screenshot or a short screen recording of this step (viewport, level or play mode). It goes to Drive with your asset and your faculty sees it in review.</p>
+    <label class="btn upBtn" style="width:100%">📸 Choose screenshot or clip<input type="file" accept="image/*,video/*" hidden></label>
+    <div class="upprog" hidden><div class="bar"><b></b></div><span class="upt"></span></div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Tip: in Unreal press <b>F9</b> in the viewport for a screenshot (saved in Saved/Screenshots), or use Win + G to record a clip.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-x>Not now</button></div></div>`, (o, close) => {
+    const inp = $('input[type=file]', o);
+    inp.addEventListener('change', async () => {
+      const file = inp.files[0]; if (!file) return; if (!/^(image|video)\//.test(file.type)) { toast('Please choose a screenshot (image) or a clip (video).'); return; }
+      const lbl = $('.upBtn', o); lbl.style.pointerEvents = 'none'; lbl.style.opacity = '.6';
+      try { await uploadUi(o, file, (onP) => doUpload({ kind: 'asset', event: id, asset, file, note: `Unreal proof · ${stage}`, onP })); close(); toast('Proof saved. Finishing the step…'); go(); }
+      catch (er) { lbl.style.pointerEvents = ''; lbl.style.opacity = ''; $('.upprog', o).hidden = true; toast(er.message || 'Upload failed. Try again.'); }
+    });
+  });
 }
 function modal(html, wire) {
   const o = document.createElement('div'); o.className = 'mdl'; o.innerHTML = `<div class="mbox" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(o);
@@ -1313,7 +1330,9 @@ function wireEvent(id, k, FS) {
   main.addEventListener('input', (e) => { if (e.target.classList.contains('prog')) $('.pval', e.target.closest('.sbx')).textContent = e.target.value + '%'; });
   main.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-act]'); if (act) {
-      const card = act.closest('[data-asset]'), btns = $$('.stg button', card); btns.forEach((x) => { x.disabled = true; });
+      const card = act.closest('[data-asset]'), btns = $$('.stg button', card);
+      if (k === 'lz' && act.dataset.act === 'done' && !act.dataset.proved) { lzProof(id, card.dataset.asset, act.dataset.stage, () => { act.dataset.proved = '1'; act.click(); }); return; }   // Level Zero: show it working in Unreal before a step is finished
+      btns.forEach((x) => { x.disabled = true; });
       const a = act.dataset.act, rpc = a === 'start' ? sb.rpc('prod_stage_start', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage })
         : a === 'pause' ? sb.rpc('prod_stage_pause', { p_event: id }) : sb.rpc('prod_stage_done', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage });
       const { data } = await rpc; if (!data?.ok) { toast(data?.error || 'Could not do that.'); btns.forEach((x) => { x.disabled = false; }); return; }
@@ -1489,7 +1508,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=30'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=31'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { toast('Level Zero could not open. Please refresh.'); }

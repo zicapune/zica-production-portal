@@ -805,3 +805,5 @@ body.w-lz .banner .mascot{filter:drop-shadow(0 0 30px rgba(255,150,50,.6));anima
 body.w-lz .lzback{position:absolute;right:18px;bottom:18px;z-index:3;min-height:40px;padding:0 16px;background:rgba(3,12,18,.9);color:#eaf6f8;box-shadow:inset 0 0 0 1px rgba(67,214,232,.5)}
 body.w-lz .sec{background:rgba(3,12,18,.9)!important;color:#eaf6f8!important;border:0!important;box-shadow:inset 0 0 0 1px rgba(67,214,232,.45),inset 0 -2px 0 #ff9a3c!important;font-family:'Chakra Petch',sans-serif;letter-spacing:.1em;text-transform:uppercase;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);transform:none!important;border-radius:0!important}
 body.w-lz .brand img{filter:drop-shadow(0 0 8px rgba(67,214,232,.4))}
+body.w-lz .mbox{background:rgba(6,18,26,.96);color:#eaf6f8;border:0;border-radius:0;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);box-shadow:inset 0 0 0 1px rgba(67,214,232,.45),0 0 40px rgba(67,214,232,.2)}
+.lzproof h3{margin:6px 0 8px}.lzproof .eyebrow{color:#43d6e8;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.18em}

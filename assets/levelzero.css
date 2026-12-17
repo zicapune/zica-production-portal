@@ -111,7 +111,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #ctl button{width:44px;height:44px;display:grid;place-items:center;clip-path:var(--cut);background:var(--glass);box-shadow:inset 0 0 0 1px var(--ln);font-weight:800;font-size:19px}
 #ctl button:hover{background:rgba(67,214,232,.25)}
 .smp{position:fixed;right:clamp(10px,2vw,22px);top:128px;z-index:20;font-size:11px;color:#88a9b9;max-width:240px;text-align:right;margin:0}
-@media (max-width:760px){.brand p,.smp,.lbl{display:none}#top{padding:10px 10px 8px;gap:6px}.tools{gap:5px}.tools .btn{min-height:38px;padding:0 10px;font-size:12px}.seg .btn{min-height:32px}.brand img{width:40px;height:40px}#chips{top:112px;right:10px;left:10px}#rail{top:auto;bottom:162px;left:10px;right:10px;width:auto;height:76px;flex-direction:row;padding:6px 10px;border-radius:16px}#rail h2{display:none}.mate{width:58px}#ctl{top:160px;transform:none;right:10px}#ctl button{width:40px;height:40px}}
+@media (max-width:760px){.brand p,.smp,.lbl{display:none}#top{padding:10px 10px 8px;gap:6px}.tools{gap:5px}.tools .btn{min-height:38px;padding:0 10px;font-size:12px}.seg .btn{min-height:32px}.brand img{width:40px;height:40px}#chips{top:162px;right:10px;left:10px}#rail{top:auto;bottom:162px;left:10px;right:10px;width:auto;height:76px;flex-direction:row;padding:6px 10px;border-radius:16px}#rail h2{display:none}.mate{width:58px}#ctl{top:160px;transform:none;right:10px}#ctl button{width:40px;height:40px}}
 
 
 #bar{left:50%;bottom:14px;transform:translateX(-50%);width:min(880px,calc(100vw - 24px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);background:linear-gradient(180deg,rgba(67,214,232,.12),rgba(67,214,232,.02)),rgba(5,18,28,.92);box-shadow:inset 0 0 0 1px var(--ln);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -513,3 +513,23 @@ a.btn{text-decoration:none}
 .tktrunk.glo{opacity:1;-webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 8%,#000 16%,transparent 26%);mask-image:linear-gradient(0deg,transparent 0%,#000 8%,#000 16%,transparent 26%);-webkit-mask-size:100% 300%;mask-size:100% 300%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:tflow 3.6s linear infinite;filter:brightness(1.7)}
 .tk.tring{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--c) 70%,transparent)) drop-shadow(0 8px 10px rgba(0,0,0,.5))}
 .cfportal{transform-origin:50% 100%}
+
+/* v31: knots over every joint, a soft aura behind the tree, trails to the heroes, heroes grounded on their islands */
+.tknode{border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,190,.95),rgba(255,176,70,.7) 35%,rgba(67,214,232,.35) 68%,transparent);mix-blend-mode:screen;filter:blur(1.5px);animation:knot 2.8s ease-in-out infinite}
+.tknode.kn{background:radial-gradient(closest-side,rgba(255,236,180,.9),rgba(255,170,60,.55) 40%,rgba(67,214,232,.25) 70%,transparent)}
+@keyframes knot{50%{opacity:.7;scale:1.08}}
+.tkaura{background:radial-gradient(ellipse 50% 48% at 50% 55%,rgba(67,214,232,.16),rgba(255,180,80,.07) 45%,transparent 72%);mix-blend-mode:screen;animation:tpulse 6s ease-in-out infinite}
+.tdots.trail{stroke-width:4;opacity:.42;stroke-dasharray:0 22;animation-duration:2.4s}
+.stand::before{content:"";position:absolute;left:50%;bottom:-8px;width:132px;height:28px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.25) 60%,transparent);z-index:-1;pointer-events:none}
+.stand .aura{mix-blend-mode:screen}
+.cfp-glow{width:560px;height:420px;background:radial-gradient(closest-side,rgba(255,160,60,.65),rgba(255,110,30,.25) 45%,rgba(67,214,232,.12) 70%,transparent)}
+.cfportal::after{content:"";position:absolute;left:50%;bottom:30px;width:330px;height:90px;translate:-50% 0;border-radius:50%;border:3px solid rgba(255,190,100,.55);box-shadow:0 0 30px rgba(255,150,50,.7),inset 0 0 24px rgba(255,150,50,.5);animation:cfring 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes cfring{50%{scale:1.08;opacity:.6}}
+/* profile: hero stands on the island, close button always on top */
+.prof .btn.x{z-index:20}
+.pfst{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:auto;min-height:250px}
+.pffig{position:relative;left:auto;bottom:auto;translate:none;height:210px;z-index:2;margin-bottom:-74px}
+.pfisl{position:relative;left:auto;bottom:auto;translate:none;width:230px;z-index:1}
+.pfaura{bottom:70px}
+.pfst::after{content:"";position:absolute;bottom:62px;left:50%;width:110px;height:22px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);z-index:1}
+@media (max-width:760px){.prof>div{padding:16px 14px}.pffig{height:170px;margin-bottom:-60px}.pfisl{width:190px}.pfi h3{font-size:24px}.pfs div{min-width:64px;padding:5px 8px}.pfs b{font-size:17px}.bgrid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}.bdge .hex:has(img){width:70px;height:70px}}
