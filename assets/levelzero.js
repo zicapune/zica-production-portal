@@ -28,15 +28,16 @@ const VOICES = [['Warm', 'f', 1.08, 1], ['Bright', 'f', 1.3, 1.05], ['Calm', 'f'
 const HERO_G = { 1: 3, 2: 4, 3: 0, 4: 3, 5: 6, 6: 0, 7: 3, 8: 2 };   // default hello voice for each hero: male heroes speak in a male voice, female in a female one, Bolt as a robot
 function pickVoice(g) {
   if (!('speechSynthesis' in window)) return null;
-  const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)), F = /female|zira|samantha|victoria|karen|moira|tessa|veena|heera|aria|jenny|sonia|libby|natasha|susan|hazel|neerja|swara/i, M = /\bmale|david|daniel|alex|fred|rishi|ravi|guy|ryan|george|mark|prabhat|thomas|madhur/i;
-  const rank = (v) => (/natural|neural/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 3 : 0) + (/online/i.test(v.name) ? 1 : 0) + (/en-IN/i.test(v.lang) ? 2 : 0);   // the most natural voice the device has wins (Edge: Neerja / Prabhat Natural)
+  const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang) || /^hi/i.test(v.lang)), F = /female|zira|samantha|victoria|karen|moira|tessa|veena|heera|aria|jenny|sonia|libby|natasha|susan|hazel|neerja|swara/i, M = /\bmale|david|daniel|alex|fred|rishi|ravi|guy|ryan|george|mark|prabhat|thomas|madhur/i;
+  const rank = (v) => (/en-IN/i.test(v.lang) ? 10 : 0) + (/natural|neural/i.test(v.name) ? 4 : 0) + (/online/i.test(v.name) ? 1 : 0);   // Indian English first so names sound right, then the most natural (Edge: Neerja / Prabhat Natural)
   const pref = vs.filter((v) => (g === 'f' ? F : M).test(v.name) && !(g === 'f' ? /\bmale/i : /female/i).test(v.name)).sort((a, b) => rank(b) - rank(a));
   return pref[0] || vs.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
 if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 const KEYART = { 'Srija Mitra': 'assets/lz/ka_srija.webp', 'Nayan Jadhav': 'assets/lz/ka_nayan.webp' };   // creators' own key art, shown softly behind their ideas            // the featured creator (gold ring and light beam); change here to rotate it
 const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-const accOf = (p) => (p && p.paths && p.paths.length && TR[p.paths[0]] ? TR[p.paths[0]].c : '#ff9a3c');
+const ISL = { jungle: ['Jungle', '#3dffb5'], crystal: ['Crystal', '#c08bff'], desert: ['Desert', '#ffb347'], ice: ['Ice', '#9fe8ff'], lava: ['Lava', '#ff6a2a'], tech: ['Tech', '#2fe6ff'] };
+const accOf = (p) => (p && p.isle && ISL[p.isle] ? ISL[p.isle][1] : p && p.paths && p.paths.length && TR[p.paths[0]] ? TR[p.paths[0]].c : '#ff9a3c');
 function avaHTML(a) {
   if (a && a.hero) return `<span class="ava" style="--a:${accOf(a)}"><img src="assets/lz/avp${a.hero}.webp" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:radial-gradient(circle at 50% 30%,#1b4a5c,#06131d 75%)"></span>`;
   if (a && a.holo) return `<span class="ava pend"><img src="assets/lz/avp0.webp" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:#06131d;opacity:.8"></span>`;
@@ -47,8 +48,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=26').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=26">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=27').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=27">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -56,7 +57,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
   let PV = null, pvToast = 0;
-  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide']);
+  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra']);
   const rpc = (fn, a) => (PV && WR.has(fn) ? Promise.resolve({ data: fake(fn, a), error: null }) : sb.rpc(fn, a));
   function fake(fn, a) {
     if (!pvToast++) toast('Preview: this works exactly like the real thing, but nothing is saved.');
@@ -93,7 +94,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   /* ---------- state ---------- */
   let ACK = {};   // roster id -> acknowledged topic ids (from the Unreal tracker, via the bridge)
-  let ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
+  let ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {}, ISLE = {}, CLIPS = {}, MY_ISLE = null, MY_CLIP = null, CODE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
   const myTopics = () => ACK[S?.roster_me] || [];
   const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
@@ -105,7 +106,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const fmtD = (d) => { try { return new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
   async function fetchAssets() {
     try { const { data } = await rpc('prod_lz_assets', { p_event: event.id }); ASSETS = (data?.assets || []).map((a) => ({ ...a, cat: CATKEY[a.category] || 'env' })); ELIG = data?.eligible || []; } catch (e) { ASSETS = []; }
-    try { const { data } = await rpc('prod_lz_voices', { p_event: event.id }); VOICE = data?.voices || {}; SAYAS = data?.sayas || {}; } catch (e) { /* ok */ }
+    try { const { data } = await rpc('prod_lz_voices', { p_event: event.id }); VOICE = data?.voices || {}; SAYAS = data?.sayas || {}; ISLE = data?.islands || {}; CLIPS = data?.clips || {}; MY_ISLE = data?.mine_island || null; MY_CLIP = data?.mine_clip || null; } catch (e) { /* ok */ }
   }
   async function fetchAcks() { try { const { data } = await rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
   async function fetchState() { const { data, error } = await rpc('prod_lz_state', { p_event: event.id }); if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Could not open Level Zero'); if (!REAL) REAL = data.cap; return applyPV(data); }
@@ -120,7 +121,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     S.ideas.forEach((d) => { if (!by.has(d.who)) by.set(d.who, { id: d.who, name: d.name, items: [] }); by.get(d.who).items.push(d); });
     const loves = (c) => c.items.reduce((a, x) => a + (x.love || 0), 0), top = Math.max(0, ...[...by.values()].map(loves));
     SPOTLIGHT = top > 0 ? ([...by.values()].find((c) => loves(c) === top) || {}).name || '' : '';
-    const L = [...by.values()].map((c) => { const p = profileFor(c.id), st = c.name === SPOTLIGHT; return { ...c, star: st, loves: loves(c), av: { hero: p.hero, paths: p.paths, name: c.name, star: st }, title: p.project || (c.items[0] && CATS[c.items[0].cat].n + ' ideas') }; });
+    const L = [...by.values()].map((c) => { const p = profileFor(c.id), st = c.name === SPOTLIGHT; return { ...c, star: st, loves: loves(c), av: { hero: p.hero, paths: p.paths, name: c.name, star: st, isle: ISLE[c.id] }, title: p.project || (c.items[0] && CATS[c.items[0].cat].n + ' ideas') }; });
     L.sort((a, b) => b.items.length - a.items.length);
     const si = L.findIndex((c) => c.star); if (si > 0) { const [s] = L.splice(si, 1); L.splice(Math.min(1, L.length), 0, s); }
     L.forEach((c, i) => { if (PORT) { c.x = i % 2 ? 300 : -300; c.y = 330 + Math.floor(i / 2) * 760; } else { c.x = ((i % 3) - 1) * 920; c.y = 380 + Math.floor(i / 3) * 820; } });
@@ -134,9 +135,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   function clearWorld() { $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
   function render(keepCam) {
+    CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -144,7 +146,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
     if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
-    const iw = document.createElement('div'); iw.className = 'islw'; iw.innerHTML = '<span class="isl"></span><img class="isle" src="assets/lz/island.webp" alt="">'; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw;
+    const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw;
     const lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0;
     el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>
       <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
@@ -157,7 +159,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       it.bx = c.x + Math.cos(ang) * rx; it.by = c.y + Math.sin(ang) * ry; it.x = c.x; it.y = c.y;
       Object.assign(it, { ph: Math.random() * 6.28, fq: 0.5 + Math.random() * 0.4, s: 1, sv: 0, ts: 1, dx: 0, dy: 0, vx: 0, vy: 0, iz: 1, born: performance.now() + 300 + ITEMS.length * 40 });
       const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.style.setProperty('--c', CATS[it.cat].c); b.setAttribute('aria-label', `${it.t} by ${c.name}`);
-      b.innerHTML = `<span class="rip"></span><span class="card" style="width:${it.cw}px;height:${it.ch}px">${mediaHTML(it)}<span class="sh" style="animation-delay:${(-Math.random() * 8).toFixed(1)}s"></span><span class="bdg"></span><span class="qr"><i data-q="1" title="Love it">${ico('heart')}</i><i data-q="2" title="Maybe">${ico('wave')}</i><i data-q="3" title="Not for us">${ico('nope')}</i></span><span class="cap">${esc(it.t)}<small>${esc(CATS[it.cat].n)} · ${esc(it.src)}</small></span></span>`;
+      b.innerHTML = `<span class="rip"></span><span class="card" style="width:${it.cw}px;height:${it.ch}px">${mediaHTML(it)}<span class="sh" style="animation-delay:${(-Math.random() * 8).toFixed(1)}s"></span><span class="bdg"></span><span class="qr"><i data-q="1" title="Love it">${ico('heart')}</i><i data-q="2" title="Maybe">${ico('wave')}</i><i data-q="3" title="Not for us">${ico('nope')}</i></span><span class="cap">${esc(it.t)}<small>${CODE[it.id] ? esc(CODE[it.id]) + ' · ' : ''}${esc(CATS[it.cat].n)} · ${esc(it.src)}</small></span></span>`;
       b.style.transform = `translate(${c.x}px,${c.y}px) scale(.01)`; it.el = b; world.appendChild(b); ITEMS.push(it); wireItem(it); paintCard(it);
     });
   }
@@ -185,9 +187,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     return { x: b.x + b.side * (RGR + 30 + PW / 2 + col * PW), y: b.y + 10 + (row - (rows - 1) / 2) * PH };
   }
   function drawTree() {
-    svg.innerHTML = '<g id="lnk"></g>';
-    const im = document.createElement('img'); im.className = 'treeimg'; im.src = 'assets/lz/tree.webp'; im.alt = ''; im.draggable = false; im.style.cssText = `width:${1024 * TS}px;transform:translate(${-512 * TS}px,${TOP}px)`; world.insertBefore(im, svg.nextSibling);
-    BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, im.nextSibling); });
+    svg.innerHTML = `<path class="dots" d="M0,${TOP + 1420 * TS} L0,${TOP + 330 * TS}" stroke="#fff4d6" style="stroke-dasharray:0 20;opacity:.9"/><g id="lnk"></g>`;
+    const im = document.createElement('img'); im.className = 'treeimg'; im.src = 'assets/lz/tree.webp'; im.alt = ''; im.draggable = false; im.style.cssText = `width:${1024 * TS}px;transform:translate(${-512 * TS}px,${TOP}px)`; world.insertBefore(im, svg);
+    ['s', 'f'].forEach((k) => { const g = document.createElement('img'); g.className = 'treeglow ' + k; g.src = 'assets/lz/tree_glow.webp'; g.alt = ''; g.draggable = false; g.style.cssText = im.style.cssText; world.insertBefore(g, svg); });
+    BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, svg.nextSibling);
+      const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rbtn'; rb.setAttribute('aria-label', 'Open ' + CATS[b.k].n); rb.style.cssText = `width:${RGR * 2}px;height:${RGR * 2}px;transform:translate(${b.x - RGR}px,${b.y - RGR}px);--c:${CATS[b.k].c}`; rb.onclick = () => { if (!moved) catPanel(b.k); }; world.appendChild(rb); });
     const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t;
     BR.forEach((b) => { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; });
   }
@@ -220,7 +224,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
 
   /* ---------- greet: a creator says hello in their chosen voice (free browser speech) ---------- */
-  const said = {};
+  const said = {}; const heard = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('lz-heard') || '[]')); } catch (e) { return new Set(); } })();
+  let clipA = null;
   function say(text, vi) {
     if (!sOn || !('speechSynthesis' in window)) return;
     const p = VOICES[vi ?? 0] || VOICES[0], u = new SpeechSynthesisUtterance(text), v = pickVoice(p[1] === 'r' ? 'm' : p[1]);
@@ -231,7 +236,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const now = Date.now(); if (now - (said[c.id] || 0) < 6000) return; said[c.id] = now;
     const first = c.name.split(/\s+/)[0], mine = ASSETS.find((a) => (a.team || []).some((m) => m.name === c.name));
     const line = mine ? `Hi, I'm ${first}. I'm building ${shortName(mine)}. Come and see.` : c.items.length ? `Hi, I'm ${first}. Take a look at my ideas.` : `Hi, I'm ${first}.`;
-    say(SAYAS[c.id] ? line.replace(first, SAYAS[c.id]) : line, VOICE[c.id] ?? HERO_G[c.av.hero] ?? 3);
+    if (!heard.has(c.id)) {   // each hello is heard once per visit, then only the speech bubble shows
+      heard.add(c.id); try { sessionStorage.setItem('lz-heard', JSON.stringify([...heard])); } catch (e) { /* ok */ }
+      if (CLIPS[c.id] && sOn) { try { if (clipA) clipA.pause(); clipA = new Audio(url(CLIPS[c.id])); clipA.volume = 0.95; clipA.play().catch(() => {}); } catch (e) { /* ok */ } }
+      else say(SAYAS[c.id] ? line.replace(first, SAYAS[c.id]) : line, VOICE[c.id] ?? HERO_G[c.av.hero] ?? 3);
+    }
     const b = c.el.querySelector('.bub'); if (b) { b.textContent = line; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 3200); }
   }
   /* ---------- approve = greenlight: the idea becomes a real production asset (its picture becomes the base reference) ---------- */
@@ -300,6 +309,46 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       if (v) SAYAS['r' + id] = v; else delete SAYAS['r' + id]; sfx.love(); toast(`Saved: ${r.name.split(' ')[0]} is now spoken as "${v || r.name.split(' ')[0]}".`);
     });
   }
+  const stepInfo = (a) => { const all = stepsOf(a), ss = stepState(a), done = all.filter((x) => (ss[x] || {}).status === 'done').length; return { all, done, now: all.find((x) => (ss[x] || {}).status === 'available') }; };
+  function catPanel(k) {   // everything happening inside one branch, for everyone
+    const L = ASSETS.filter((a) => a.cat === k), wait = ITEMS.filter((x) => x.cat === k && !x.ok).length, d = document.createElement('div'); d.className = 'rqp apn catp';
+    const row = (a) => { const { all, done, now } = stepInfo(a); return `<button class="arow" data-a="${esc(a.id)}"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span class="ainf"><b>${esc(a.id)} · ${esc(shortName(a))}</b><small>${done === all.length && all.length ? '✓ Complete' : now ? 'Now: ' + esc(now) : 'Waiting'}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''} · ${done}/${all.length} steps</small><i class="pbar"><b style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></b></i></span><span class="ateam">${(a.team || []).map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="" title="${esc(m.name)}">`).join('') || `<em>${(a.interest || []).length ? (a.interest || []).length + ' asked' : 'Open'}</em>`}</span></button>`; };
+    d.innerHTML = `<div style="--c:${CATS[k].c}"><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/g_${CAT_ICON[k]}.webp" alt=""><div><h3>${esc(CATS[k].n)}</h3><p class="hello-s">${L.length} asset${L.length === 1 ? '' : 's'} · ${L.filter((a) => (a.team || []).length).length} with a team · ${wait} idea${wait === 1 ? '' : 's'} waiting for approval</p></div></div>${L.length ? `<div class="alist">${L.map(row).join('')}</div>` : '<p class="hello-s">Nothing approved here yet. When faculty approve an idea of this kind, it appears here as an asset with its steps.</p>'}</div>`;
+    R.appendChild(d); sfx.hover();
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
+  }
+  const BADGES = [['spark', '⚡', 'First spark', 'Drop your first idea on the map'], ['loved', '💗', 'Most loved', 'Have the most loved ideas, or a batch favourite'], ['storyteller', '🔥', 'Storyteller', 'Tell your first story at the Story Campfire'], ['canon', '👑', 'Canon', 'Your story becomes the story of the game'], ['ontime', '⏱', 'On time', 'Deliver an asset before its deadline'], ['firsttry', '💎', 'First try', 'Get a step approved on the first try'], ['team', '🤝', 'Team player', 'Finish an asset together with teammates'], ['pathmaster', '🧭', 'Path master', 'Acknowledge every topic of one path']];
+  function earned(c, mine) {
+    const tp = ACK[c.id.slice(1)] || [], E = new Set();
+    if (c.items.length) E.add('spark'); if (c.star || c.items.some(isFav)) E.add('loved');
+    if (mine.some((a) => (a.team || []).length > 1 && stepInfo(a).all.length && stepInfo(a).done === stepInfo(a).all.length)) E.add('team');
+    if ((c.av.paths || []).some((k) => (TOPIC_PATHS[k] || []).length && TOPIC_PATHS[k].every((t) => tp.includes(t)))) E.add('pathmaster');
+    return E;
+  }
+  function profilePanel(c) {   // the hero's board: who they are, what they are building, what they have earned
+    const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.name === c.name)), E = earned(c, mine), isle = c.av.isle || 'tech', ic = ISL[isle][1], hero = HEROES[(c.av.hero || 1) - 1], tp = ACK[c.id.slice(1)] || [], lv = c.id[0] === 'r' ? 1 + tp.length : 0, me = S.roster.find((r) => r.mine && 'r' + r.id === c.id);
+    const d = document.createElement('div'); d.className = 'rqp prof'; d.style.setProperty('--ic', ic);
+    d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button>
+      <div class="pfh"><div class="pfst"><span class="pfaura"></span>${c.av.hero ? `<img class="pffig" src="assets/lz/av${c.av.hero}.webp" alt="">` : '<img class="pffig holo" src="assets/lz/av0.webp" alt="">'}<img class="pfisl" src="assets/lz/island_${isle}.webp" alt=""></div>
+        <div class="pfi"><p class="pfk">${c.av.hero ? esc(hero[1]) : 'Hero not chosen yet'} · ${esc(ISL[isle][0])} island</p><h3>${esc(c.name)}</h3>${lv ? `<p class="pflv">Level ${lv}</p>` : ''}
+          <div class="pfs"><div><b>${c.items.length}</b>ideas</div><div><b>${c.loves}</b>♥ received</div><div><b>${c.items.filter((x) => x.ok).length}</b>approved</div><div><b>${mine.length}</b>assets</div><div><b>${E.size}/8</b>badges</div></div>
+          <div class="row">${(c.av.paths || []).map((k) => TR[k] ? `<span class="pfp" style="--c:${TR[k].c}"><img src="assets/lz/g_${k}.webp" alt="">${esc(TR[k].n)} <em>Lv ${pathLv(tp, k)}</em></span>` : '').join('')}</div>
+          <div class="row">${CLIPS[c.id] || c.av.hero ? '<button class="btn" data-hi>🔊 Hear hello</button>' : ''}${me ? '<button class="btn pri" data-ed>Edit my hero</button>' : ''}</div></div></div>
+      <p class="ah">Working on now</p>${mine.length ? `<div class="alist">${mine.map((a) => { const { all, done, now } = stepInfo(a), m = a.team.find((x) => x.name === c.name), h = holds(m, all); return `<button class="arow" data-a="${esc(a.id)}"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span class="ainf"><b>${esc(a.id)} · ${esc(shortName(a))}</b><small>${h.length === all.length ? 'All steps' : esc(h.join(', '))}${now ? ' · now: ' + esc(now) : ''}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''}</small><i class="pbar"><b style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></b></i></span></button>`; }).join('')}</div>` : `<p class="hello-s pfnone">Not assigned to an asset yet. ${(c.av.paths || []).length ? 'Faculty match students to assets by their paths.' : 'Picking paths helps the faculty match them to assets.'}</p>`}
+      <p class="ah">Achievements · ${E.size} of ${BADGES.length}</p><div class="bgrid">${BADGES.map(([k, e, n, how]) => `<div class="bdge ${E.has(k) ? 'on' : ''}" title="${esc(how)}"><span class="hex" data-k="${k}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.remove()"><i>${e}</i></span><b>${esc(n)}</b><small>${E.has(k) ? 'Earned' : esc(how)}</small></div>`).join('')}</div></div>`;
+    R.appendChild(d); sfx.open ? sfx.open() : sfx.hover();
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); if (e.target.closest('[data-ed]')) { d.remove(); return openAvatar(); } if (e.target.closest('[data-hi]')) { heard.delete(c.id); said[c.id] = 0; return greet(c); } const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
+  }
+  /* ---------- what to do next: a small rotating mission line ---------- */
+  let ctaI = 0, ctaT = 0;
+  function cta() {
+    let b = $('#cta'); if (!b) { b = document.createElement('button'); b.id = 'cta'; b.className = 'hud'; R.appendChild(b); b.onclick = () => { const m = b._m; if (m && m[1]) m[1](); }; }
+    const mineN = CREATORS.find((c) => S.roster.some((r) => r.mine && 'r' + r.id === c.id))?.items.length || 0, open = ASSETS.filter((a) => !(a.team || []).length).length, wait = ITEMS.filter((x) => !x.ok).length;
+    const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, ['🔥 Story Campfire opens soon: the batch writes the story the game follows', null]]
+      : [mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, ['🔥 Story Campfire opens soon: start thinking of the story our game should tell', null], ['🏆 Tap any hero to see their profile and badges', null]];
+    const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; b.textContent = b._m[0]; b.classList.toggle('act', !!b._m[1]); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    clearTimeout(ctaT); ctaT = setTimeout(() => alive && cta(), 7000);
+  }
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
   function paintMissions() {
     const b = $('#miss'); if (!b) return; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.me));
@@ -313,9 +362,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); if (e.target.closest('[data-work]')) { exit(); location.hash = '#/lz-work'; return; } const s2 = e.target.closest('[data-see]'); if (s2) { d.remove(); const p = PODS[(ASSETS.find((x) => x.id === s2.dataset.see) || {}).cat]?.find((q) => q.a.id === s2.dataset.see); if (p) flyTo(p.q.x, p.q.y, 0.8); } });
   };
   function nudge() {
-    const n = $('#nudge'); if (!n) return; const miss = CAP === 'student' && !PV && (!S.me || !(S.me.paths || []).length);
+    const n = $('#nudge'); if (!n) return; const miss = CAP === 'student' && !PV && (!S.me || !(S.me.paths || []).length || !MY_ISLE);
     n.hidden = !miss; $('#me').classList.toggle('pulse', miss);
-    if (miss) n.innerHTML = `<b>Finish your hero</b><span>${S.me ? 'Pick at least one path, so the faculty can match you to assets.' : 'Choose your hero and your paths, so the faculty can match you to assets.'}</span><button class="btn pri" id="nudgeGo">Finish now</button>`;
+    if (miss) n.innerHTML = S.me && (S.me.paths || []).length ? `<b>New for your hero</b><span>Choose your island (your glow follows it) and record your own hello.</span><button class="btn pri" id="nudgeGo">Update my avatar</button>` : `<b>Finish your hero</b><span>${S.me ? 'Pick at least one path, so the faculty can match you to assets.' : 'Choose your hero and your paths, so the faculty can match you to assets.'}</span><button class="btn pri" id="nudgeGo">Finish now</button>`;
     $('#nudgeGo')?.addEventListener('click', openAvatar);
   }
 
@@ -327,7 +376,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (!it) { b.className = 'hud empty'; b.innerHTML = `<p class="hint">${TOUCH ? 'Tap an idea once: it grows and the reactions appear here. Tap it again to open it full screen.' : 'Hover any idea: it grows, and you can react right on it or here. Scroll to zoom in. Click to open it full screen.'}</p>`; return; }
     const t = it.love + it.may + it.no || 1, cat = CATS[it.cat], ro = CAP === 'viewer'; b.className = 'hud'; b.style.setProperty('--c', cat.c);
     b.innerHTML = `<button id="bth" aria-label="Open large"><img src="${esc(thumb(it))}" alt=""></button>
-    <div id="binfo"><b>${esc(it.t)}</b><div class="row"><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${cat.c}"><i></i>${esc(cat.n)}</span><span class="chip">${esc(it.src)}</span>${it.ok ? '<span class="chip g">In production</span>' : ''}${isFav(it) ? '<span class="chip" style="color:var(--love);border-color:var(--love)">Batch favourite</span>' : ''}</div>
+    <div id="binfo"><b>${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i>` : ''}${esc(it.t)}</b><div class="row"><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${cat.c}"><i></i>${esc(cat.n)}</span><span class="chip">${esc(it.src)}</span>${it.ok ? '<span class="chip g">In production</span>' : ''}${isFav(it) ? '<span class="chip" style="color:var(--love);border-color:var(--love)">Batch favourite</span>' : ''}</div>
     <div class="meter" title="${it.love} love it · ${it.may} maybe · ${it.no} not for us"><i style="width:${it.love / t * 100}%;background:var(--love)"></i><i style="width:${it.may / t * 100}%;background:var(--may)"></i><i style="width:${it.no / t * 100}%;background:var(--no)"></i></div></div>
     <div class="acts">${ro ? '' : `<button class="re l" data-r="1" aria-pressed="${it.my === 1}">${ico('heart')}Love it<span>${it.love}</span></button><button class="re m" data-r="2" aria-pressed="${it.my === 2}">${ico('wave')}Maybe<span>${it.may}</span></button><button class="re n" data-r="3" aria-pressed="${it.my === 3}">${ico('nope')}Not for us<span>${it.no}</span></button>`}
     ${isStaff() ? `<button class="re ap" data-ap="1" aria-pressed="${!!it.ok}">${ico('star')}${it.ok ? 'Approved' : 'Approve'}<span>${it.ok ? 'tap to undo' : 'for production'}</span></button><select class="mvsel" data-mv="1" aria-label="Move to category">${CK.map((k) => `<option value="${k}" ${k === it.cat ? 'selected' : ''}>${esc(CATS[k].n)}</option>`).join('')}</select>` : ''}
@@ -374,7 +423,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     $('#rail').innerHTML = `<h2>${n} of ${S.roster.length} dropped ideas</h2>${CAP === 'admin' && !PV ? '<button class="mate say" data-say>🔊<small>Name voices</small></button>' : ''}${real}${oth}`;
   }
   $('#rail').addEventListener('click', (e) => { if (e.target.closest('[data-say]')) return sayPanel(); const lk = e.target.closest('[data-link]'); if (lk && CAP === 'admin') return linkPanel(lk.dataset.link, lk.dataset.name); const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'me') return openAvatar(); const c = CREATORS.find((x) => x.id === b.dataset.go); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); sfx.hover(); } });
-  world.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b || moved) return; const c = CREATORS.find((x) => x.id === b.dataset.c); if (c) flyTo(c.x, c.y, PORT ? 0.55 : 0.8); });
+  world.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b || moved) return; const c = CREATORS.find((x) => x.id === b.dataset.c); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); profilePanel(c); } });
   function linkPanel(key, name) {
     const free = S.roster.filter((r) => !r.claimed); if (!free.length) return toast('Every name in the batch list is already linked.');
     const d = document.createElement('div'); d.className = 'lnk';
@@ -399,6 +448,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function zoomAt(f, cx, cy) { const z = Math.min(2.4, Math.max(0.1, tgt.z * f)), k = z / tgt.z, ox = cx - innerWidth / 2, oy = cy - innerHeight / 2; tgt = { x: ox - (ox - tgt.x) * k, y: oy - (oy - tgt.y) * k, z }; }
   stage.addEventListener('wheel', (e) => { e.preventDefault(); const t = e.target.closest('.it'), it = t && ITEMS.find((x) => x.el === t);
     if (it && it.hv) { it.iz = Math.min(5, Math.max(1, it.iz * Math.exp(-e.deltaY * 0.002))); const m = it.el.querySelector('img,video'); if (m) m.style.transform = `scale(${it.iz.toFixed(3)})`; return; }
+    if (!e.ctrlKey && e.deltaMode === 0 && (Math.abs(e.deltaX) > 0.5 || !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 40)) { tgt.x -= e.deltaX; tgt.y -= e.deltaY; cam.x -= e.deltaX; cam.y -= e.deltaY; return; }   // trackpad scroll moves the map
     zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   const ptr = new Map(); let last = null, pinch = 0;
   const mouse = { x: innerWidth / 2, y: innerHeight / 2, on: 0 };
@@ -460,7 +510,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let vz = { x: 0, y: 0, z: 1, w: 1, h: 1, z0: 1 }, cur = null;
   function openView(it) {
     cur = it; setFocus(it); sfx.open(); const vm = $('#vm'); vm.innerHTML = mediaHTML(it, true); $('#vbg').style.backgroundImage = `url('${thumb(it)}')`;
-    $('#vt').innerHTML = `${esc(it.t)}<small><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${CATS[it.cat].c}"><i></i>${esc(CATS[it.cat].n)}</span><span class="chip">${esc(it.src)}</span></small>`;
+    $('#vt').innerHTML = `${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i> ` : ''}${esc(it.t)}<small><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${CATS[it.cat].c}"><i></i>${esc(CATS[it.cat].n)}</span><span class="chip">${esc(it.src)}</span></small>`;
     $('#vmute').hidden = it.kind !== 'video'; $('#vmute').textContent = 'Sound off';
     $('#ov').classList.add('on'); $('#bar').style.zIndex = 45;
     const m = vm.firstElementChild, fit = () => { const V = $('#view').getBoundingClientRect(), w = m.naturalWidth || m.videoWidth || it.w || 1600, h = m.naturalHeight || m.videoHeight || it.h || 900, z = Math.min(V.width / w, V.height / h); m.style.width = w + 'px'; m.style.height = h + 'px'; vz = { x: -w * z / 2, y: -h * z / 2, z, w, h, z0: z }; paintVZ(); };
@@ -492,6 +542,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let draft = { hero: 1, g: [] }, shown = 0;
   function paintHS() {
     const h = HEROES[draft.hero - 1];
+    $('#isles').innerHTML = Object.entries(ISL).map(([k, [n, c]]) => `<button data-isl="${k}" aria-pressed="${draft.isle === k}" style="--c:${c}"><img src="assets/lz/island_${k}.webp" alt="">${n}</button>`).join('');
+    $('#hsisl').src = `assets/lz/island_${draft.isle || 'tech'}.webp`; $('#hsc').style.setProperty('--ic', ISL[draft.isle || 'tech'][1]);
+    paintRec();
     $('#heroes').innerHTML = HEROES.map(([k, n]) => `<button class="hero" data-h="${k}" aria-pressed="${draft.hero === k}"><img src="assets/lz/avp${k}.webp" alt=""><b>${esc(n)}</b></button>`).join('');
     if (shown !== draft.hero) { shown = draft.hero; const f = $('#hsfig'); $('#hsav').src = `assets/lz/av${h[0]}.webp`; f.classList.remove('warp'); void f.offsetWidth; f.classList.add('warp'); }
     $('#hcls').textContent = h[1]; $('#htag').textContent = h[2];
@@ -504,6 +557,28 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   $('#voices').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; draft.voice = +b.dataset.v; draft.vset = 1; paintHS(); say(`Hi, I'm ${SAYAS['r' + (S.roster.find((r) => r.mine) || {}).id] || (S.roster.find((r) => r.mine)?.name || (PV ? PV.name : GN) || 'here').split(/\s+/)[0]}. Take a look at my ideas.`, draft.voice); });
   $('#heroes').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; draft.hero = +b.dataset.h; if (!draft.vset) draft.voice = HERO_G[draft.hero] ?? 0; sfx.gad(); paintHS(); });
+  $('#isles').addEventListener('click', (e) => { const b = e.target.closest('[data-isl]'); if (!b) return; draft.isle = b.dataset.isl; sfx.gad(); paintHS(); });
+  /* your own hello: 5 seconds from the microphone, kept in storage, played instead of the browser voice */
+  let recM = null, recT = 0;
+  function paintRec() {
+    const r = $('#rec'), st = recM ? 'rec' : draft.clip || draft.clipUrl ? 'has' : 'none';
+    r.innerHTML = st === 'rec' ? `<button class="btn pri" data-rs>■ Stop</button><span class="recdot">Recording… say “Hi, I'm …”</span>`
+      : `<button class="btn" data-rr>${st === 'has' ? '● Record again' : '● Record my hello'}</button>${st === 'has' ? '<button class="btn" data-rp>▶ Play</button><button class="btn" data-rx>Use the voice above</button>' : '<span class="hello-s">Optional · 5 seconds</span>'}`;
+  }
+  $('#rec').addEventListener('click', async (e) => {
+    if (e.target.closest('[data-rr]')) {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser cannot record. Try Chrome or Edge.');
+      try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }), ch = []; recM = new MediaRecorder(stream);
+        recM.ondataavailable = (x) => { if (x.data.size) ch.push(x.data); };
+        recM.onstop = () => { stream.getTracks().forEach((t) => t.stop()); const b = new Blob(ch, { type: recM.mimeType || 'audio/webm' }); recM = null; clearTimeout(recT); if (b.size > 2000) { draft.clip = b; draft.clipUrl = URL.createObjectURL(b); draft.clipOff = false; sfx.rise(); } paintRec(); };
+        recM.start(); recT = setTimeout(() => recM && recM.stop(), 5500); paintRec();
+      } catch (er) { toast('Microphone blocked. Allow it in the address bar and try again.'); }
+      return;
+    }
+    if (e.target.closest('[data-rs]')) { if (recM) recM.stop(); return; }
+    if (e.target.closest('[data-rp]')) { try { new Audio(draft.clipUrl || url(draft.clipPath)).play(); } catch (er) { /* ok */ } return; }
+    if (e.target.closest('[data-rx]')) { draft.clip = null; draft.clipUrl = null; draft.clipPath = null; draft.clipOff = true; paintRec(); }
+  });
   const cycle = (d) => { draft.hero = ((draft.hero - 1 + d + 8) % 8) + 1; sfx.gad(); paintHS(); };
   $('#hprev').onclick = () => cycle(-1); $('#hnext').onclick = () => cycle(1);
   $('#tracks').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t; draft.g = draft.g.includes(k) ? draft.g.filter((x) => x !== k) : [...draft.g, k]; sfx.gad(); paintHS(); });
@@ -514,7 +589,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     $('#hello').textContent = S.me ? `Welcome back, ${first}` : `Hi ${first}, welcome to Level Zero`;
     $('#hellos').textContent = isStaff() ? 'Faculty view. Pick a hero too: it appears beside your notes and approvals.' : `Signed in as ${full}. Pick the hero that feels like you, and every path you are curious about. You can change them any time from My avatar.`;
   }
-  function openAvatar() { if (S.me) draft = { hero: S.me.hero, g: [...(S.me.paths || [])], voice: VOICE.mine ?? HERO_G[S.me.hero] ?? 0, vset: VOICE.mine != null }; hello(); shown = 0; paintHS(); $('#hsfig').classList.remove('out'); $('#avo').classList.add('on'); }
+  function openAvatar() { if (S.me) draft = { hero: S.me.hero, g: [...(S.me.paths || [])], voice: VOICE.mine ?? HERO_G[S.me.hero] ?? 0, vset: VOICE.mine != null, isle: MY_ISLE || 'tech', clipPath: MY_CLIP, clipUrl: MY_CLIP ? url(MY_CLIP) : null };
+    else draft.isle = draft.isle || 'tech'; hello(); shown = 0; paintHS(); $('#hsfig').classList.remove('out'); $('#avo').classList.add('on'); }
   async function enter(skip) {
     if (skip) { $('#avo').classList.remove('on'); return; }
     const btn = $('#ago'); btn.disabled = true; btn.textContent = 'Saving…';
@@ -522,6 +598,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     btn.disabled = false; btn.textContent = 'Enter Level Zero';
     if (error || !data?.ok) { toast(data?.error || 'Could not save. Please try again.'); return; }
     if (draft.voice != null) rpc('prod_lz_voice', { p_event: event.id, p_voice: draft.voice });
+    let clipPath = null;
+    if (draft.clip && !PV) { const ext = /mp4/.test(draft.clip.type) ? 'mp4' : /ogg/.test(draft.clip.type) ? 'ogg' : 'webm'; clipPath = `lz/${event.id}/hello-${rid().toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || Date.now()}.${ext}`; try { await put(clipPath, draft.clip, draft.clip.type || 'audio/webm'); } catch (er) { clipPath = null; toast('Your hello could not be uploaded; the browser voice is used for now.'); } }
+    const ex = await rpc('prod_lz_profile_extra', { p_event: event.id, p_island: draft.isle || 'tech', p_clip: clipPath, p_clear_clip: !!draft.clipOff });
+    if (ex.data?.ok && !PV) { MY_ISLE = draft.isle || 'tech'; if (clipPath) MY_CLIP = clipPath; if (draft.clipOff) MY_CLIP = null; draft.clip = null; }
     $('#hsfig').classList.add('out'); sfx.rise(); if (!S.me) setTimeout(() => toast(data.roster ? 'Your hero has joined the batch map.' : 'Saved. The Academic Head will match you to the batch list.'), 900);
     const first = !S.me; setTimeout(async () => { $('#avo').classList.remove('on'); await refresh(true); if (first && CAP === 'student') setTimeout(howPanel, 900); }, RM ? 0 : 650);
   }
