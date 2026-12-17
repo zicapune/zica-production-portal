@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=29';
+import { openCampfire, mountFlame } from './campfire.js?v=30';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=29').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=29">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=30').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=30">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -101,9 +101,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
   const PODS = {}; CK.forEach((k) => { PODS[k] = []; });
   const world = $('#world'), stage = $('#stage'), svg = $('#svg');
-  const TS = PORT ? 0.8 : 1, TB = -30, TOP = TB - 1536 * TS, RGR = 104 * TS, TREE_CY = TOP + 760 * TS;   // the neon production tree picture: 7 rings, one per category
-  const RING = { sty: [512, 179], env: [219, 360], chr: [803, 360], prp: [153, 669], bp: [867, 669], lfx: [242, 956], ui: [780, 956] };
-  const BR = CK.map((k) => { const [px, py] = RING[k] || [512, 179]; return { k, x: (px - 512) * TS, y: TOP + py * TS, side: px < 480 ? -1 : px > 540 ? 1 : 0 }; });
+  /* the production tree is built from parts (base, trunk, branches, crown, rings) so it can grow taller with the work and stay narrow on phones */
+  const TS = PORT ? 0.8 : 1, TB = -360, WT = 130 * TS, RGR = 92 * TS, RB = (PORT ? 230 : 300) * TS;
+  let TREE_CY = -900, TREE_TOP = -1800;
+  const BR = CK.map((k) => ({ k, x: 0, y: 0, side: 0 }));
+  const KIT = {   // measured on the source pictures (pixels of the full-size PNGs)
+    trunk: { w: 887, h: 1774, l: 130, r: 755 }, base: { w: 1600, h: 900, stump: [616, 963], top: 6, socket: [760, 615] }, crown: { w: 1254, h: 1254, bot: 1230, l: 347, r: 883, tip: 29 },
+    br: [{ img: 'tk_br1', w: 1774, h: 887, cap: [18, 74], at: [1766, 532], line: [[28, 74], [118, 123], [208, 216], [298, 274], [388, 352], [478, 421], [568, 457], [658, 482], [748, 480], [838, 461], [928, 424], [1018, 413], [1108, 427], [1198, 462], [1288, 510], [1378, 554], [1468, 585], [1558, 632], [1648, 642], [1738, 577], [1764, 532]] },
+      { img: 'tk_br2', w: 1774, h: 887, cap: [145, 111], at: [1737, 605], line: [[155, 111], [245, 101], [335, 95], [425, 99], [515, 115], [605, 144], [695, 187], [785, 244], [875, 299], [965, 284], [1055, 348], [1145, 413], [1235, 457], [1325, 485], [1415, 512], [1505, 548], [1595, 592], [1685, 613], [1735, 605]] }] };
   const fmtD = (d) => { try { return new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
   async function fetchAssets() {
     try { const { data } = await rpc('prod_lz_assets', { p_event: event.id }); ASSETS = (data?.assets || []).map((a) => ({ ...a, cat: CATKEY[a.category] || 'env' })); ELIG = data?.eligible || []; } catch (e) { ASSETS = []; }
@@ -182,37 +187,75 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); }
 
   /* ---------- production tree ---------- */
+  const PWW = PORT ? 160 : 190, PHH = PORT ? 150 : 160;
+  const perRow = (b, n) => (!b.side ? Math.min(4, Math.max(1, n)) : PORT ? 2 : n > 6 ? 4 : 3);
   function podPos(k, j) {   // asset cards hang beside their ring: outward on the sides, above the top ring
-    const b = BR.find((x) => x.k === k), n = PODS[k].length, PW = PORT ? 160 : 190, PH = PORT ? 150 : 160;
-    if (!b.side) { const per = Math.min(4, Math.max(1, n)), col = j % per, row = Math.floor(j / per), cols = Math.min(per, n - row * per); return { x: (col - (cols - 1) / 2) * PW, y: b.y - RGR - 100 - row * PH }; }
-    const per = n > 6 ? 4 : 3, col = j % per, row = Math.floor(j / per), rows = Math.ceil(n / per);
-    return { x: b.x + b.side * (RGR + 30 + PW / 2 + col * PW), y: b.y + 10 + (row - (rows - 1) / 2) * PH };
+    const b = BR.find((x) => x.k === k), n = PODS[k].length, per = perRow(b, n);
+    if (!b.side) { const col = j % per, row = Math.floor(j / per), cols = Math.min(per, n - row * per); return { x: (col - (cols - 1) / 2) * PWW, y: b.y - RGR - 100 - row * PHH }; }
+    const col = j % per, row = Math.floor(j / per), rows = Math.ceil(n / per);
+    return { x: b.x + b.side * (RGR + 34 + PWW / 2 + col * PWW), y: b.y + 10 + (row - (rows - 1) / 2) * PHH };
   }
-  function drawTree() {
-    const W = (x, y) => [((x - 512) * TS).toFixed(1), (TOP + y * TS).toFixed(1)];
-    const smooth = (P) => { const q = P.map((a) => W(a[0], a[1]).map(Number)); let d = `M${q[0][0]},${q[0][1]}`; for (let i = 0; i < q.length - 1; i++) { const p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)]; d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return d; };
-    const TRK = [[510, 1400], [510, 1100], [510, 900]];
-    const BRP = { sty: [[510, 900], [495, 700], [475, 560], [470, 450], [490, 360], [510, 323]], env: [[505, 880], [470, 700], [455, 560], [420, 480], [370, 455], [325, 450]], chr: [[519, 880], [554, 700], [569, 560], [604, 480], [654, 455], [699, 450]], prp: [[505, 880], [470, 780], [440, 705], [360, 680], [290, 675]], bp: [[519, 880], [554, 780], [584, 705], [664, 680], [734, 675]], lfx: [[505, 1000], [480, 960], [420, 945], [365, 950]], ui: [[519, 1000], [544, 960], [604, 945], [659, 950]] };
-    let g = `<defs><filter id="dg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
+  let KITEL = null;
+  function layoutTree(counts) {   // levels grow with the number of asset cards; phones get one branch per level
+    const LV = PORT ? [['lfx'], ['ui'], ['prp'], ['bp'], ['env'], ['chr']] : [['lfx', 'ui'], ['prp', 'bp'], ['env', 'chr']];
+    const st = WT / (KIT.trunk.r - KIT.trunk.l), sb = WT / (KIT.base.stump[1] - KIT.base.stump[0]), sc = WT / (KIT.crown.r - KIT.crown.l);
+    let y = TB - 30 * TS, side = -1; const parts = [];
+    LV.forEach((lv, li) => {
+      const rows = Math.max(1, ...lv.map((k) => { const b = BR.find((x) => x.k === k), n = counts[k] || 0; return Math.ceil(n / perRow({ side: 1 }, n)) || 1; }));
+      const h = Math.max(2 * RGR + 110 * TS, rows * PHH + 50);
+      lv.forEach((k, j) => {
+        const sd = lv.length === 2 ? (j ? 1 : -1) : (side = -side), kb = KIT.br[(li + j) % 2], s = RB / (kb.at[0] - kb.cap[0]);
+        const ringY = y - h / 2, capY = ringY + RGR * 0.25, ay = capY + (kb.at[1] - kb.cap[1]) * s, ax = sd * (WT / 2 - 14 * TS), capX = ax + sd * RB;
+        const b = BR.find((x) => x.k === k); Object.assign(b, { x: capX + sd * RGR * 0.78, y: ringY, side: sd });
+        parts.push({ t: 'br', kb, s, ax, ay, sd, k });
+      });
+      y -= h;
+    });
+    const trunkTop = y - 20 * TS, crownTop = trunkTop + 6 - KIT.crown.bot * sc, tipY = crownTop + KIT.crown.tip * sc;
+    const top = BR.find((b) => b.k === 'sty'); Object.assign(top, { x: 0, y: tipY - RGR * 0.35, side: 0 });
+    const nTop = counts.sty || 0, topRows = Math.ceil(nTop / 4);
+    TREE_TOP = top.y - RGR - (nTop ? 100 + (topRows - 1) * PHH + 90 : 40) - 80; TREE_CY = (TREE_TOP + TB + 300 * TS) / 2;
+    return { st, sb, sc, trunkTop, crownTop, parts };
+  }
+  function drawTree(counts) {
+    const G = layoutTree(counts || {}), { st, sb, sc } = G;
+    if (KITEL) KITEL.forEach((e) => e.remove()); KITEL = [];
+    const put = (el, before) => { if (before) world.insertBefore(el, svg); else world.appendChild(el); KITEL.push(el); return el; };
+    const img = (src, css, cls) => { const e = document.createElement('img'); e.src = `assets/lz/${src}.webp`; e.alt = ''; e.draggable = false; e.className = 'tk ' + (cls || ''); e.style.cssText = css; return e; };
+    // trunk (repeats as tall as needed), glow layer on top
+    const tw = KIT.trunk.w * st, th = KIT.trunk.h * st, tl = -WT / 2 - KIT.trunk.l * st, H = TB - G.trunkTop + 4;
+    ['tk_trunk', 'tk_trunk_g'].forEach((n, i) => { const d = document.createElement('div'); d.className = 'tk tktrunk' + (i ? ' glo' : ''); d.style.cssText = `width:${tw}px;height:${H}px;transform:translate(${tl}px,${G.trunkTop}px);background-image:url('assets/lz/${n}.webp');background-size:${tw}px ${th}px`; put(d, true); });
+    // branches (left as drawn, right mirrored around the point where they join the trunk)
+    G.parts.forEach((q) => { const w = q.kb.w * q.s, h = q.kb.h * q.s, ox = q.kb.at[0] * q.s, oy = q.kb.at[1] * q.s;
+      ['', '_g'].forEach((g, i) => put(img(q.kb.img + g, `width:${w}px;transform-origin:${ox}px ${oy}px;transform:translate(${q.ax - ox}px,${q.ay - oy}px)${q.sd > 0 ? ' scaleX(-1)' : ''}`, i ? 'glo' : ''), true)); });
+    // crown and base
+    ['', '_g'].forEach((g, i) => put(img('tk_crown' + g, `width:${KIT.crown.w * sc}px;transform:translate(${-(KIT.crown.l + KIT.crown.r) / 2 * sc}px,${G.crownTop}px)`, i ? 'glo' : ''), true));
+    const bx = -(KIT.base.stump[0] + KIT.base.stump[1]) / 2 * sb, by = TB - KIT.base.top * sb;
+    ['', '_g'].forEach((g, i) => put(img('tk_base' + g, `width:${KIT.base.w * sb}px;transform:translate(${bx}px,${by}px)`, i ? 'glo' : ''), true));
+    // rings with the category gadget inside
+    const RW = (2 * RGR / 0.756) * (1213 / 1175);
+    BR.forEach((b) => { put(img(b.side ? 'tk_ring_teal' : 'tk_ring_gold', `width:${RW}px;transform:translate(${b.x - RW / 2}px,${b.y - RW / 2 * (1233 / 1213)}px);--c:${CATS[b.k].c}`, 'tring'), true);
+      const ic = img(`g_${CAT_ICON[b.k]}`, '', 'ricon'); ic.className = 'ricon'; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.2; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; put(ic);
+      const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rbtn'; rb.setAttribute('aria-label', 'Open ' + CATS[b.k].n); rb.style.cssText = `width:${RGR * 2}px;height:${RGR * 2}px;transform:translate(${b.x - RGR}px,${b.y - RGR}px);--c:${CATS[b.k].c}`; rb.onclick = () => { if (!moved) catPanel(b.k); }; put(rb); });
+    // round dotted lights: up the trunk, then out along every branch to its ring
+    const sm = (q) => { let d = `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}`; for (let i = 0; i < q.length - 1; i++) { const p0 = q[Math.max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[Math.min(q.length - 1, i + 2)]; d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return d; };
     const line = (d, c, i) => `<path class="tdots glo" d="${d}" stroke="${c}" style="animation-delay:${-i * 0.37}s"/><path class="tdots" d="${d}" stroke="#fff8e6" style="animation-delay:${-i * 0.37}s"/><path class="tspark" d="${d}" stroke="${c}" style="animation-delay:${-i * 0.61}s"/>`;
-    g += line(smooth(TRK), '#ffcf5a', 0);
-    Object.entries(BRP).forEach(([k, P], i) => { g += line(smooth(P), CATS[k] ? CATS[k].c : '#ffcf5a', i + 1); });
+    let g = '<defs><filter id="dg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter></defs>' + line(`M0,${TB + 10} L0,${(G.crownTop + KIT.crown.tip * sc + 30).toFixed(1)}`, '#ffcf5a', 0);
+    G.parts.forEach((q, i) => { const pts = [...q.kb.line].reverse().map(([px, py]) => [q.ax - q.sd * (px - q.kb.at[0]) * q.s, q.ay + (py - q.kb.at[1]) * q.s]); const b = BR.find((x) => x.k === q.k); pts.push([b.x - q.sd * RGR * 0.95, b.y]); g += line(sm(pts), CATS[q.k].c, i + 1); });
     svg.innerHTML = g + '<g id="lnk"></g>';
-    const im = document.createElement('img'); im.className = 'treeimg'; im.src = 'assets/lz/tree.webp'; im.alt = ''; im.draggable = false; im.style.cssText = `width:${1024 * TS}px;transform:translate(${-512 * TS}px,${TOP}px)`; world.insertBefore(im, svg);
-    ['s', 'f'].forEach((k) => { const g = document.createElement('img'); g.className = 'treeglow ' + k; g.src = 'assets/lz/tree_glow.webp'; g.alt = ''; g.draggable = false; g.style.cssText = im.style.cssText; world.insertBefore(g, svg); });
-    BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, svg.nextSibling);
-      const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'rbtn'; rb.setAttribute('aria-label', 'Open ' + CATS[b.k].n); rb.style.cssText = `width:${RGR * 2}px;height:${RGR * 2}px;transform:translate(${b.x - RGR}px,${b.y - RGR}px);--c:${CATS[b.k].c}`; rb.onclick = () => { if (!moved) catPanel(b.k); }; world.appendChild(rb); });
-    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-100%) translate(0px,${TOP + 1418 * TS}px) scale(${(TS * 0.72).toFixed(2)})`;   // in the glowing circle at the centre of the tree's base
+    // the Story Campfire burns in the round pit at the front of the base
+    const sx = bx + KIT.base.socket[0] * sb, sy = by + KIT.base.socket[1] * sb, ck = 0.66 * TS;
+    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cfportal'; cp.setAttribute('aria-label', 'Open the Story Campfire'); cp.style.transform = `translate(-50%,-100%) translate(${sx}px,${sy + 20 * TS + 58 * ck}px) scale(${ck.toFixed(3)})`;
     cp.innerHTML = `<span class="cfp-glow"></span><img class="cfp-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cfp-flame" width="240" height="320"></canvas><span class="cfp-sp"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>STORY CAMPFIRE</b><small id="cfpN"></small>`;
-    cp.onclick = () => { if (!moved) openCF(); }; world.appendChild(cp); FLAMEDRAW = mountFlame(cp.querySelector('.cfp-flame'));
-    const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t;
-    BR.forEach((b) => { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; });
+    cp.onclick = () => { if (!moved) openCF(); }; put(cp); FLAMEDRAW = mountFlame(cp.querySelector('.cfp-flame'));
+    if (!TREE_T) { const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t; }
+    BR.forEach((b) => { if (!b.el) { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; } });
+    paintCF();
   }
   let TREE_T = null, FLAMEDRAW = null;
   function paintBranches() {
     BR.forEach((b) => { b.el.innerHTML = `${esc(CATS[b.k].n)}<b>${PODS[b.k].length}</b>`; });
-    const top = BR.find((b) => !b.side), n = PODS[top.k].length, rows = Math.ceil(n / 4);
-    if (TREE_T) TREE_T.style.transform = `translate(-50%,-50%) translate(0px,${(n ? top.y - RGR - 100 - (rows - 1) * 160 - 90 : TOP + 40) - 70}px)`;
+    if (TREE_T) TREE_T.style.transform = `translate(-50%,-50%) translate(0px,${TREE_TOP}px)`;
   }
   function layoutPods(k) { PODS[k].forEach((p, j) => { const q = podPos(k, j); p.q = q; p.el.style.transform = `translate(${q.x}px,${q.y}px)`; }); }
   const assetThumb = (a) => (a.th ? url(a.th) : (ITEMS.find((x) => x.id === a.idea) ? thumb(ITEMS.find((x) => x.id === a.idea)) : ''));
@@ -233,6 +276,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function podsFromAssets(flyFrom) {
     $$('.pod', world).forEach((e) => e.remove()); CK.forEach((k) => { PODS[k] = []; });
     const L = [...ASSETS]; if (PV) ITEMS.filter((it) => it.ok && !L.some((a) => a.idea === it.id)).forEach((it) => L.push({ id: 'NEW', idea: it.id, name: it.t, cat: it.cat, team: [], interest: [], sp: null, preview: 1 }));
+    const cnt = {}; L.forEach((a) => { cnt[a.cat] = (cnt[a.cat] || 0) + 1; }); const sig = JSON.stringify(cnt); if (sig !== drawTree.sig) { drawTree.sig = sig; drawTree(cnt); }
     L.forEach((a) => addPod(a, flyFrom && a.idea === flyFrom.id ? flyFrom : null)); paintBranches(); paintMissions();
   }
 
@@ -486,7 +530,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   stage.addEventListener('click', (e) => { if (moved || !FOCUS || e.target.closest('.it,.pod,.stand,.cr,button,a,input,select,textarea')) return; FOCUS = null; ITEMS.forEach((x) => x.el.classList.remove('simon')); $('#notes').classList.remove('on'); paintBar(); });
   const onUp = (e) => { ptr.delete(e.pointerId); pinch = 0; stage.classList.remove('pan'); setTimeout(() => { moved = false; }, 0); };
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
-  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 10, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (512 * TS + (PORT ? 260 : 640)), (innerHeight - 200) / (1536 * TS + 520)));
+  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 60, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (PORT ? 520 : 1080), (innerHeight - 300) / (TB + 380 - TREE_TOP)));
 
   /* ---------- living loop ---------- */
   let px = 0, py = 0; const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
