@@ -383,3 +383,26 @@ select option{background:#071a27}
 a.btn{text-decoration:none}
 #avo.on ~ .nudge{display:none}
 .hs-r .ah{margin:10px 0 6px}.hs-r .tracks button{min-height:42px}
+
+/* v26: neon tree picture, compact asset cards with small guards, game-style tags, two-column asset panel */
+.treeimg{position:absolute;left:0;top:0;pointer-events:none;filter:drop-shadow(0 0 40px rgba(67,214,232,.35))}
+.ricon{position:absolute;left:0;top:0;pointer-events:none;filter:drop-shadow(0 0 16px var(--c)) drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.blab{transform-origin:50% 0;font-size:17px;padding:4px 14px;gap:6px;border-radius:0;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border:0;background:linear-gradient(180deg,rgba(6,22,32,.94),rgba(3,10,16,.94));box-shadow:inset 0 -2px 0 var(--c)}
+.blab b{font-size:17px}
+.pod img.grd{width:auto;height:62px;object-fit:contain;bottom:-2px;top:auto}
+.pod .grd.g0{left:-30px}.pod .grd.g1{right:-30px}
+.pod-i em{font:800 10.5px Inter;color:#ffcf5a}
+.bdg span{white-space:nowrap;border-radius:0;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);padding:0 8px;font:700 8.5px/1.8 "Chakra Petch",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:rgba(3,12,18,.9)}
+.bdg .gd{background:rgba(3,12,18,.9);color:#ffcf5a;box-shadow:inset 2px 0 0 #ffcf5a}.bdg .fv{background:rgba(3,12,18,.9);color:#ff8fab;box-shadow:inset 2px 0 0 #ff6f91}
+.apn>div{width:min(1100px,calc(100vw - 20px));max-height:calc(100vh - 24px);gap:8px;padding:16px 20px}
+.apn .aph{grid-template-columns:minmax(0,170px) minmax(0,1fr)}.apn .aph h3{font-size:21px}
+.apn .ah{margin:4px 0 2px}
+.apcols{display:grid;gap:8px}.apcols>div{display:grid;gap:8px;align-content:start}
+.apcols.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.apn .stp li{padding:6px 10px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;font-size:12.5px}
+.apn .team div{width:100px;padding:6px}.apn .team img{height:60px}
+.team .due,.fl b{font-style:normal;color:#ffcf5a}.team .due{font:800 10.5px Inter}
+.fl{margin:0;padding:6px 10px;font-size:12.5px;color:#d7e9ef;background:rgba(255,207,90,.08);border-left:3px solid #ffcf5a}
+.flk{font-style:normal;margin-left:6px;padding:0 6px;font:800 9.5px/1.7 Inter;color:#2a1100;background:#ffcf5a;vertical-align:middle;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.mate.say{font-size:20px}
+@media (max-width:860px){.apcols.two{grid-template-columns:1fr}}

@@ -24,12 +24,14 @@ const CATKEY = { 'Environment': 'env', 'Characters & Animation': 'chr', 'Props &
 const CAT_ICON = { env: 'env', chr: 'char', prp: 'model', bp: 'bp', lfx: 'light', ui: 'ui', sty: 'concept' };              // the 3D gadget that stands for each branch
 const CAT_PATHS = { env: ['env', 'level', 'model'], chr: ['char', 'anim', 'rig', 'model'], prp: ['model', 'tex', 'concept'], bp: ['bp', 'level'], lfx: ['light', 'vfx'], ui: ['ui', 'concept'], sty: ['concept', 'level', 'anim'] };   // who fits an asset
 // hello voices: free, built into every browser; the device decides the exact voice, these presets pick the closest one
-const VOICES = [['Warm', 'f', 1.08, 1], ['Bright', 'f', 1.3, 1.05], ['Calm', 'f', 0.98, 0.94], ['Friendly', 'm', 1, 1], ['Deep', 'm', 0.78, 0.95], ['Energetic', 'm', 1.08, 1.1]];
+const VOICES = [['Warm', 'f', 1.08, 1], ['Bright', 'f', 1.3, 1.05], ['Calm', 'f', 0.98, 0.94], ['Friendly', 'm', 1, 1], ['Deep', 'm', 0.78, 0.95], ['Energetic', 'm', 1.08, 1.1], ['Robot', 'r', 1.55, 1.02]];
+const HERO_G = { 1: 3, 2: 4, 3: 0, 4: 3, 5: 6, 6: 0, 7: 3, 8: 2 };   // default hello voice for each hero: male heroes speak in a male voice, female in a female one, Bolt as a robot
 function pickVoice(g) {
   if (!('speechSynthesis' in window)) return null;
   const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)), F = /female|zira|samantha|victoria|karen|moira|tessa|veena|heera|aria|jenny|sonia|libby|natasha|susan|hazel|neerja|swara/i, M = /\bmale|david|daniel|alex|fred|rishi|ravi|guy|ryan|george|mark|prabhat|thomas|madhur/i;
-  const pref = vs.filter((v) => (g === 'f' ? F : M).test(v.name) && !(g === 'f' ? /\bmale/i : /female/i).test(v.name));
-  return pref.find((v) => /en-IN/i.test(v.lang)) || pref[0] || vs[0] || null;
+  const rank = (v) => (/natural|neural/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 3 : 0) + (/online/i.test(v.name) ? 1 : 0) + (/en-IN/i.test(v.lang) ? 2 : 0);   // the most natural voice the device has wins (Edge: Neerja / Prabhat Natural)
+  const pref = vs.filter((v) => (g === 'f' ? F : M).test(v.name) && !(g === 'f' ? /\bmale/i : /female/i).test(v.name)).sort((a, b) => rank(b) - rank(a));
+  return pref[0] || vs.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
 if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 const KEYART = { 'Srija Mitra': 'assets/lz/ka_srija.webp', 'Nayan Jadhav': 'assets/lz/ka_nayan.webp' };   // creators' own key art, shown softly behind their ideas            // the featured creator (gold ring and light beam); change here to rotate it
@@ -45,8 +47,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=25').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=25">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=26').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=26">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -91,17 +93,19 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   /* ---------- state ---------- */
   let ACK = {};   // roster id -> acknowledged topic ids (from the Unreal tracker, via the bridge)
-  let ASSETS = [], ELIG = [], VOICE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
+  let ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
   const myTopics = () => ACK[S?.roster_me] || [];
   const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
   const PODS = {}; CK.forEach((k) => { PODS[k] = []; });
   const world = $('#world'), stage = $('#stage'), svg = $('#svg');
-  const TW = PORT ? 230 : 440;
-  const BR = CK.map((k, i) => ({ k, x: (i - 3) * TW, y: -760 + Math.pow(Math.abs(i - 3), 1.35) * (PORT ? 60 : 85) }));   // branches hang lower towards the sides
+  const TS = PORT ? 0.8 : 1, TB = -30, TOP = TB - 1536 * TS, RGR = 104 * TS, TREE_CY = TOP + 760 * TS;   // the neon production tree picture: 7 rings, one per category
+  const RING = { sty: [512, 179], env: [219, 360], chr: [803, 360], prp: [153, 669], bp: [867, 669], lfx: [242, 956], ui: [780, 956] };
+  const BR = CK.map((k) => { const [px, py] = RING[k] || [512, 179]; return { k, x: (px - 512) * TS, y: TOP + py * TS, side: px < 480 ? -1 : px > 540 ? 1 : 0 }; });
+  const fmtD = (d) => { try { return new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
   async function fetchAssets() {
     try { const { data } = await rpc('prod_lz_assets', { p_event: event.id }); ASSETS = (data?.assets || []).map((a) => ({ ...a, cat: CATKEY[a.category] || 'env' })); ELIG = data?.eligible || []; } catch (e) { ASSETS = []; }
-    try { const { data } = await rpc('prod_lz_voices', { p_event: event.id }); VOICE = data?.voices || {}; } catch (e) { /* ok */ }
+    try { const { data } = await rpc('prod_lz_voices', { p_event: event.id }); VOICE = data?.voices || {}; SAYAS = data?.sayas || {}; } catch (e) { /* ok */ }
   }
   async function fetchAcks() { try { const { data } = await rpc('prod_lz_acks', { p_event: event.id }); ACK = {}; (data?.acks || []).forEach((a) => { ACK[a.id ?? a.rid] = a.topics || []; }); } catch (e) { /* levels are a bonus */ } }
   async function fetchState() { const { data, error } = await rpc('prod_lz_state', { p_event: event.id }); if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Could not open Level Zero'); if (!REAL) REAL = data.cap; return applyPV(data); }
@@ -171,29 +175,27 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   function ripple(it) { const r = document.createElement('span'); r.className = 'ring'; it.el.appendChild(r); setTimeout(() => r.remove(), 1100); }
   const isFav = (it) => { const t = it.love + it.may + it.no; return t >= 5 && it.love / t >= 0.6; };
-  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">In production</span>' : '') + (isFav(it) ? '<span class="fv">Batch favourite</span>' : ''); it.el.classList.toggle('ok', !!it.ok); }
+  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); }
 
   /* ---------- production tree ---------- */
-  function podPos(k, j) {
-    const b = BR.find((x) => x.k === k), n = PODS[k].length, per = PORT ? 2 : 3, cols = Math.min(per, Math.max(1, n)), col = j % per, row = Math.floor(j / per);
-    return { x: b.x + (col - (cols - 1) / 2) * (PORT ? 170 : 186), y: b.y - 96 - row * 150 };
+  function podPos(k, j) {   // asset cards hang beside their ring: outward on the sides, above the top ring
+    const b = BR.find((x) => x.k === k), n = PODS[k].length, PW = PORT ? 160 : 190, PH = PORT ? 150 : 160;
+    if (!b.side) { const per = Math.min(4, Math.max(1, n)), col = j % per, row = Math.floor(j / per), cols = Math.min(per, n - row * per); return { x: (col - (cols - 1) / 2) * PW, y: b.y - RGR - 100 - row * PH }; }
+    const per = n > 6 ? 4 : 3, col = j % per, row = Math.floor(j / per), rows = Math.ceil(n / per);
+    return { x: b.x + b.side * (RGR + 30 + PW / 2 + col * PW), y: b.y + 10 + (row - (rows - 1) / 2) * PH };
   }
   function drawTree() {
-    const trunk = 'M0,140 C-26,-60 26,-250 0,-420';
-    let s = '<defs><linearGradient id="tg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#43d6e8" stop-opacity=".25"/><stop offset=".55" stop-color="#ffc65c" stop-opacity=".9"/><stop offset="1" stop-color="#fff2cc"/></linearGradient><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter></defs>';
-    s += `<ellipse cx="0" cy="${BR[3].y + 160}" rx="${TW * 3.6}" ry="380" fill="rgba(255,198,92,.07)" filter="url(#gl)"/>`;
-    s += `<path class="br" d="${trunk}" stroke="url(#tg)" stroke-width="50" opacity=".35" filter="url(#gl)"/><path class="br" d="${trunk}" stroke="url(#tg)" stroke-width="18"/><path class="dots" d="${trunk}" stroke="#fff4d6" style="stroke-dasharray:0 22"/>`;
-    BR.forEach((b) => { const c = CATS[b.k].c, d = `M0,-420 C0,-${PORT ? 560 : 600} ${(b.x * 0.55).toFixed(0)},${b.y - 300} ${b.x},${b.y}`;
-      s += `<path class="br" d="${d}" stroke="${c}" stroke-width="24" opacity=".22" filter="url(#gl)"/><path class="br" d="${d}" stroke="${c}" stroke-width="7" opacity=".95"/><path class="dots" d="${d}" stroke="#fff" style="stroke-dasharray:0 18"/><circle cx="${b.x}" cy="${b.y}" r="44" fill="${c}" opacity=".2" filter="url(#gl)"/><circle cx="${b.x}" cy="${b.y}" r="16" fill="${c}"/><circle cx="${b.x}" cy="${b.y}" r="26" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="4 7"/>`; });
-    s += '<circle cx="0" cy="-420" r="54" fill="#ffd58a" opacity=".35" filter="url(#gl)"/><circle cx="0" cy="-420" r="18" fill="#fff2cc"/><circle cx="0" cy="-420" r="30" fill="none" stroke="#ffd58a" stroke-width="3"/>';
-    s += '<g id="lnk"></g>'; svg.innerHTML = s;
-    const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); t.style.transform = `translate(-50%,-50%) translate(0px,${BR[3].y - 470}px)`; TREE_T = t;
+    svg.innerHTML = '<g id="lnk"></g>';
+    const im = document.createElement('img'); im.className = 'treeimg'; im.src = 'assets/lz/tree.webp'; im.alt = ''; im.draggable = false; im.style.cssText = `width:${1024 * TS}px;transform:translate(${-512 * TS}px,${TOP}px)`; world.insertBefore(im, svg.nextSibling);
+    BR.forEach((b) => { const ic = document.createElement('img'); ic.className = 'ricon'; ic.src = `assets/lz/g_${CAT_ICON[b.k]}.webp`; ic.alt = ''; ic.style.setProperty('--c', CATS[b.k].c); const w = RGR * 1.25; ic.style.cssText += `;width:${w}px;transform:translate(${b.x - w / 2}px,${b.y - w / 2}px)`; world.insertBefore(ic, im.nextSibling); });
+    const t = document.createElement('div'); t.className = 'ttl'; t.innerHTML = 'PRODUCTION TREE<small>Approved ideas grow here and become real assets the batch builds in Unreal</small>'; world.appendChild(t); TREE_T = t;
     BR.forEach((b) => { const l = document.createElement('div'); l.className = 'blab'; l.style.setProperty('--c', CATS[b.k].c); world.appendChild(l); b.el = l; });
   }
   let TREE_T = null;
   function paintBranches() {
-    BR.forEach((b) => { const n = PODS[b.k].length, rows = Math.ceil(n / (PORT ? 2 : 3)); b.el.innerHTML = `<img src="assets/lz/g_${CAT_ICON[b.k]}.webp" alt="">${esc(CATS[b.k].n)}<b>${n}</b>`; b.r = n ? 96 + rows * 150 - 40 : 40; });
-    const hi = Math.max(...BR.map((b) => b.r - b.y)); if (TREE_T) TREE_T.style.transform = `translate(-50%,-50%) translate(0px,${-hi - 120}px)`;
+    BR.forEach((b) => { b.el.innerHTML = `${esc(CATS[b.k].n)}<b>${PODS[b.k].length}</b>`; });
+    const top = BR.find((b) => !b.side), n = PODS[top.k].length, rows = Math.ceil(n / 4);
+    if (TREE_T) TREE_T.style.transform = `translate(-50%,-50%) translate(0px,${(n ? top.y - RGR - 100 - (rows - 1) * 160 - 90 : TOP + 40) - 70}px)`;
   }
   function layoutPods(k) { PODS[k].forEach((p, j) => { const q = podPos(k, j); p.q = q; p.el.style.transform = `translate(${q.x}px,${q.y}px)`; }); }
   const assetThumb = (a) => (a.th ? url(a.th) : (ITEMS.find((x) => x.id === a.idea) ? thumb(ITEMS.find((x) => x.id === a.idea)) : ''));
@@ -201,7 +203,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function addPod(a, fromIt) {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'pod'; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
     const team = (a.team || []).slice(0, 2);
-    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${a.due ? `<em>due ${esc(a.due.slice(5))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : '<span class="open">open</span>'}`;
+    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : '<span class="open">open</span>'}`;
     el.onclick = () => assetPanel(a);
     const pod = { a, el }; PODS[a.cat].push(pod); world.appendChild(el); layoutPods(a.cat);
     const q = pod.q;
@@ -221,7 +223,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const said = {};
   function say(text, vi) {
     if (!sOn || !('speechSynthesis' in window)) return;
-    const p = VOICES[vi ?? 0] || VOICES[0], u = new SpeechSynthesisUtterance(text), v = pickVoice(p[1]);
+    const p = VOICES[vi ?? 0] || VOICES[0], u = new SpeechSynthesisUtterance(text), v = pickVoice(p[1] === 'r' ? 'm' : p[1]);
     if (v) u.voice = v; u.pitch = p[2]; u.rate = p[3]; u.volume = 0.9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);     // a new hello replaces the old one; a started sentence always finishes
   }
@@ -229,7 +231,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const now = Date.now(); if (now - (said[c.id] || 0) < 6000) return; said[c.id] = now;
     const first = c.name.split(/\s+/)[0], mine = ASSETS.find((a) => (a.team || []).some((m) => m.name === c.name));
     const line = mine ? `Hi, I'm ${first}. I'm building ${shortName(mine)}. Come and see.` : c.items.length ? `Hi, I'm ${first}. Take a look at my ideas.` : `Hi, I'm ${first}.`;
-    say(line, VOICE[c.id]);
+    say(SAYAS[c.id] ? line.replace(first, SAYAS[c.id]) : line, VOICE[c.id] ?? HERO_G[c.av.hero] ?? 3);
     const b = c.el.querySelector('.bub'); if (b) { b.textContent = line; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 3200); }
   }
   /* ---------- approve = greenlight: the idea becomes a real production asset (its picture becomes the base reference) ---------- */
@@ -256,17 +258,17 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button>
         <div class="aph" style="--c:${CATS[a.cat].c}"><div class="apimg" style="background-image:url('${esc(assetThumb(a))}')"></div>
           <div><span class="chip" style="--c:${CATS[a.cat].c}"><i></i>${esc(CATS[a.cat].n)}</span><h3>${esc(a.id)} · ${esc(shortName(a))}</h3>
-          <p class="hello-s">${a.due ? `Deadline <b>${esc(a.due)}</b> · ` : ''}${team.length ? `${team.length} on it` : 'Nobody assigned yet'}${(a.interest || []).length ? ` · ${(a.interest || []).length} interested` : ''}</p>
+          <p class="hello-s">${a.due ? `Deadline <b>${esc(fmtD(a.due))}</b> · ` : ''}${team.length ? `${team.length} on it` : 'Nobody assigned yet'}${(a.interest || []).length ? ` · ${(a.interest || []).length} interested` : ''}</p>
           <div class="row">${a.ref ? `<a class="btn" href="${esc(url(a.ref))}" target="_blank" rel="noopener" download>Download base reference</a>` : ''}${meIn ? '<button class="btn pri" data-work>Open my production room</button>' : ''}${!staff && !meIn && CAP === 'student' && !a.preview ? `<button class="btn ${iWant ? '' : 'pri'}" data-want ${iWant ? 'disabled' : ''}>${iWant ? 'You asked to build this ✓' : 'I want to build this'}</button>` : ''}</div></div></div>
-        <p class="ah">Steps</p><ol class="stp">${all.map((st) => { const who = team.filter((m) => holds(m, all).includes(st)), sv = (ss[st] || {}).status || 'locked'; return `<li class="${sv}"><b>${esc(st)}</b><span>${sv === 'done' ? 'Done' : sv === 'available' ? 'Open now' : 'Locked until the step before is approved'}</span><em>${who.map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="">${esc(m.name.split(' ')[0])}`).join(' ') || '—'}</em></li>`; }).join('') || '<li><span>Steps appear once it is approved.</span></li>'}</ol>
-        ${team.length ? `<p class="ah">Team guarding this asset</p><div class="team">${team.map((m) => `<div><img src="assets/lz/av${m.hero || 0}.webp" alt=""><b>${esc(m.name)}</b><small>${holds(m, all).length === all.length ? 'All steps' : esc(holds(m, all).join(', '))}</small>${CAP === 'admin' && m.aid ? `<button class="btn sm" data-rel="${esc(m.aid)}">Release</button>` : ''}</div>`).join('')}</div>` : ''}
-        ${staff && !a.preview ? `<p class="ah">Assign <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">· shown: students whose avatar paths fit ${esc(CATS[a.cat].n)}, plus anyone who asked</span></p>
+        <p class="fl">Ideas are only suggestions. <b>Step 1 makes the final look</b> (reference sheet); once faculty approve it, the production steps unlock.</p><div class="apcols ${staff && !a.preview ? 'two' : ''}"><div><p class="ah">Steps</p><ol class="stp">${all.map((st) => { const who = team.filter((m) => holds(m, all).includes(st)), sv = (ss[st] || {}).status || 'locked'; return `<li class="${sv}"><b>${esc(st)}${all.indexOf(st) === 0 ? '<i class="flk">Final look</i>' : ''}</b><span>${sv === 'done' ? '✓ Done' : sv === 'available' ? '● Open now' : '🔒 Locked'}</span><em>${who.map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="">${esc(m.name.split(' ')[0])}`).join(' ') || '—'}</em></li>`; }).join('') || '<li><span>Steps appear once it is approved.</span></li>'}</ol>
+        ${team.length ? `<p class="ah">Team guarding this asset</p><div class="team">${team.map((m) => `<div><img src="assets/lz/av${m.hero || 0}.webp" alt=""><b>${esc(m.name)}</b><small>${holds(m, all).length === all.length ? 'All steps' : esc(holds(m, all).join(', '))}</small>${a.due ? `<em class="due">⏱ ${esc(fmtD(a.due))}</em>` : ''}${CAP === 'admin' && m.aid ? `<button class="btn sm" data-rel="${esc(m.aid)}">Release</button>` : ''}</div>`).join('')}</div>` : ''}
+        </div><div>${staff && !a.preview ? `<p class="ah">Assign <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">· shown: students whose avatar paths fit ${esc(CATS[a.cat].n)}, plus anyone who asked</span></p>
           <div class="elig">${elig.map((p) => `<button data-e="${esc(p.email)}" aria-pressed="${pick.has(p.email)}"><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><b>${esc(p.name)}</b><small>${(a.interest || []).some((x) => x.email === p.email) ? 'Asked for it' : fits(p) ? 'Fits their paths' : 'Other paths'}</small></button>`).join('') || '<p class="hello-s">Nobody fits yet. Students appear here once they join Level Zero and pick paths.</p>'}</div>
           <label class="hello-s" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="apAll" ${showAll ? 'checked' : ''} style="width:auto"> Show every joined student</label>
           <p class="ah">Which steps</p><div class="stsel">${all.map((st) => `<label><input type="checkbox" data-st="${esc(st)}" checked> ${esc(st)}</label>`).join('')}</div>
           <div class="row"><label class="hello-s">Deadline <input type="date" id="apDue" value="${esc(a.due || '')}" style="width:auto"></label><button class="btn pri" data-go ${pick.size ? '' : 'disabled'}>Assign ${pick.size > 1 ? 'together (' + pick.size + ')' : ''}</button></div>
           <p class="hello-s" style="font-size:12px">Pick two or more students to make it a collaboration: they share the whole asset, or split the steps you tick.</p>` : ''}
-        ${a.preview ? '<p class="hello-s">Preview: in the real portal this becomes an asset with a code, steps and a team.</p>' : ''}</div>`;
+        </div></div>${a.preview ? '<p class="hello-s">Preview: in the real portal this becomes an asset with a code, steps and a team.</p>' : ''}</div>`;
       d.querySelector('#apAll')?.addEventListener('change', (e) => { showAll = e.target.checked; paint(); });
     };
     paint(); R.appendChild(d);
@@ -283,6 +285,19 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
         if (!data?.ok) { toast(data?.error || 'Could not assign'); go.disabled = false; go.textContent = 'Assign'; return; }
         sfx.rise(); toast(`Assigned to ${(data.done || []).join(' and ')}.`); pick.clear(); await fetchAssets(); Object.assign(a, ASSETS.find((x) => x.id === a.id) || {}); podsFromAssets(); paint();
       }
+    });
+  }
+  function sayPanel() {   // admins fix how each name is spoken in the hellos (stored, used on every device)
+    const d = document.createElement('div'); d.className = 'rqp';
+    d.innerHTML = `<div><h3>How names are spoken</h3><p class="hello-s">Type the name the way it sounds (for example <b>Shree-ja</b>), press ▶ to hear it, then Save. Every hello uses it.</p>${S.roster.map((r) => `<div class="rqr"><div><b>${esc(r.name)}</b><input data-sa="${r.id}" value="${esc(SAYAS['r' + r.id] || '')}" placeholder="${esc(r.name.split(' ')[0])}" maxlength="60" style="margin-top:4px"></div><div class="row"><button class="btn" data-tt="${r.id}" aria-label="Hear it">▶</button><button class="btn pri" data-sv="${r.id}">Save</button></div></div>`).join('')}<div class="row" style="justify-content:flex-end"><button class="btn" data-x>Close</button></div></div>`;
+    R.appendChild(d);
+    d.addEventListener('click', async (e) => {
+      if (e.target === d || e.target.closest('[data-x]')) return d.remove();
+      const t = e.target.closest('[data-tt]'), sv = e.target.closest('[data-sv]'), id = t ? t.dataset.tt : sv ? sv.dataset.sv : null; if (!id) return;
+      const r = S.roster.find((x) => String(x.id) === id), v = d.querySelector(`[data-sa="${id}"]`).value.trim();
+      if (t) { const was = sOn; sOn = true; say(`Hi, I'm ${v || r.name.split(' ')[0]}.`, VOICE['r' + id] ?? HERO_G[r.hero] ?? 3); sOn = was; return; }
+      const { data } = await rpc('prod_lz_say_as', { p_event: event.id, p_roster: +id, p_text: v }); if (!data?.ok) return toast(data?.error || 'Could not save');
+      if (v) SAYAS['r' + id] = v; else delete SAYAS['r' + id]; sfx.love(); toast(`Saved: ${r.name.split(' ')[0]} is now spoken as "${v || r.name.split(' ')[0]}".`);
     });
   }
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
@@ -356,9 +371,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       return `<button class="mate${c || r.claimed ? '' : ' wait'}" ${c ? `data-go="${esc(c.id)}"` : r.mine ? 'data-go="me"' : ''}>${avaHTML(c && !r.hero ? { name: r.name, star: r.name === SPOTLIGHT } : av)}<b>${esc(r.name.split(' ')[0])}</b><small>${ACK[r.id] ? 'Lv ' + (1 + ACK[r.id].length) + ' · ' : ''}${c ? c.items.length + ' ideas' : r.mine ? 'you' : r.claimed ? 'joined' : 'not joined yet'}</small></button>`; }).join('');
     const oth = S.others.map((o) => { const c = CREATORS.find((x) => x.id === o.key); return `<button class="mate" ${CAP === 'admin' && !o.mine ? `data-link="${esc(o.key)}" data-name="${esc(o.name)}"` : c ? `data-go="${esc(c.id)}"` : o.mine ? 'data-go="me"' : ''}>${avaHTML(o.hero ? o : { name: o.name })}<b>${esc(o.mine ? 'You' : o.name.split(' ')[0])}</b><small>${c ? c.items.length + ' ideas' : 'faculty'}</small></button>`; }).join('');
     const n = S.roster.filter((r) => CREATORS.some((c) => c.id === 'r' + r.id)).length;
-    $('#rail').innerHTML = `<h2>${n} of ${S.roster.length} dropped ideas</h2>${real}${oth}`;
+    $('#rail').innerHTML = `<h2>${n} of ${S.roster.length} dropped ideas</h2>${CAP === 'admin' && !PV ? '<button class="mate say" data-say>🔊<small>Name voices</small></button>' : ''}${real}${oth}`;
   }
-  $('#rail').addEventListener('click', (e) => { const lk = e.target.closest('[data-link]'); if (lk && CAP === 'admin') return linkPanel(lk.dataset.link, lk.dataset.name); const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'me') return openAvatar(); const c = CREATORS.find((x) => x.id === b.dataset.go); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); sfx.hover(); } });
+  $('#rail').addEventListener('click', (e) => { if (e.target.closest('[data-say]')) return sayPanel(); const lk = e.target.closest('[data-link]'); if (lk && CAP === 'admin') return linkPanel(lk.dataset.link, lk.dataset.name); const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'me') return openAvatar(); const c = CREATORS.find((x) => x.id === b.dataset.go); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); sfx.hover(); } });
   world.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b || moved) return; const c = CREATORS.find((x) => x.id === b.dataset.c); if (c) flyTo(c.x, c.y, PORT ? 0.55 : 0.8); });
   function linkPanel(key, name) {
     const free = S.roster.filter((r) => !r.claimed); if (!free.length) return toast('Every name in the batch list is already linked.');
@@ -391,9 +406,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.pointerType !== 'touch'; if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, e);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) { zoomAt(d / pinch, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); cam.z = tgt.z; } pinch = d; moved = true; return; }
     const dx = e.clientX - last.x, dy = e.clientY - last.y; if (Math.abs(dx) + Math.abs(dy) > 4 || moved) { if (!moved) { moved = true; stage.classList.add('pan'); ITEMS.forEach((x) => x.hv && hover(x, false)); } tgt.x += dx; tgt.y += dy; cam.x += dx; cam.y += dy; last = { x: e.clientX, y: e.clientY }; } };
+  stage.addEventListener('click', (e) => { if (moved || !FOCUS || e.target.closest('.it,.pod,.stand,.cr,button,a,input,select,textarea')) return; FOCUS = null; ITEMS.forEach((x) => x.el.classList.remove('simon')); $('#notes').classList.remove('on'); paintBar(); });
   const onUp = (e) => { ptr.delete(e.pointerId); pinch = 0; stage.classList.remove('pan'); setTimeout(() => { moved = false; }, 0); };
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
-  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, BR[3].y - 160, Math.min(0.55, (innerWidth / 2 - 100) / (3 * TW + 320), (innerHeight - 320) / 1100));
+  $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 110, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (512 * TS + (PORT ? 260 : 640)), (innerHeight - 220) / (1536 * TS + 240)));
 
   /* ---------- living loop ---------- */
   let px = 0, py = 0; const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
@@ -411,7 +427,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     world.style.transform = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.z.toFixed(4)})`;
     world.classList.toggle('far', cam.z < 0.38);
     const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; });
-    BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y - b.r}px) translate(-50%,-100%) scale(${inv.toFixed(3)})`; });
+    BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y + RGR + 6}px) translate(-50%,0) scale(${inv.toFixed(3)})`; });
     const nx = (mouse.x / innerWidth - 0.5) * 2, ny = (mouse.y / innerHeight - 0.5) * 2; px += (nx + Math.sin(T * 0.17) * 0.4 - px) * 0.08; py += (ny + Math.cos(T * 0.12) * 0.25 - py) * 0.08;
     bg.style.transform = `translate3d(${(-px * 22 + cam.x * 0.02).toFixed(1)}px,${(-py * 12 + cam.y * 0.02).toFixed(1)}px,0) scale(1.08)`;
     fr.style.transform = `translate3d(${(-px * 58).toFixed(1)}px,${(-py * 30).toFixed(1)}px,0) scale(1.1)`;
@@ -481,13 +497,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     $('#hcls').textContent = h[1]; $('#htag').textContent = h[2];
     $('#tracks').innerHTML = TRACKS.map(([k, n, g, c]) => `<button data-t="${k}" aria-pressed="${draft.g.includes(k)}" style="--c:${c}" title="${(TOPIC_PATHS[k] || []).filter((t) => myTopics().includes(t)).length} of ${(TOPIC_PATHS[k] || []).length} syllabus topics acknowledged"><img src="assets/lz/g_${k}.webp" alt="">${esc(n)}<em class="lv">Lv ${pathLv(myTopics(), k)}</em></button>`).join('');
     $('#acnt').textContent = draft.g.length ? `${draft.g.length} picked` : 'pick as many as you like';
-    $('#voices').innerHTML = VOICES.map(([n, g], i) => `<button data-v="${i}" aria-pressed="${(draft.voice ?? 0) === i}">${g === 'f' ? 'Her' : 'His'} · ${n}</button>`).join('');
+    $('#voices').innerHTML = VOICES.map(([n, g], i) => `<button data-v="${i}" aria-pressed="${(draft.voice ?? 0) === i}">${g === 'f' ? 'Her' : g === 'r' ? 'Bot' : 'His'} · ${n}</button>`).join('');
     $('#stats').innerHTML = Object.entries(STAT).map(([k, L]) => { const v = Math.min(100, 20 + draft.g.filter((x) => L.includes(x)).length * 16); return `<div class="stat">${k}<i><b style="width:${v}%"></b></i><em>${v}</em></div>`; }).join('');
     $$('.gad', $('#hsc')).forEach((x) => { if (!draft.g.includes(x.dataset.k)) x.remove(); });
     draft.g.forEach((k) => { if (!$('#hsc').querySelector(`.gad[data-k="${k}"]`)) { const t = TR[k], e = document.createElement('span'); e.className = 'gad'; e.dataset.k = k; e.style.setProperty('--c', t.c); e.title = t.n; e.innerHTML = `<img src="assets/lz/g_${k}.webp" alt=""><b class="glv">Lv ${pathLv(myTopics(), k)}</b>`; e.style.setProperty('--s', (0.85 + Math.min(6, pathLv(myTopics(), k) - 1) * 0.06).toFixed(2)); $('#hsc').appendChild(e); } });
   }
-  $('#voices').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; draft.voice = +b.dataset.v; paintHS(); say(`Hi, I'm ${(S.roster.find((r) => r.mine)?.name || (PV ? PV.name : GN) || 'here').split(/\s+/)[0]}. Take a look at my ideas.`, draft.voice); });
-  $('#heroes').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; draft.hero = +b.dataset.h; sfx.gad(); paintHS(); });
+  $('#voices').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; draft.voice = +b.dataset.v; draft.vset = 1; paintHS(); say(`Hi, I'm ${SAYAS['r' + (S.roster.find((r) => r.mine) || {}).id] || (S.roster.find((r) => r.mine)?.name || (PV ? PV.name : GN) || 'here').split(/\s+/)[0]}. Take a look at my ideas.`, draft.voice); });
+  $('#heroes').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; draft.hero = +b.dataset.h; if (!draft.vset) draft.voice = HERO_G[draft.hero] ?? 0; sfx.gad(); paintHS(); });
   const cycle = (d) => { draft.hero = ((draft.hero - 1 + d + 8) % 8) + 1; sfx.gad(); paintHS(); };
   $('#hprev').onclick = () => cycle(-1); $('#hnext').onclick = () => cycle(1);
   $('#tracks').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t; draft.g = draft.g.includes(k) ? draft.g.filter((x) => x !== k) : [...draft.g, k]; sfx.gad(); paintHS(); });
@@ -498,7 +514,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     $('#hello').textContent = S.me ? `Welcome back, ${first}` : `Hi ${first}, welcome to Level Zero`;
     $('#hellos').textContent = isStaff() ? 'Faculty view. Pick a hero too: it appears beside your notes and approvals.' : `Signed in as ${full}. Pick the hero that feels like you, and every path you are curious about. You can change them any time from My avatar.`;
   }
-  function openAvatar() { if (S.me) draft = { hero: S.me.hero, g: [...(S.me.paths || [])], voice: VOICE.mine ?? 0 }; hello(); shown = 0; paintHS(); $('#hsfig').classList.remove('out'); $('#avo').classList.add('on'); }
+  function openAvatar() { if (S.me) draft = { hero: S.me.hero, g: [...(S.me.paths || [])], voice: VOICE.mine ?? HERO_G[S.me.hero] ?? 0, vset: VOICE.mine != null }; hello(); shown = 0; paintHS(); $('#hsfig').classList.remove('out'); $('#avo').classList.add('on'); }
   async function enter(skip) {
     if (skip) { $('#avo').classList.remove('on'); return; }
     const btn = $('#ago'); btn.disabled = true; btn.textContent = 'Saving…';
@@ -633,7 +649,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
   try { const { data: { session } } = await sb.auth.getSession(); GN = session?.user?.user_metadata?.full_name || ''; } catch (e) { /* ok */ }
   render.sig = ''; await refresh(false);
-  flyTo(0, BR[3].y + 200, PORT ? 0.3 : 0.45); cam = { ...tgt };
+  flyTo(0, TREE_CY + 200, PORT ? 0.3 : 0.4); cam = { ...tgt };
   setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
   $('#lzload').classList.add('off');
   if (!S.me && CAP === 'student') openAvatar();   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
