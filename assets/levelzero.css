@@ -619,3 +619,8 @@ a.btn{text-decoration:none}
 .cfnote b{display:block;font:700 16px "Chakra Petch",Inter,sans-serif;letter-spacing:.04em;color:#ffe3ad}.cfnote small{display:block;font-size:13px;opacity:.85;margin-top:2px;line-height:1.35}
 .cfn-b{display:flex;gap:8px;flex:none}
 @media (max-width:700px){.cfnote{flex-wrap:wrap;bottom:150px;width:calc(100vw - 24px);box-sizing:border-box}.cfnote>div:not(.cfn-b){flex:1;min-width:0}.cfn-f{width:44px;height:44px;font-size:24px}.cfn-b{width:100%;justify-content:flex-end}}
+
+.mschip{margin-top:4px;display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:99px;border:1px solid rgba(127,216,230,.4);background:rgba(6,18,26,.75);color:#cfe3ea;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;pointer-events:auto}
+.mschip i{width:8px;height:8px;border-radius:50%;background:#43d6e8;box-shadow:0 0 8px #43d6e8}
+.mschip b{color:#ffb067}.mschip.hot{border-color:rgba(255,138,42,.7)}.mschip.hot i{background:#ff8a2a;box-shadow:0 0 10px #ff8a2a;animation:cfdot 1.2s ease-in-out infinite}
+.mschip:hover{filter:brightness(1.2)}

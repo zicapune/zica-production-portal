@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=36';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=37';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -579,6 +579,134 @@ function lzRoad(h, cards, staff) {   // where the batch is on the road from idea
   const at = !a ? 0 : staff ? 2 : !cards.length ? 1 : sub ? 4 : started ? 3 : 2;
   const S = [['💡', 'Ideas & reactions', 'Drop ideas, react to every idea'], ['⭐', 'Greenlight', 'Faculty approve the most loved'], ['🎨', 'Final look', 'Reference sheet, approved first'], ['🛠', 'Build & prove', 'Maya / Blender / Unreal + in-engine proof'], ['✅', 'Review', 'Approved or sent back with notes'], ['🏆', 'Showcase', 'The finished game, credits, badges']];
   return `<section class="card lzroad"><span class="eyebrow">THE ROAD TO THE GAME</span><ol>${S.map(([e, t, d], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? '✓' : e}</i><b>${t}</b><small>${d}</small>${i === at ? '<em>YOU ARE HERE</em>' : ''}</li>`).join('')}</ol></section>`;
+}
+/* ---------- Level Zero · Phase 3: milestones, playtest builds, bug board ---------- */
+const LZ_BST = [['open', 'Open', '#ff6b6b'], ['fixing', 'Fixing', '#ffb347'], ['fixed', 'Fixed', '#46d39a'], ['closed', 'Closed', '#8b9aa6']];
+const LZ_SEV = { low: ['Low', '#7fd8e6'], medium: ['Medium', '#ffb347'], high: ['High', '#ff7a1a'], blocker: ['Blocker', '#ff4d6d'] };
+const lzDay = (d) => { const t = new Date(String(d).slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const lzDiff = (a, b) => Math.round((Date.parse(String(a).slice(0, 10)) - Date.parse(String(b).slice(0, 10))) / 864e5);
+async function lzBuildUpload(id, file, meta, onP) {
+  const base = { kind: 'build', event: id, fileName: file.name, mime: file.type || 'application/octet-stream', size: file.size };
+  let st = await bridge('start', base);
+  const fin = (x) => bridge('finish', { ...base, name: x.name, startedAt: x.startedAt, meta });
+  try { await putDirect(st.session, file, onP); }
+  catch (e) { try { return await fin(st); } catch (e2) { /* not there: slower route */ } st = await bridge('start', base); await putProxy(st.session, file, onP); }
+  onP(file.size, file.size); return fin(st);
+}
+async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+}
+async function lzP3Init(id, staff) {
+  const box = $('#lzP3'); if (!box) return;
+  let D = null, F = 'all';
+  const ro = () => { if (PREVIEW) { toast('Preview only. Nothing is saved.'); return true; } return false; };
+  const call = async (fn, a) => { if (ro()) return null; const { data, error } = await sb.rpc(fn, a); if (error || !data?.ok) { toast(data?.error || 'That did not work. Please try again.'); return null; } return data; };
+  const load = async () => { const { data, error } = await sb.rpc('prod_lz_p3', { p_event: id }); if (error || !data?.ok) { box.innerHTML = ''; return; } D = data; paint(); };
+  const admin = () => D.cap === 'admin', can = () => ['student', 'faculty', 'admin'].includes(D.cap);
+  function paint() {
+    const M = D.milestones.filter((m) => m.due), T = D.today, first = M[0]?.due || T, last = M[M.length - 1]?.due || T, span = Math.max(1, lzDiff(last, first));
+    const pc = (d) => Math.max(0, Math.min(100, lzDiff(d, first) / span * 100)), next = M.find((m) => !m.done && m.due >= T), fin = M[M.length - 1];
+    const left = (d) => { const n = lzDiff(d, T); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : `${-n} days late`; };
+    const cols = LZ_BST.map(([k]) => D.bugs.filter((b) => (k === 'closed' ? ['closed', 'wontfix'].includes(b.status) : b.status === k) && (F === 'all' || b.mine || b.for_me)));
+    box.innerHTML = `<section class="card lzms"><div class="lzh"><span class="eyebrow">MILESTONES · ${esc(lzDay(first))} → ${esc(lzDay(last))}</span>${admin() ? '<button class="btn sm ghost" data-ms-edit>✎ Edit dates</button>' : ''}</div>
+      ${next ? `<div class="msnext"><b>${esc(next.title)}</b> ${esc(left(next.due))}<small>${esc(lzDay(next.due))} · ${esc(next.about || '')}</small>${fin && fin !== next ? `<em>${esc(fin.title)} ${esc(left(fin.due))}</em>` : ''}</div>` : '<div class="msnext"><b>Every milestone is reached.</b></div>'}
+      <div class="mstrack"><i class="msline"><i style="width:${pc(T)}%"></i></i><span class="mstoday" style="left:${pc(T)}%"><em>TODAY</em></span>
+      ${M.map((m, i) => `<button class="msdot ${m.done ? 'done' : m === next ? 'next' : m.due < T ? 'late' : ''} ${i % 2 ? 'dn' : 'up'}" style="left:${pc(m.due)}%" data-ms="${esc(m.key)}"><i>${m.done ? '✓' : ''}</i><b>${esc(m.title)}</b><small>${esc(lzDay(m.due))}</small></button>`).join('')}</div></section>
+      <section class="card lzbuilds"><div class="lzh"><span class="eyebrow">PLAYTEST BUILDS · ${D.builds.length}</span>${can() ? '<button class="btn sm pri" data-b-add>⬆ Share a build</button>' : ''}</div>
+      ${D.builds.length ? `<div class="blist">${D.builds.map((b) => `<div class="bcard"><div class="bv">v${b.version}</div><div class="bi"><b>${esc(b.title)}</b><small>${esc(b.by)} · ${esc(lzDay(b.at))}${b.milestone ? ' · ' + esc((D.milestones.find((m) => m.key === b.milestone) || {}).title || '') : ''}${b.size ? ' · ' + fmtSize(b.size) : ''}</small>${b.notes ? `<p>${esc(b.notes)}</p>` : ''}</div>
+        <div class="ba"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(b.file ? 'https://drive.google.com/file/d/' + b.file + '/view' : b.link)}">▶ ${b.file ? 'Download' : 'Open'}</a>${can() ? `<button class="btn sm" data-bug-for="${b.id}">🐞 Report bug</button>` : ''}${b.bugs ? `<span class="bbug">${b.bugs} open bug${b.bugs > 1 ? 's' : ''}</span>` : ''}${b.mine || staff ? `<button class="btn sm ghost" data-b-del="${b.id}" title="Remove">✕</button>` : ''}</div></div>`).join('')}</div>`
+        : `<p class="muted lzempty2">No build yet. At <b>${esc((M.find((m) => m.key === 'alpha') || {}).title || 'Alpha')}</b> the first playable build goes here: package the game in Unreal (Platforms → Windows → Package Project), zip the folder and share it. Everyone plays it and reports bugs.</p>`}</section>
+      <section class="card lzbugs"><div class="lzh"><span class="eyebrow">BUG BOARD · ${D.bugs.filter((b) => ['open', 'fixing'].includes(b.status)).length} OPEN</span><span class="row" style="gap:6px"><button class="chip ${F === 'all' ? 'on' : ''}" data-f="all">All</button><button class="chip ${F === 'mine' ? 'on' : ''}" data-f="mine">Mine</button>${can() ? '<button class="btn sm pri" data-bug-add>🐞 Report a bug</button>' : ''}</span></div>
+      <div class="kan">${LZ_BST.map(([k, n, c], i) => `<div class="kcol" style="--k:${c}"><p>${n} <b>${cols[i].length}</b></p>${cols[i].map((g) => `<button class="kbug" data-bug="${g.id}" style="--s:${LZ_SEV[g.severity][1]}">${g.shot ? `<span class="kth" style="background-image:url('${esc(pubUrl(g.shot))}')"></span>` : ''}<b>${esc(g.title)}</b><small>#${g.id} · ${esc(LZ_SEV[g.severity][0])}${g.status === 'wontfix' ? ' · won’t fix' : ''}</small><small>${esc(g.by)} → ${g.to ? esc(g.to) : '<i>nobody yet</i>'}</small>${g.for_me && ['open', 'fixing'].includes(g.status) ? '<em>FOR YOU</em>' : ''}</button>`).join('') || '<span class="kno">—</span>'}</div>`).join('')}</div></section>`;
+  }
+  function msEdit() {
+    const M = D.milestones;
+    modal(`<span class="eyebrow">MILESTONES</span><h3>Edit the timeline</h3><div class="msed">${M.map((m, i) => `<div class="mse" data-k="${esc(m.key)}" data-i="${i}"><input class="in" data-f="title" value="${esc(m.title)}" maxlength="40"><input class="in" type="date" data-f="due" value="${esc(m.due || '')}"><input class="in" data-f="about" value="${esc(m.about || '')}" maxlength="160" placeholder="What it means"></div>`).join('')}</div>
+      <p class="muted" style="font-size:13px">Students get an e-mail 3 days before each milestone and on the day (the final delivery also 7 days before).</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Save</button></div>`, (o, close) => {
+      $('[data-go]', o).onclick = async () => { const items = [...o.querySelectorAll('.mse')].map((r) => ({ key: r.dataset.k, sort: +r.dataset.i + 1, title: $('[data-f=title]', r).value, due: $('[data-f=due]', r).value, about: $('[data-f=about]', r).value })); if (await call('prod_lz_ms_save', { p_event: id, p_items: items })) { close(); toast('Timeline saved.'); load(); } };
+    });
+  }
+  function msOpen(k) {
+    const m = D.milestones.find((x) => x.key === k); if (!m) return;
+    modal(`<span class="eyebrow">MILESTONE</span><h3>${esc(m.title)}</h3><p><b>${esc(lzDay(m.due))}</b></p><p class="muted">${esc(m.about || '')}</p>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" data-x>Close</button>${staff ? `<button class="btn ${m.done ? '' : 'pri'}" data-go>${m.done ? 'Mark not reached' : '✓ Mark reached'}</button>` : ''}</div>`, (o, close) => {
+      const g = $('[data-go]', o); if (g) g.onclick = async () => { if (await call('prod_lz_ms_done', { p_event: id, p_key: k, p_on: !m.done })) { close(); load(); } };
+    });
+  }
+  function buildAdd() {
+    const nx = D.milestones.find((m) => !m.done && m.due >= D.today);
+    modal(`<span class="eyebrow">PLAYTEST BUILD</span><h3>Share a build</h3>
+      <label class="fl">Name<input class="in" id="bT" maxlength="60" placeholder="e.g. Alpha playtest"></label>
+      <label class="fl">What changed<textarea class="in" id="bN" rows="2" maxlength="600" placeholder="New cryo hall, jetpack works, lights baked"></textarea></label>
+      <label class="fl">For milestone<select class="in" id="bM"><option value="">—</option>${D.milestones.map((m) => `<option value="${esc(m.key)}" ${nx && nx.key === m.key ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</select></label>
+      <div class="bsrc"><label class="btn upBtn">📦 Upload the zip (up to 2 GB)<input type="file" id="bF" hidden accept=".zip,.7z,.rar,.exe,.apk"></label><span class="muted">or</span><input class="in" id="bL" placeholder="paste a Drive / WeTransfer link (bigger builds)"></div>
+      <small class="muted" id="bFn"></small><div class="upprog" hidden><div class="bar"><b></b></div><span class="upt"></span></div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Share with the batch</button></div>`, (o, close) => {
+      const fi = $('#bF', o); fi.onchange = () => { const f = fi.files[0]; $('#bFn', o).textContent = f ? `${f.name} · ${fmtSize(f.size)}${f.size > 2147483648 ? ' · too big: use a link instead' : ''}` : ''; if (f && !$('#bT', o).value) $('#bT', o).value = f.name.replace(/\.[^.]+$/, '').slice(0, 60); };
+      $('[data-go]', o).onclick = async (e) => {
+        if (ro()) return; const f = fi.files[0], lk = $('#bL', o).value.trim(), meta = { title: $('#bT', o).value.trim(), notes: $('#bN', o).value.trim(), milestone: $('#bM', o).value };
+        if (!meta.title) return toast('Give the build a name.'); if (!f && !lk) return toast('Upload the zip or paste a link.');
+        if (f && f.size > 2147483648) return toast('Over 2 GB: paste a link instead.');
+        e.target.disabled = true;
+        try {
+          if (f) await uploadUi(o, f, (onP) => lzBuildUpload(id, f, meta, onP)); else if (!(await call('prod_lz_build_add', { p_event: id, p_meta: { ...meta, link: lk } }))) { e.target.disabled = false; return; }
+          close(); toast('Build shared. The batch gets an e-mail within 5 minutes.'); load();
+        } catch (er) { e.target.disabled = false; $('.upprog', o).hidden = true; toast(er.message || 'Upload failed. Try again.'); }
+      };
+    });
+  }
+  function bugAdd(build) {
+    const bl = D.builds; let sev = 'medium', shot = null;
+    modal(`<span class="eyebrow">BUG BOARD</span><h3>Report a bug</h3>
+      <label class="fl">What is wrong<input class="in" id="gT" maxlength="90" placeholder="Player falls through the lab floor"></label>
+      <label class="fl">How to see it<textarea class="in" id="gS" rows="3" maxlength="1200" placeholder="Walk to the green tank and jump twice"></textarea></label>
+      <div class="fl">How bad<div class="sevs">${Object.entries(LZ_SEV).map(([k, [n, c]]) => `<button class="sev ${k === sev ? 'on' : ''}" data-sev="${k}" style="--c:${c}">${n}</button>`).join('')}</div></div>
+      <div class="row wrapx" style="gap:10px"><label class="fl" style="flex:1">Build<select class="in" id="gB"><option value="">— not about a build —</option>${bl.map((b) => `<option value="${b.id}" ${String(build || '') === String(b.id) ? 'selected' : ''}>v${b.version} · ${esc(b.title)}</option>`).join('')}</select></label>
+      <label class="fl" style="flex:1">Who should fix it<select class="in" id="gA"><option value="">the build’s owner / decide later</option>${D.people.map((p) => `<option value="${esc(p.k)}">${esc(p.name)}</option>`).join('')}</select></label></div>
+      <label class="btn upBtn" style="width:100%">📸 Add a screenshot (optional)<input type="file" id="gF" accept="image/*" hidden></label><small class="muted" id="gFn"></small>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Report</button></div>`, (o, close) => {
+      o.addEventListener('click', (e) => { const s = e.target.closest('[data-sev]'); if (s) { sev = s.dataset.sev; o.querySelectorAll('.sev').forEach((x) => x.classList.toggle('on', x === s)); } });
+      $('#gF', o).onchange = () => { shot = $('#gF', o).files[0] || null; $('#gFn', o).textContent = shot ? shot.name : ''; };
+      $('[data-go]', o).onclick = async (e) => {
+        if (ro()) return; const title = $('#gT', o).value.trim(); if (!title) return toast('Say in a few words what is wrong.'); e.target.disabled = true;
+        let path = null;
+        if (shot) { try { const blob = await lzShrink(shot); path = `lz/${id}/bug_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}.jpg`; const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (error) throw error; } catch (er) { path = null; toast('The screenshot did not upload; reporting without it.'); } }
+        if (await call('prod_lz_bug_add', { p_event: id, p_bug: { title, steps: $('#gS', o).value.trim(), severity: sev, build: $('#gB', o).value, to: $('#gA', o).value, shot: path } })) { close(); toast('Bug reported. The fixer gets an e-mail.'); load(); } else e.target.disabled = false;
+      };
+    });
+  }
+  function bugOpen(gid) {
+    const g = D.bugs.find((x) => String(x.id) === String(gid)); if (!g) return; const b = D.builds.find((x) => x.id === g.build), act = [];
+    const live = ['open', 'fixing'].includes(g.status);
+    if (live && (g.for_me || staff)) { if (g.status === 'open') act.push(['fixing', '🛠 I am fixing it', '']); act.push(['fixed', '✓ Mark fixed', 'pri']); }
+    if (live && !g.to && !staff) act.push(['take', '🙋 I’ll fix it', 'pri']);
+    if (!live && (g.mine || g.for_me || staff)) act.push(['open', '↺ Reopen', '']);
+    if (g.status !== 'closed' && (g.mine || staff)) act.push(['closed', 'Close', '']);
+    if (staff && live) act.push(['wontfix', 'Won’t fix', 'ghost']);
+    if ((g.mine && g.status === 'open') || staff) act.push(['delete', 'Remove', 'ghost']);
+    modal(`<span class="eyebrow" style="color:${LZ_SEV[g.severity][1]}">BUG #${g.id} · ${esc(LZ_SEV[g.severity][0].toUpperCase())} · ${esc((LZ_BST.find((x) => x[0] === g.status) || ['', 'Won’t fix'])[1].toUpperCase())}</span><h3>${esc(g.title)}</h3>
+      <p class="muted">${esc(g.by)} → ${g.to ? esc(g.to) : 'nobody yet'} · ${esc(lzDay(g.at))}${b ? ' · build v' + b.version + ' ' + esc(b.title) : ''}</p>
+      ${g.steps ? `<p style="white-space:pre-wrap">${esc(g.steps)}</p>` : ''}${g.shot ? `<a href="${esc(pubUrl(g.shot))}" target="_blank" rel="noopener"><img class="bshot" src="${esc(pubUrl(g.shot))}" alt="Screenshot"></a>` : ''}
+      ${g.note ? `<p class="bnote"><b>Fixer’s note:</b> ${esc(g.note)}</p>` : ''}
+      ${staff ? `<label class="fl">Hand it to<select class="in" id="gTo"><option value="">${g.to ? esc(g.to) : '— choose —'}</option>${D.people.map((p) => `<option value="${esc(p.k)}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+      ${act.some((a) => a[0] === 'fixed') ? '<label class="fl">Note for the reporter (optional)<input class="in" id="gN" maxlength="400" placeholder="Added collision to the floor tiles"></label>' : ''}
+      <div class="row wrapx" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Close</button>${act.map(([k, n, c]) => `<button class="btn ${c}" data-a="${k}">${n}</button>`).join('')}</div>`, (o, close) => {
+      const to = $('#gTo', o); if (to) to.onchange = async () => { if (to.value && await call('prod_lz_bug_set', { p_event: id, p_id: g.id, p_to: to.value })) { close(); toast('Handed over. They get an e-mail.'); load(); } };
+      o.addEventListener('click', async (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+        const args = a === 'take' ? { p_event: id, p_id: g.id, p_status: 'fixing', p_to: D.me } : { p_event: id, p_id: g.id, p_status: a, p_note: $('#gN', o)?.value || null };
+        if (await call('prod_lz_bug_set', args)) { close(); toast(a === 'fixed' ? 'Marked fixed. The reporter gets an e-mail.' : a === 'delete' ? 'Removed.' : 'Saved.'); load(); } });
+    });
+  }
+  box.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-ms-edit],[data-ms],[data-b-add],[data-b-del],[data-bug-for],[data-bug-add],[data-bug],[data-f]'); if (!t || !D) return;
+    if (t.matches('[data-ms-edit]')) msEdit(); else if (t.matches('[data-ms]')) msOpen(t.dataset.ms); else if (t.matches('[data-b-add]')) buildAdd();
+    else if (t.matches('[data-b-del]')) { if (confirm('Remove this build from the list? (The file stays in Drive.)') && await call('prod_lz_build_delete', { p_event: id, p_id: +t.dataset.bDel })) load(); }
+    else if (t.matches('[data-bug-for]')) bugAdd(t.dataset.bugFor); else if (t.matches('[data-bug-add]')) bugAdd(''); else if (t.matches('[data-bug]')) bugOpen(t.dataset.bug);
+    else if (t.matches('[data-f]')) { F = t.dataset.f; paint(); }
+  });
+  load();
 }
 function lzProof(id, asset, stage, go) {
   modal(`<div class="lzproof"><span class="eyebrow">UNREAL PROOF</span><h3>Show “${esc(stage)}” working in Unreal</h3>
@@ -1324,13 +1452,13 @@ async function viewEvent(id, keepY) {
         <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span><span id="pvHost"></span></div></div>
       <div class="mascotrow"><img class="mascot" src="${k === 'lz' ? 'assets/nexus/portal_levelzero.webp' : `assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp`}" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
-    ${k === 'lz' ? lzRoad(h, cards, staff) : ''}<div id="liveBox"></div>
+    ${k === 'lz' ? lzRoad(h, cards, staff) + '<div id="lzP3"></div>' : ''}<div id="liveBox"></div>
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? `${DUO}${qHtml}${LIB}<div id="shBox"></div><span class="sec" data-c="5">Assets</span><div id="amBox"></div>${finalStaff}${teamHtml}<div id="rosterBox" style="margin-top:20px"></div>`
         : `${DUO}<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
     </div></div>
-  </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); if (PREVIEW) chatDestroy(); else chatSync(id); pvWire(id, !PREVIEW && ME.role === 'admin'); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
+  </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); if (k === 'lz') lzP3Init(id, staff); if (PREVIEW) chatDestroy(); else chatSync(id); pvWire(id, !PREVIEW && ME.role === 'admin'); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
 
 function wireEvent(id, k, FS) {
@@ -1516,7 +1644,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=36'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=37'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
