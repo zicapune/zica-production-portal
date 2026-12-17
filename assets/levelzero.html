@@ -18,6 +18,7 @@
     <button class="btn back" id="lzBack" aria-label="Back to NEXUS">‹ NEXUS</button>
     <select class="btn lzview" id="lzView" hidden aria-label="View as"></select>
     <button class="btn" id="lzReq" hidden aria-label="Access requests waiting">Requests<b class="rqn" id="lzReqN">0</b></button>
+    <button class="btn" id="miss" hidden>My missions<b class="rqn" id="missN">0</b></button>
     <button class="btn" id="howB" aria-label="How Level Zero works"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg><span class="lbl">How it works</span></button>
     <button class="btn" id="me" aria-label="My avatar"><span id="meAva"></span><span class="lbl">My avatar</span></button>
     <button class="btn" id="snd" aria-pressed="true">Sound</button>
@@ -52,6 +53,7 @@
     <aside class="hs-r"><h3 class="hello" id="hello">Welcome!</h3><p class="hello-s" id="hellos"></p>
       <p class="ah">Paths you want to explore · <span id="acnt">0 picked</span></p><div class="tracks" id="tracks"></div>
       <p class="ah">Hero stats</p><div class="stats" id="stats"></div>
+      <p class="ah">Your hello voice · <span style="text-transform:none;letter-spacing:0">tap to listen</span></p><div class="voices" id="voices"></div>
       <div class="hs-go"><button class="btn pri big" id="ago">Enter Level Zero</button><button class="skip" id="askip">Skip for now</button></div></aside>
   </div>
 </div>
@@ -65,4 +67,4 @@
   <div class="afoot"><button class="btn" id="ucan">Cancel</button><button class="btn pri" id="ugo" disabled>Launch into the map</button></div>
 </div></div>
 
-<div class="lzload" id="lzload"><span><img src="assets/nexus/portal_levelzero.webp" alt="">ENTERING LEVEL ZERO</span></div><div class="pvb" id="pvb" hidden></div>
+<div class="lzload" id="lzload"><span><img src="assets/nexus/portal_levelzero.webp" alt="">ENTERING LEVEL ZERO</span></div><div class="pvb" id="pvb" hidden></div><div class="nudge" id="nudge" hidden></div>

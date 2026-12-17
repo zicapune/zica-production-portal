@@ -310,3 +310,76 @@ select option{background:#071a27}
 .guide b{display:flex;gap:7px;align-items:center;color:#fff}.guide b i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .guide small{color:#a9c4d3;font-size:12px}.guide small em{color:#ffd2a0;font-style:normal;font-weight:700}
 @media (max-width:700px){.steps{grid-template-columns:1fr 1fr}}
+
+/* v25: heroes stand on their islands, asset cards on the tree, asset panel, missions, voices */
+.cr-in{left:0;top:0;width:0;height:0;display:block}
+.nplate{position:absolute;left:-150px;width:300px;bottom:150px;display:grid;justify-items:center;gap:3px;text-align:center;pointer-events:none}
+.nplate .chips{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.stand{position:absolute;left:-110px;top:-136px;width:220px;height:226px;pointer-events:auto;cursor:pointer}
+.stand .fig{position:absolute;left:50%;bottom:0;height:100%;width:auto;translate:-50% 0;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--a) 55%,transparent)) drop-shadow(0 18px 18px rgba(0,0,0,.6));animation:idle 5s ease-in-out infinite;transform-origin:50% 100%;transition:filter .25s}
+.stand:hover .fig{filter:drop-shadow(0 0 26px var(--a)) drop-shadow(0 18px 18px rgba(0,0,0,.6))}
+.stand .fig.holo{opacity:.75}
+.stand .ini{position:absolute;left:50%;top:34%;translate:-50% 0;font:700 34px "Chakra Petch",sans-serif;color:#dff8ff;text-shadow:0 0 12px #43d6e8,0 2px 6px #000}
+.aura{position:absolute;left:50%;bottom:-16px;width:200px;height:56px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--a) 70%,transparent),transparent);filter:blur(4px);animation:pulse 3.2s ease-in-out infinite}
+.aring{position:absolute;left:50%;bottom:-6px;width:170px;height:40px;margin-left:-85px;border-radius:50%;border:2px dashed color-mix(in srgb,var(--a) 85%,transparent);animation:spinf 9s linear infinite}
+@keyframes spinf{to{rotate:360deg}}
+.stand:before{content:"";position:absolute;left:50%;bottom:0;width:150px;height:110%;translate:-50% 0;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--a) 28%,transparent),transparent 65%);pointer-events:none}
+.cr.star .stand{--a:#ffc65c}
+.cr.star .cr-in:before{display:none}
+.cr.star .stand:after{content:"";position:absolute;left:50%;bottom:-10px;width:190px;height:420px;translate:-50% 0;background:linear-gradient(0deg,rgba(255,198,92,.32),rgba(255,198,92,0));clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);filter:blur(5px);pointer-events:none;animation:beam 4s ease-in-out infinite}
+.bub{position:absolute;left:50%;top:-14px;translate:-50% -100%;width:max-content;max-width:230px;padding:8px 12px;border-radius:14px;background:#fff;color:#0b2635;font:700 13px/1.35 Inter,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.5);opacity:0;scale:.8;transition:opacity .25s,scale .25s;pointer-events:none;z-index:5}
+.bub:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.bub.on{opacity:1;scale:1}
+.cr-in .ava{filter:none}
+.pod,.pod:hover{position:absolute;left:0;top:0;width:170px;height:auto;margin:-60px 0 0 -85px;border:0;border-radius:0;padding:0;overflow:visible;background:none;box-shadow:none;scale:none;z-index:4;cursor:pointer}
+.pod:hover{z-index:20}
+.pod.fly{transition:transform 1.25s cubic-bezier(.55,0,.2,1);z-index:70}
+.pod-i{display:grid;gap:2px;padding:6px 6px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(14,40,56,.95),rgba(4,14,22,.95));box-shadow:0 0 0 2px var(--c),0 16px 30px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,var(--c) 45%,transparent);transition:transform .3s cubic-bezier(.2,1.4,.4,1),box-shadow .3s;transform-origin:50% 100%;text-align:left;color:#fff}
+.pod:hover .pod-i{transform:scale(1.7);box-shadow:0 0 0 2px var(--c),0 24px 50px rgba(0,0,0,.6),0 0 40px var(--c)}
+.pimg{display:block;height:88px;border-radius:9px;background:#06131d center/cover no-repeat}
+.pod-i b{font:700 14px "Chakra Petch",sans-serif;color:var(--c);margin-top:2px}
+.pod-i small{font:700 11.5px/1.2 Inter,sans-serif;color:#e6f2f8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod-i em{font:800 10px Inter;color:#ffd2a0;font-style:normal}
+.grd{position:absolute;bottom:-6px;height:96px;width:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6));pointer-events:none}
+.grd.g0{left:-46px}.grd.g1{right:-46px;transform:scaleX(-1)}
+.open{position:absolute;right:-8px;top:-10px;padding:2px 8px;border-radius:99px;background:#ff9a3c;color:#2a1100;font:800 10.5px Inter}
+.blab{font-size:21px;padding:6px 16px 6px 8px;gap:8px;background:rgba(4,14,22,.9);box-shadow:0 0 24px color-mix(in srgb,var(--c) 50%,transparent),inset 0 0 0 1px rgba(255,255,255,.08)}
+.blab img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 8px var(--c))}
+.blab b{font-size:21px;margin-left:4px}
+.ttl{font-size:46px}.ttl small{font-size:16px;max-width:560px;white-space:normal;margin:6px auto 0}
+.apn>div{position:relative;width:min(820px,calc(100vw - 20px))}
+.btn.x{position:absolute;right:12px;top:12px;width:42px;padding:0}
+.aph{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center;padding-right:40px}
+.aph h3{margin:6px 0 4px;font-size:24px;line-height:1.1}
+.aph .row,.apn .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.apimg{display:block;aspect-ratio:4/3;border-radius:14px;background:#06131d center/cover no-repeat;box-shadow:0 0 0 2px var(--c,#43d6e8),0 12px 30px rgba(0,0,0,.5)}
+.apimg.sm{width:64px;flex:none;border-radius:10px}
+.stp{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.stp li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 3px 0 0 #556a77;font-size:13px}
+.stp li.available{box-shadow:inset 3px 0 0 #43d6e8}.stp li.done{box-shadow:inset 3px 0 0 #4be39a}
+.stp span{color:var(--mut);font-size:12px}.stp em{font-style:normal;display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12px}
+.stp em img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.team{display:flex;gap:10px;flex-wrap:wrap}
+.team div{display:grid;justify-items:center;gap:2px;width:120px;padding:8px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--ln);text-align:center}
+.team img{height:90px;width:auto}.team b{font-size:12.5px}.team small{font-size:11px;color:var(--mut)}
+.elig{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.elig button{display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--ln)}
+.elig img{grid-row:span 2;width:36px;height:36px;border-radius:50%;object-fit:cover}
+.elig b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.elig small{font-size:11px;color:var(--mut)}
+.elig button[aria-pressed=true]{background:rgba(67,214,232,.2);box-shadow:inset 0 0 0 2px var(--teal)}
+.stsel{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px}
+.stsel input,.apn input[type=date]{width:auto;accent-color:#ff9a3c}
+.voices{display:flex;gap:6px;flex-wrap:wrap}
+.voices button{min-height:38px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--ln);font-size:12.5px;font-weight:800}
+.voices button[aria-pressed=true]{background:var(--teal);color:#03202a}
+.nudge{position:fixed;left:50%;top:132px;transform:translateX(-50%);z-index:44;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);padding:10px 10px 10px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(255,154,60,.95),rgba(214,92,20,.95));color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 30px rgba(255,140,40,.5);font-size:13.5px;animation:call 2.6s ease-out infinite}
+.nudge b{font:700 16px "Chakra Petch",sans-serif}
+.nudge .btn{min-height:36px;background:#fff;color:#2a1100}
+#me.pulse{box-shadow:inset 0 0 0 2px #ffb35c,0 0 20px rgba(255,140,40,.7);animation:call 2s ease-out infinite}
+.btn{border-radius:10px;clip-path:none;transition:background .2s,color .2s,box-shadow .2s}
+.btn:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 0 18px rgba(67,214,232,.45)}
+.btn.pri:hover{box-shadow:0 0 26px rgba(255,140,40,.75)}
+@media (max-width:760px){.aph{grid-template-columns:1fr;padding-right:0}.stp li{grid-template-columns:1fr}.nudge{top:auto;bottom:250px}.pod{width:150px;margin:-55px 0 0 -75px}.pimg{height:74px}.grd{height:76px}.grd.g0{left:-36px}.grd.g1{right:-36px}}
+a.btn{text-decoration:none}
+#avo.on ~ .nudge{display:none}
+.hs-r .ah{margin:10px 0 6px}.hs-r .tracks button{min-height:42px}
