@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=33';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=34';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -574,6 +574,12 @@ function uploadUi(box, file, run) {   // shows the live bar inside `box` (.uppro
   return run(onP).finally(() => removeEventListener('beforeunload', warn));
 }
 /* Level Zero: finishing a step needs proof from Unreal (an in-engine screenshot or a short clip). It is saved to Drive with the asset, named like every other upload. */
+function lzRoad(h, cards, staff) {   // where the batch is on the road from ideas to the finished game
+  const a = (h.totals || {}).assets || 0, sub = cards.some((m) => m.status === 'Submitted'), started = cards.some((m) => (m.progress || 0) > 0 || m.status === 'In Progress');
+  const at = !a ? 0 : staff ? 2 : !cards.length ? 1 : sub ? 4 : started ? 3 : 2;
+  const S = [['💡', 'Ideas & reactions', 'Drop ideas, react to every idea'], ['⭐', 'Greenlight', 'Faculty approve the most loved'], ['🎨', 'Final look', 'Reference sheet, approved first'], ['🛠', 'Build & prove', 'Maya / Blender / Unreal + in-engine proof'], ['✅', 'Review', 'Approved or sent back with notes'], ['🏆', 'Showcase', 'The finished game, credits, badges']];
+  return `<section class="card lzroad"><span class="eyebrow">THE ROAD TO THE GAME</span><ol>${S.map(([e, t, d], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? '✓' : e}</i><b>${t}</b><small>${d}</small>${i === at ? '<em>YOU ARE HERE</em>' : ''}</li>`).join('')}</ol></section>`;
+}
 function lzProof(id, asset, stage, go) {
   modal(`<div class="lzproof"><span class="eyebrow">UNREAL PROOF</span><h3>Show “${esc(stage)}” working in Unreal</h3>
     <p class="muted">Attach an in-engine screenshot or a short screen recording of this step (viewport, level or play mode). It goes to Drive with your asset and your faculty sees it in review.</p>
@@ -637,6 +643,7 @@ function stageHtml(c, s, locked) {
   return `<div class="${cls}"><div class="sn">${esc(s.name)}</div><div class="tclock" data-base="${Math.round((+s.minutes || 0) * 60000)}"${run ? ` data-start="${+s.started}"` : ''}>00:00:00</div><div class="sc">${ctl}</div></div>`;
 }
 function cardsHtml(cards, work, k, canUp, dt) {
+  if (!cards.length && k === 'lz') return `<div class="card lzempty" style="grid-column:1/-1"><img src="assets/nexus/portal_levelzero.webp" alt="" width="96"><div><h3>No missions yet. Your first one is coming.</h3><p class="muted">Missions arrive here when the faculty approve the most loved ideas and assign them. Help that happen: drop ideas, react to every idea from the batch, tell your story at the campfire, then ask for the approved asset you want to build.</p><div class="row wrapx" style="gap:8px;margin-top:10px"><a class="btn" href="#/e/${esc(CUR_EV)}">‹ Back to the Idea Map</a></div></div></div>`;
   if (!cards.length) return `<div class="card" style="grid-column:1/-1;text-align:center;padding:30px 20px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="100" style="margin-bottom:8px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
   return cards.map((c, i) => {
     const st = STATUS_UI[c.status] || ['', c.status], w = work[c.asset_id] || { subs: [] }, subs = w.subs || [];
@@ -1316,7 +1323,7 @@ async function viewEvent(id, keepY) {
         <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span><span id="pvHost"></span></div></div>
       <div class="mascotrow"><img class="mascot" src="${k === 'lz' ? 'assets/nexus/portal_levelzero.webp' : `assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp`}" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
-    <div id="liveBox"></div>
+    ${k === 'lz' ? lzRoad(h, cards, staff) : ''}<div id="liveBox"></div>
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? `${DUO}${qHtml}${LIB}<div id="shBox"></div><span class="sec" data-c="5">Assets</span><div id="amBox"></div>${finalStaff}${teamHtml}<div id="rosterBox" style="margin-top:20px"></div>`
@@ -1508,7 +1515,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=33'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=34'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { toast('Level Zero could not open. Please refresh.'); }

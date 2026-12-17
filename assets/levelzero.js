@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=33';
+import { openCampfire, mountFlame } from './campfire.js?v=34';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=33').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=33">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=34').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=34">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -58,7 +58,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
   let PV = null, pvToast = 0;
-  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra']);
+  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra', 'prod_lz_herocheck']);
   const rpc = (fn, a) => (PV && WR.has(fn) ? Promise.resolve({ data: fake(fn, a), error: null }) : sb.rpc(fn, a));
   function fake(fn, a) {
     if (!pvToast++) toast('Preview: this works exactly like the real thing, but nothing is saved.');
@@ -146,7 +146,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500);
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500); quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -189,7 +189,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   function ripple(it) { const r = document.createElement('span'); r.className = 'ring'; it.el.appendChild(r); setTimeout(() => r.remove(), 1100); }
   const isFav = (it) => { const t = it.love + it.may + it.no; return t >= 5 && it.love / t >= 0.6; };
-  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); }
+  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); clearTimeout(paintCard.t); paintCard.t = setTimeout(() => { if (alive && S) quests(); }, 250); }
 
   /* ---------- production tree ---------- */
   const PWW = PORT ? 160 : 190, PHH = PORT ? 150 : 160;
@@ -438,9 +438,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function heroCheck() {
     if (CAP !== 'student' || PV || !S.me || !S.me.hero || $('#hcheck')) return; let seen = false; try { seen = localStorage.getItem('lz-herocheck1') === '1'; } catch (e) { /* ok */ } if (seen) return;
     const h = HEROES[S.me.hero - 1], d = document.createElement('div'); d.id = 'hcheck'; d.className = 'hud hcheck';
-    d.innerHTML = `<img src="assets/lz/avp${S.me.hero}.webp" alt=""><div><b>Quick check: is ${esc(h[1])} really you?</b><span>Your hero stands on your island, guards your stories and represents you to the batch. Pick the one that truly feels like you: you can change it any time.</span><div class="row"><button class="btn" data-k>Yes, keep it</button><button class="btn pri" data-c>Change my hero</button></div></div>`;
-    R.appendChild(d); const done = () => { try { localStorage.setItem('lz-herocheck1', '1'); } catch (e) { /* ok */ } d.remove(); };
-    d.addEventListener('click', (e) => { if (e.target.closest('[data-k]')) { done(); toast('Great. Your hero it is.'); } if (e.target.closest('[data-c]')) { done(); openAvatar(); } });
+    d.innerHTML = `<img src="assets/lz/avp${S.me.hero}.webp" alt=""><div><b>Quick check: is ${esc(h[1])} really you?</b><span>Your hero stands on your island, speaks your hello and represents you to the whole batch. Every student picks the one that feels most like them. Here are all eight:</span>
+      <div class="hpick">${HEROES.map(([k, n]) => `<button data-h="${k}" title="${esc(n)}" aria-pressed="${k === S.me.hero}"><img src="assets/lz/avp${k}.webp" alt=""><small>${esc(n)}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn" data-k>Yes, keep ${esc(h[1])}</button><button class="btn pri" data-c>Change my hero</button></div></div>`;
+    R.appendChild(d); const done = (ch) => { try { localStorage.setItem('lz-herocheck1', '1'); } catch (e) { /* ok */ } rpc('prod_lz_herocheck', { p_event: event.id, p_choice: ch }); d.remove(); };
+    d.addEventListener('click', (e) => { const hb = e.target.closest('[data-h]'); if (hb) { done('changed'); openAvatar(); draft.hero = +hb.dataset.h; if (!draft.vset) draft.voice = HERO_G[draft.hero] ?? 0; paintHS(); return; }
+      if (e.target.closest('[data-k]')) { done('kept'); toast('Great. Your hero it is.'); } if (e.target.closest('[data-c]')) { done('changed'); openAvatar(); } });
   }
   /* ---------- faculty: the whole batch at a glance ---------- */
   async function boardPanel() {
@@ -449,12 +452,29 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const d = document.createElement('div'); d.className = 'rqp apn board';
     d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><h3>Batch board</h3>
       <div class="pfs"><div><b>${joined.length}/${P.length}</b>joined</div><div><b>${joined.filter((p) => p.hero).length}</b>heroes chosen</div><div><b>${tot}</b>ideas</div><div><b>${ITEMS.filter((x) => x.ok).length}</b>approved</div><div><b>${ASSETS.length}</b>assets</div><div><b>${STORIES.length}</b>stories</div></div>
-      <div class="apcols two"><div><p class="ah">Students</p><div class="btbl">${P.map((p) => `<div class="brow ${p.joined ? '' : 'off'}"><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><div><b>${esc(p.name)}</b><small>${p.joined ? `${p.hero ? esc(HEROES[p.hero - 1][1]) : 'no hero yet'} · ${p.paths} paths${p.island ? ' · ' + esc(ISL[p.island]?.[0] || '') + ' island' : ''}${p.hello ? ' · own hello' : ''}` : 'not joined yet'}</small></div><span title="Ideas dropped">💡 ${p.ideas}</span><span title="Ideas they reacted to">♥ ${p.reacted}/${Math.max(0, tot - p.ideas)}</span><span title="Stories told">🔥 ${p.stories}</span></div>`).join('')}</div></div>
+      <div class="apcols two"><div><p class="ah">Students</p><div class="btbl">${P.map((p) => `<div class="brow ${p.joined ? '' : 'off'}"><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><div><b>${esc(p.name)}</b><small>${p.joined ? `${p.hero ? esc(HEROES[p.hero - 1][1]) : 'no hero yet'} · ${p.paths} paths${p.island ? ' · ' + esc(ISL[p.island]?.[0] || '') + ' island' : ''}${p.hello ? ' · own hello' : ''}${p.check ? ` · hero check: ${p.check === 'kept' ? 'kept' : 'changed'}${p.check === 'changed' && p.hero_before && p.hero_before !== p.hero ? ' (was ' + esc(HEROES[p.hero_before - 1][1]) + ')' : ''}` : ''}` : 'not joined yet'}</small></div><span title="Ideas dropped">💡 ${p.ideas}</span><span title="Ideas they reacted to">♥ ${p.reacted}/${Math.max(0, tot - p.ideas)}</span><span title="Stories told">🔥 ${p.stories}</span></div>`).join('')}</div></div>
       <div><p class="ah">Waiting for approval · most loved first</p><div class="alist">${wait.slice(0, 30).map((it) => `<button class="arow" data-it="${esc(it.id)}"><span class="apimg sm" style="background-image:url('${esc(thumb(it))}')"></span><span class="ainf"><b>${esc(CODE[it.id] || '')} · ${esc(it.t)}</b><small>${esc(it.who.name)} · ${esc(CATS[it.cat].n)}</small></span><span class="votes"><i style="color:var(--love)">♥ ${it.love}</i> <i>〜 ${it.may}</i> <i>⊘ ${it.no}</i></span></button>`).join('') || '<p class="hello-s">Nothing waiting.</p>'}</div></div></div></div>`;
     R.appendChild(d);
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-it]'); if (r) { d.remove(); const it = ITEMS.find((x) => String(x.id) === r.dataset.it); if (it) { flyTo(it.bx, it.by, PORT ? 0.7 : 0.9); setFocus(it); } } });
   }
   $('#boardB').onclick = boardPanel;
+  $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
+  function quests() {
+    let q = $('#quest'); if (CAP !== 'student' || PV) { if (q) q.remove(); return; }
+    if (!q) { q = document.createElement('div'); q.id = 'quest'; q.className = 'hud quest'; R.appendChild(q); q.addEventListener('click', questClick); try { if (localStorage.getItem('lz-qmin') === '1' || PORT) q.classList.add('min'); } catch (e) { /* ok */ } }
+    const me = S.roster.find((r) => r.mine), key = me ? 'r' + me.id : '', mine = ITEMS.filter((i) => i.mine).length, others = ITEMS.filter((i) => !i.mine), reacted = others.filter((i) => i.my).length;
+    let howSeen = false; try { howSeen = localStorage.getItem('lz-howseen') === '1'; } catch (e) { /* ok */ }
+    const L = [['how', 'Read “How Level Zero works”', howSeen, ''], ['hero', 'Choose your hero and paths', !!(S.me && S.me.hero && (S.me.paths || []).length), ''], ['isle', 'Pick your island', !!MY_ISLE, ''], ['idea', 'Drop at least 3 ideas', mine >= 3, `${Math.min(mine, 3)}/3`], ['react', 'React to every idea from the batch', others.length > 0 && reacted >= others.length, `${reacted}/${others.length}`], ['story', 'Tell a story at the campfire', STORIES.some((x) => x.key === key), ''], ['ask', 'Ask to build an approved asset', ASSETS.some((a) => (a.interest || []).some((x) => x.me) || (a.team || []).some((m) => m.me)), ASSETS.length ? '' : 'after approval']];
+    const n = L.filter((x) => x[2]).length, next = L.find((x) => !x[2]);
+    q.innerHTML = `<button class="qh" data-qt><b>🎯 Your next steps</b><span>${n}/${L.length}</span><i class="qbar"><em style="width:${Math.round(n / L.length * 100)}%"></em></i></button>
+      <ol>${L.map(([k, t, ok, sub]) => `<li class="${ok ? 'ok' : k === next?.[0] ? 'now' : ''}"><button data-q="${k}" ${ok ? 'tabindex="-1"' : ''}><i>${ok ? '✓' : ''}</i>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</button></li>`).join('')}</ol>`;
+    $('#howB').classList.toggle('call', !howSeen);
+  }
+  function questClick(e) {
+    if (e.target.closest('[data-qt]')) { const q = $('#quest'); q.classList.toggle('min'); try { localStorage.setItem('lz-qmin', q.classList.contains('min') ? '1' : '0'); } catch (er) { /* ok */ } return; }
+    const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q;
+    if (k === 'how') howPanel(); else if (k === 'hero' || k === 'isle') openAvatar(); else if (k === 'idea') $('#add').click(); else if (k === 'react') { FILTER = 'todo'; chips(); applyFilter(); fitTo(bounds(1)); } else if (k === 'story') openCF(true); else if (k === 'ask') $('#ztree').click();
+  }
   function paintCF() { const n = STORIES.length, e = $('#cfpN'); if (e) e.textContent = n ? `${n} stor${n === 1 ? 'y' : 'ies'} · tell yours` : 'tell the first story'; const b = $('#cfN'); if (b) { b.textContent = n; b.hidden = !n; } }
   $('#cfBtn').onclick = () => openCF();
   /* ---------- my missions (students) and the finish-your-profile nudge ---------- */
@@ -807,6 +827,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     sty: ['Why the player cares.', 'An opening cutscene, a storyboard, a camera fly-through, a trailer.', 'Sequencer, Movie Render Queue'],
   };
   function howPanel() {
+    try { localStorage.setItem('lz-howseen', '1'); } catch (e) { /* ok */ } $('#howB').classList.remove('call'); setTimeout(() => { if (alive) quests(); }, 50);
     const d = document.createElement('div'); d.className = 'rqp how';
     d.innerHTML = `<div><h3>How Level Zero works</h3>
       <ol class="steps"><li><b>Drop your ideas</b><span>Research pictures, sketches, AI explorations, short videos. Say where they come from. Every idea gets a code (IDEA-001…).</span></li><li><b>React to everyone's ideas</b><span>Love it, Maybe or Not for us, plus notes. The more the batch reacts, the faster the faculty can pick. Use the <em>Not reacted yet</em> filter to find the ones you missed.</span></li><li><b>Tell the story</b><span>At the Story Campfire, write the story the game follows. The most loved story leads; faculty lock the final one.</span></li><li><b>Faculty greenlight</b><span>The most loved ideas are approved and grow onto their branch of the Production Tree as assets with steps and a deadline. Ask for the ones you want to build.</span></li><li><b>Final look first</b><span>Step 1 of every asset is the reference sheet: the final design. Ideas are only suggestions; the approved reference sheet is what everyone builds from.</span></li><li><b>Build it</b><span>Model, rig and texture in Maya or Blender (upload .ma / .mb / .fbx / .blend with textures, zipped). Levels, blueprints, lighting and VFX in Unreal (zip the asset or level folder). Upload every version in your production room.</span></li><li><b>Prove it in Unreal</b><span>To finish a step, attach an in-engine screenshot or a short clip. Faculty review it: approved, or sent back with a note.</span></li><li><b>Ship and shine</b><span>Approved work earns badges, levels up your hero and goes into the final game and showcase.</span></li></ol>

@@ -553,3 +553,26 @@ a.btn{text-decoration:none}
 .tknode{display:none}
 #bar:not(.empty) ~ #cta{bottom:158px}
 @media (max-width:760px){#bar:not(.empty) ~ #cta{bottom:300px}}
+
+/* v34: next steps, hero check, production room button */
+#howB.call{animation:callp 1.8s ease-in-out infinite;box-shadow:inset 0 0 0 1.5px #ffcf5a}
+.quest{right:clamp(76px,6vw,96px);top:160px;z-index:30;width:270px;border-radius:16px;background:linear-gradient(180deg,rgba(14,40,56,.94),rgba(4,14,22,.94));box-shadow:inset 0 0 0 1px rgba(67,214,232,.4),0 18px 40px rgba(0,0,0,.45);overflow:hidden;animation:ctain .5s both}
+.quest .qh{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;padding:10px 14px;text-align:left;background:none;border:0;color:inherit;cursor:pointer}
+.quest .qh b{font:700 14px "Chakra Petch",sans-serif;letter-spacing:.04em}.quest .qh span{font:800 12px Inter,system-ui,sans-serif;color:#ffcf5a}
+.quest .qbar{grid-column:1/-1;display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.quest .qbar em{display:block;height:100%;background:linear-gradient(90deg,#43d6e8,#ffcf5a)}
+.quest ol{list-style:none;margin:0;padding:0 8px 10px;display:grid;gap:3px}
+.quest li button{display:flex;gap:8px;align-items:center;width:100%;padding:6px 8px;border-radius:10px;background:none;border:0;color:#cfe3e8;font:600 12.5px Inter,system-ui,sans-serif;text-align:left;cursor:pointer}
+.quest li button:hover{background:rgba(67,214,232,.12)}
+.quest li i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;box-shadow:inset 0 0 0 1.5px rgba(160,225,240,.5)}
+.quest li.ok button{color:#7f9aa3;text-decoration:line-through;text-decoration-color:rgba(127,154,163,.5)}.quest li.ok i{background:#4be39a;color:#04121a;box-shadow:none}
+.quest li.now button{background:rgba(255,154,60,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,154,60,.6)}.quest li.now i{box-shadow:inset 0 0 0 1.5px #ff9a3c;animation:tpulse 1.4s infinite}
+.quest li small{margin-left:auto;font:800 10.5px Inter,system-ui,sans-serif;color:#ffcf5a}
+.quest.min ol{display:none}.quest.min{width:auto}
+.hcheck{max-width:min(470px,calc(100vw - 20px))}
+.hpick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.hpick button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;display:grid;justify-items:center;gap:1px}
+.hpick img{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:inset 0 0 0 1px rgba(160,225,240,.3);transition:transform .2s}
+.hpick button:hover img{transform:scale(1.12);box-shadow:0 0 0 2px #43d6e8}.hpick button[aria-pressed=true] img{box-shadow:0 0 0 2px #ffcf5a}
+.hpick small{font-size:8.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:760px){.quest{top:auto;bottom:308px;right:10px;width:calc(100vw - 20px)}.quest.min{width:auto}.hpick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:1600px){#prodB .lbl,#boardB .lbl,#me .lbl{display:none}#prodB,#boardB{padding:0 12px}}
