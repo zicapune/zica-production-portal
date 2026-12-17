@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=34';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=35';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -813,6 +813,7 @@ async function getRoster(id) { if (!(id in ROS)) { const { data } = await sb.rpc
 const dueTxt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
 const stageOf = (x) => (x.approved ? ['ok', 'Approved'] : !x.holders.length ? ['', 'Open'] : x.holders.some((h) => h.status === 'Submitted') ? ['br', 'In review'] : x.holders.some((h) => h.status === 'Send Back') ? ['warn', 'Sent back'] : x.holders.some((h) => h.status === 'In Progress') ? ['br', 'In progress'] : ['', 'Assigned']);
 async function mailAfter(ev, kind, body) {
+  if ((kind === 'assign' || kind === 'deadline') && kindOf((ME.events || []).find((x) => x.id === ev) || {}) === 'lz') { toast('Saved. The student gets the e-mail within 5 minutes.'); return; }   // Level Zero: the database queue sends these
   try { const r = await bridge('mail', { event: ev, kind, ...body }); toast(r.off ? 'Saved. E-mails are switched off for this production.' : r.mailed ? `E-mail sent (${r.mailed}).` : 'Saved. No e-mail needed.'); }
   catch (e) { toast('Saved. The e-mail did not go: ' + (e.message || 'helper not reachable')); }
 }
@@ -1515,7 +1516,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=34'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=35'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { toast('Level Zero could not open. Please refresh.'); }
