@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=48';
+const V = 'v=49';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -28,7 +28,7 @@ const LVS = [0, 2, 4, 6, 9, 12];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
 const logline = (s) => (s.hero && s.goal ? `${s.heroName ? s.heroName + ', ' + s.hero + ',' : cap(s.hero)} wants ${s.goal}${s.wall ? ', but ' + s.wall : ''}${s.world ? ', in ' + s.world : ''}.`
-  : [s.hero && cap((s.heroName ? s.heroName + ', ' : '') + s.hero), s.goal && 'wants ' + s.goal, s.world && 'in ' + s.world, s.wall && 'but ' + s.wall, s.twist && 'twist: ' + s.twist].filter(Boolean).join(', ') || String(s.descr || '').split(/\n|(?<=[.!?])\s/)[0] || 'A rough story idea');
+  : [s.hero && cap((s.heroName ? s.heroName + ', ' : '') + s.hero), s.goal && (s.hero ? 'wants ' : 'The hero wants ') + s.goal, s.world && 'in ' + s.world, s.wall && 'but ' + s.wall, s.twist && 'twist: ' + s.twist].filter(Boolean).join(', ') || String(s.descr || '').split(/\n|(?<=[.!?])\s/)[0] || 'A rough story idea');
 let cssP = null;
 const FLAME = `precision mediump float;uniform float t;uniform vec2 r;uniform float s;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -115,21 +115,37 @@ export async function openCampfire(ctx) {
     ST.forEach((s, i) => {
       const p = person(s.key), el = document.createElement('div'); el.className = 'cf-lan' + (p.hero ? ' hasg g' + (PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l')) : ''); el.style.setProperty('--hc', hue(s));
       const side = PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l');   // phones: the guard stands on the inner side so it stays on screen
-      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : s.example ? '<span class="lead ex">SAMPLE STORY</span>' : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta ${p.hero ? 'g' + side : ''}"><span class="who">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}</span><span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
+      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : s.example ? '<span class="lead ex">SAMPLE STORY</span>' : ''}<button class="cp card" data-s="${s.id}" title="Open the full story"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta ${p.hero ? 'g' + side : ''}"><span class="who">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}</span><span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
       el.querySelector('.card').onpointerenter = () => { HOT = { story: s.id }; paintHot(); }; el.querySelector('.card').onpointerleave = () => { HOT = null; paintHot(); };
       box.appendChild(el); LAN.push({ el, s, side, ph: s.id * 1.7 });
     });
-    place(performance.now() / 1000);
+    SLOT.clear(); place(performance.now() / 1000);
     if (bornId) { const l = LAN.find((x) => x.s.id === bornId); if (l) { const x = parseFloat(l.el.style.left), y = parseFloat(l.el.style.top); l.el.style.setProperty('--fx0', (FX - x) + 'px'); l.el.style.setProperty('--fy0', (FY - 140 - y) + 'px'); l.el.classList.add('born'); } }
   }
+  // v49: stories stand in columns on both sides of the fire, so the fire stays the spotlight; guards stand on the outer side
+  const SLOT = new Map();
   function place(T) {
     const n = LAN.length, W = innerWidth, m = PORT(), bb = $('.cf-bw')?.getBoundingClientRect().bottom || 220, top = m ? Math.max(262, bb + 60) : Math.max(300, innerHeight * 0.36, bb + 112);
-    if (m) LAN.forEach((l, i) => { const row = Math.floor(i / 2), x = W / 2 + (i % 2 ? 1 : -1) * W * 0.25, y = top + row * 78 + (i % 2 ? 26 : 0); l.el.style.left = x + 'px'; l.el.style.top = y + Math.sin(T * 0.8 + l.ph) * 5 + 'px'; });
-    else {
-      const per = Math.max(2, Math.min(6, Math.floor((W - 60) / 270))), rows = Math.ceil(n / per);
-      LAN.forEach((l, i) => { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), j = i % per, span = (inRow - 1) * Math.min(270, (W - 300) / Math.max(1, per - 1)), x = W / 2 - span / 2 + j * (inRow > 1 ? span / (inRow - 1) : 0), y = top - (rows - 1 - r) * 150 + (j % 2 ? 22 : 0);
-        l.el.style.left = x + 'px'; l.el.style.top = Math.max(bb + 112, y) + Math.sin(T * 0.8 + l.ph) * 6 + 'px'; l.el.style.rotate = (Math.sin(T * 0.6 + l.ph) * 1) + 'deg'; });
-    }
+    if (m) { LAN.forEach((l, i) => { const row = Math.floor(i / 2), x = W / 2 + (i % 2 ? 1 : -1) * W * 0.25, y = top + row * 78 + (i % 2 ? 26 : 0); l.el.style.left = x + 'px'; l.el.style.top = y + Math.sin(T * 0.8 + l.ph) * 5 + 'px'; }); return; }
+    if (!SLOT.size || SLOT.get('n') !== n || SLOT.get('w') !== W || SLOT.get('h') !== innerHeight || SLOT.get('d') !== root.classList.contains('dkoff')) slots();
+    LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + Math.sin(T * 0.8 + l.ph) * 4 + 'px'; });
+  }
+  function slots() {
+    const n = LAN.length, W = innerWidth, bw = $('.cf-bw')?.getBoundingClientRect(), bn = $('.cf-banner')?.getBoundingClientRect();
+    const hb = (bw ? bw.top : 70) + 4, bb = (bn ? bn.bottom : 200) + 16, dt = ($('.cf-dw')?.getBoundingClientRect().top || innerHeight - 150) - 14;
+    const CW = LAN[0] ? LAN[0].el.offsetWidth : 200, CH = Math.max(110, ...LAN.map((l) => l.el.offsetHeight)), GD = 30, FC = Math.max(120, Math.min(170, W * 0.1));
+    const C = []; for (let k = 0; k < 4; k++) { const off = FC + CW / 2 + GD + k * (CW + GD + 22); if (FX - off - CW / 2 - GD < 6) break;
+      for (const sd of [-1, 1]) { const x = FX + sd * off, l = x - CW / 2 - GD, r = x + CW / 2 + GD, clear = !bn || r < bn.left - 8 || l > bn.right + 8, t = clear ? hb : bb, band = Math.max(CH, dt - t);
+        C.push({ x, sd, t, band, cap: Math.max(1, Math.floor((band + 14) / (CH + 14))), list: [] }); } }
+    if (!C.length) C.push({ x: FX - FC - CW / 2, sd: -1, t: bb, band: Math.max(CH, dt - bb), cap: 1, list: [] }, { x: FX + FC + CW / 2, sd: 1, t: bb, band: Math.max(CH, dt - bb), cap: 1, list: [] });
+    const L = lead(), order = LAN.slice().sort((a, b) => (b.s === L) - (a.s === L));
+    // nearest the fire first; when every column is full, extra stories squeeze in (hover lifts one to the front)
+    let i = 0, guard = 0; while (i < n && guard++ < 999) { let put = false; for (const c of C) { if (i >= n) break; if (c.list.length < c.cap) { c.list.push(order[i++]); put = true; } } if (!put) for (const c of C) { if (i >= n) break; c.list.push(order[i++]); } }
+    SLOT.clear(); SLOT.set('n', n); SLOT.set('w', W); SLOT.set('h', innerHeight); SLOT.set('d', root.classList.contains('dkoff'));
+    C.forEach((c) => { const k = c.list.length; if (!k) return; const step = k > 1 ? Math.min(CH + 14, (c.band - CH) / (k - 1)) : 0, y0 = c.t + CH / 2 + Math.max(0, (c.band - CH - step * (k - 1)) / 2);
+      c.list.forEach((l, r) => { SLOT.set(l.s.id, { x: c.x, y: y0 + r * step }); l.el.style.zIndex = String(20 + r);
+        const g = l.el.querySelector('.guard'), mt = l.el.querySelector('.meta'), sd = c.sd < 0 ? 'l' : 'r';
+        if (g) { l.el.classList.remove('gl', 'gr'); l.el.classList.add('g' + sd); g.classList.remove('l', 'r'); g.classList.add(sd); } if (mt && g) { mt.classList.remove('gl', 'gr'); mt.classList.add('g' + sd); } }); });
   }
   function paintHot() {
     LAN.forEach((l) => l.el.classList.toggle('hot', !!HOT && (HOT.story === l.s.id || (HOT.idea != null && l.s.links.includes(ideas[HOT.idea]?.id)))));
@@ -149,12 +165,12 @@ export async function openCampfire(ctx) {
     $('.cf-meter small').textContent = next ? `${n} stor${n === 1 ? 'y' : 'ies'} told · ${next - n} more and the fire grows` : `${n} stories · full blaze`;
     if (lastLv && l > lastLv) { const d = document.createElement('div'); d.className = 'cf-lvup'; d.innerHTML = `<b>FIRE LV ${l}</b>`; root.appendChild(d); setTimeout(() => d.remove(), 2300); sfx.rise(); } lastLv = l;
   }
-  function paint(born) { lanterns(born); banner(); meter(); dock(); if (cur) { const c = ST.find((x) => x.id === cur.id); if (c && $('[data-ov="read"]').classList.contains('on')) openStory(c, true); } }
+  function paint(born) { banner(); meter(); dock(); lanterns(born); if (cur) { const c = ST.find((x) => x.id === cur.id); if (c && $('[data-ov="read"]').classList.contains('on')) openStory(c, true); } }
   $('[data-banner]').onclick = () => { const s = lead(); s ? openStory(s) : openComposer(); };
   $('.cf-lans').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openStory(ST.find((x) => x.id === +b.dataset.s)); });
   $('.cf-ideas').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-i]'); if (b) { HOT = { idea: +b.dataset.i }; paintHot(); } });
   try { if (localStorage.getItem('lz-dock') === 'off') root.classList.add('dkoff'); } catch (e) { /* ok */ }
-  $('[data-dkt]').onclick = () => { root.classList.toggle('dkoff'); const off = root.classList.contains('dkoff'); $('[data-dkt]').textContent = off ? '▴ Show ideas from the map' : '▾ Hide ideas'; try { localStorage.setItem('lz-dock', off ? 'off' : 'on'); } catch (e) { /* ok */ } };
+  $('[data-dkt]').onclick = () => { root.classList.toggle('dkoff'); SLOT.clear(); const off = root.classList.contains('dkoff'); $('[data-dkt]').textContent = off ? '▴ Show ideas from the map' : '▾ Hide ideas'; try { localStorage.setItem('lz-dock', off ? 'off' : 'on'); } catch (e) { /* ok */ } };
   if (root.classList.contains('dkoff')) $('[data-dkt]').textContent = '▴ Show ideas from the map';
   $('.cf-ideas').addEventListener('pointerleave', () => { HOT = null; paintHot(); });
 
