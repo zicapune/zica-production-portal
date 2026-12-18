@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=51';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=52';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -377,7 +377,7 @@ function chatMount() {
   if ($('#chatRoot')) return;
   const r = document.createElement('div'); r.id = 'chatRoot';
   r.innerHTML = `<div class="chint" id="chHint" hidden><button aria-label="Dismiss">×</button><b>Hi there!</b>Chat with the crew right here.</div>
-    <section class="cpanel" id="chPanel" aria-label="Team chat" hidden>
+    <section class="cpanel" id="chPanel" aria-label="Team chat" hidden><i class="cfrm" aria-hidden="true"></i>
       <div class="chead"><span class="ava"><img src="assets/art/robot.webp" alt=""></span><div class="t"><b id="chTitle">Crew chat</b><span id="chSub"></span></div><button class="x" id="chMin" aria-label="Minimise chat" title="Minimise">–</button></div>
       <div class="msgs" id="chMsgs" aria-live="polite"></div>
       <div class="cfoot"><div class="bar cup" id="chUp" hidden><b style="width:0"></b></div>
@@ -1849,7 +1849,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=51'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=52'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

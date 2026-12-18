@@ -1026,3 +1026,14 @@ body.w-lz .lznow a{color:#7fe6f2}
 @keyframes thrfl{50%{opacity:.7;height:28px}}
 @keyframes thrglow{50%{opacity:.6;transform:scale(.85)}}
 @media (prefers-reduced-motion:reduce){#chatRoot.lz .cfab,.cfab .thr i,.cfab .thr b,.cfab .thr i::before{animation:none}}
+
+/* Level Zero chat frame: 9-slice art frame on top, dark glass inside */
+.cfrm{display:none}
+#chatRoot.lz .cpanel{clip-path:none;border:0;background:none;box-shadow:none;padding:16px 11px 11px;isolation:isolate}
+#chatRoot.lz .cpanel::after{display:block;content:"";position:absolute;inset:3px;right:3px;bottom:3px;width:auto;height:auto;transform:none;z-index:-1;border:0;border-radius:0;background:linear-gradient(165deg,rgba(10,30,42,.96),rgba(4,12,18,.97));clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);box-shadow:none}
+#chatRoot.lz .cpanel{filter:drop-shadow(0 0 22px rgba(67,214,232,.28)) drop-shadow(0 24px 40px rgba(0,0,0,.6))}
+#chatRoot.lz .cfrm{display:block;position:absolute;inset:-12px;z-index:6;pointer-events:none;border-style:solid;border-color:transparent;border-width:72px 63px 72px 63px;border-image:url(lz/chat_frame9.webp) 240 210 240 210 / 72px 63px 72px 63px stretch}
+#chatRoot.lz .cfrm::after{content:"";position:absolute;left:50%;top:-63.6px;width:118px;height:29px;margin-left:-59px;background:url(lz/chat_frame_top.webp) center/100% 100% no-repeat}
+#chatRoot.lz .chead{background:linear-gradient(90deg,rgba(67,214,232,.14),rgba(255,154,60,.1));border-bottom:1px solid rgba(67,214,232,.3);padding-top:14px}
+#chatRoot.lz .cfoot{border-radius:0}
+#chatRoot.lz .ic2{width:32px}#chatRoot.lz .composer textarea{font-size:13.5px;padding:10px 10px}
