@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=54';
+const V = 'v=55';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -68,9 +68,9 @@ export async function openCampfire(ctx) {
   <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><span class="cf-z"><button class="cb" data-z="-1" aria-label="Smaller">−</button><button class="cb" data-z="1" aria-label="Bigger">+</button></span><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
   <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
   <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><button class="cf-dkt" data-dkt type="button">▾ Hide ideas</button><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
-  <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
-  <div class="cf-ov" data-ov="write"><div class="cf-fl l"></div><div class="cf-fl r"></div><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>
-  <div class="cf-ov" data-ov="forge"><div class="cf-sw"><div class="cf-sheet cp forge"></div></div></div>`;
+  <div class="cf-ov" data-ov="read"><button class="cb cf-back" data-x type="button">‹ Back to the fire</button><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
+  <div class="cf-ov" data-ov="write"><button class="cb cf-back" type="button">‹ Back to the fire</button><div class="cf-fl l"></div><div class="cf-fl r"></div><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>
+  <div class="cf-ov" data-ov="forge"><button class="cb cf-back" data-x type="button">‹ Back to the fire</button><div class="cf-sw"><div class="cf-sheet cp forge"></div></div></div>`;
   R.appendChild(root);
   const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
   const PORT = () => innerWidth < 700;
@@ -126,7 +126,16 @@ export async function openCampfire(ctx) {
   const SLOT = new Map();
   function place(T) {
     const n = LAN.length, W = innerWidth, m = PORT(), bb = $('.cf-bw')?.getBoundingClientRect().bottom || 220, top = m ? Math.max(262, bb + 60) : Math.max(300, innerHeight * 0.36, bb + 112);
-    if (m) { LAN.forEach((l, i) => { const row = Math.floor(i / 2), x = W / 2 + (i % 2 ? 1 : -1) * W * 0.25, y = top + row * 78 + (i % 2 ? 26 : 0); l.el.style.left = x + 'px'; l.el.style.top = y + Math.sin(T * 0.8 + l.ph) * 5 + 'px'; }); return; }
+    if (m) {
+      if (!SLOT.size || SLOT.get('n') !== n || SLOT.get('w') !== W || SLOT.get('h') !== innerHeight || SLOT.get('d') !== root.classList.contains('dkoff')) {
+        SLOT.clear(); SLOT.set('n', n); SLOT.set('w', W); SLOT.set('h', innerHeight); SLOT.set('d', root.classList.contains('dkoff'));
+        const b0 = ($('.cf-banner')?.getBoundingClientRect().bottom || 200) + 22, dt = ($('.cf-dw')?.getBoundingClientRect().top || innerHeight - 140) - 10, L = lead(), order = LAN.slice().sort((a, b) => (b.s === L) - (a.s === L));
+        const col = [[], []]; order.forEach((l, i) => col[i % 2].push(l));
+        col.forEach((c, ci) => { const H = c.map((l) => l.el.offsetHeight), need = H.reduce((a, h) => a + h + 10, -10), sq = need > dt - b0 ? (dt - b0 - H[H.length - 1]) / Math.max(1, H.length - 1) : 0; let y = b0 + (ci ? 18 : 0);
+          c.forEach((l, r) => { SLOT.set(l.s.id, { x: W / 2 + (ci ? 1 : -1) * (W / 4 + 2), y: y + H[r] / 2 }); l.el.style.zIndex = String(20 + r); y += sq ? sq : H[r] + 10; }); });
+      }
+      LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + Math.sin(T * 0.8 + l.ph) * 3 + 'px'; }); return;
+    }
     if (!SLOT.size || SLOT.get('n') !== n || SLOT.get('w') !== W || SLOT.get('h') !== innerHeight || SLOT.get('d') !== root.classList.contains('dkoff')) slots();
     LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + Math.sin(T * 0.8 + l.ph) * 4 + 'px'; });
   }
@@ -295,7 +304,7 @@ export async function openCampfire(ctx) {
     const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; links.has(i) ? links.delete(i) : links.add(i); l.setAttribute('aria-pressed', links.has(i)); sfx.zap(); floats(); return; }
     if (e.target.closest('[data-dice]')) { PARTS.forEach((k) => { const s = root.querySelector('#cf_' + k); if (!s.value || (s.value === '__own' && !root.querySelector(`[data-own="${k}"]`).value)) { const o = LISTS[k][2]; s.value = o[Math.floor(Math.random() * o.length)]; root.querySelector(`[data-own="${k}"]`).hidden = true; } }); const tt = root.querySelector('#cf_title'), hn = root.querySelector('#cf_heroName'); if (!tt.value) tt.value = TITLES[Math.floor(Math.random() * TITLES.length)]; if (!hn.value) hn.value = NAMES[Math.floor(Math.random() * NAMES.length)]; if (!gen.size) { const a = GENRES[Math.floor(Math.random() * 6)]; gen.add(a); form.querySelector(`[data-g="${a}"]`).setAttribute('aria-pressed', 'true'); } live(); sfx.soft(); }
   });
-  $('[data-ov="write"]').addEventListener('click', (e) => { if (e.target.matches('.cf-ov,.cf-sw')) closeOv('write'); });
+  $('[data-ov="write"]').addEventListener('click', (e) => { if (e.target.matches('.cf-ov,.cf-sw') || e.target.closest('.cf-back')) closeOv('write'); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); const d = draft(); if (!d.title) return toast('Give your story a title, even a working one.'); if (!PARTS.some((k) => d[k]) && !d.descr) return toast('Add at least one story card or a line of description.');
     const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Lighting…';

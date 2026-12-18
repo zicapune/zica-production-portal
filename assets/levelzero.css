@@ -755,11 +755,11 @@ a.btn{text-decoration:none}
 #top .tools .btn.back{background:rgba(255,255,255,.04)}
 #top .tools .btn+.btn{position:relative}
 @media (max-width:1500px){#top .tools .btn:not(#cfBtn) .lbl{display:none}#top .tools .btn{padding:0 11px}}
-#chips{top:80px;gap:4px;padding:4px;border-radius:12px;background:rgba(3,12,18,.5);box-shadow:inset 0 0 0 1px rgba(67,214,232,.18);right:auto;max-width:calc(100vw - 120px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+#chips{gap:4px;padding:4px;border-radius:12px;background:rgba(3,12,18,.5);box-shadow:inset 0 0 0 1px rgba(67,214,232,.18);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 #chips button{min-height:30px;padding:0 11px;border-radius:8px;background:transparent;box-shadow:none;font-size:12px}
 #chips button:hover{background:rgba(67,214,232,.12);color:#eaf6fc}
 #chips button[aria-pressed=true]{background:linear-gradient(135deg,#7ff3ff,#43d6e8);color:#03202a;box-shadow:0 0 14px rgba(67,214,232,.45)}
-#rail{width:80px;border-radius:14px;background:linear-gradient(180deg,rgba(6,20,30,.78),rgba(3,12,18,.7));box-shadow:inset 0 0 0 1px rgba(67,214,232,.25),0 14px 30px rgba(0,0,0,.35);top:128px}
+#rail{border-radius:14px;background:linear-gradient(180deg,rgba(6,20,30,.78),rgba(3,12,18,.7));box-shadow:inset 0 0 0 1px rgba(67,214,232,.25),0 14px 30px rgba(0,0,0,.35)}
 #rail h2{color:#7fe6f2;letter-spacing:.06em}
 .mate .ava{transition:transform .15s}.mate:hover .ava{transform:scale(1.08)}
 .mh{min-height:48px;border-radius:0}
@@ -774,3 +774,34 @@ a.btn{text-decoration:none}
 #nhero b{display:block;font:700 19px 'Chakra Petch',sans-serif;letter-spacing:.04em}
 #nhero span{font-size:12px;color:var(--mut)}
 #nhero .btn{min-height:38px}
+
+/* ---- v55: every HUD row is placed from the measured top bar (--th) and filter strip (--chh) ---- */
+@media (min-width:761px){
+  #chips{top:calc(var(--th,72px) - 6px);right:auto;max-width:calc(100vw - 120px)}
+  #rail{width:80px;top:calc(var(--th,72px) + var(--chh,38px) + 4px)}
+  .mhud{top:calc(var(--th,72px) + var(--chh,38px) + 2px)}
+  #hcard{max-height:calc(100vh - 40px);overflow:auto}
+}
+@media (max-width:760px){
+  #top{padding:8px 8px 6px;gap:6px}
+  .brand h1{font-size:20px}.brand img{width:34px;height:34px}
+  #top .tools{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;padding:3px}
+  #top .tools::-webkit-scrollbar{display:none}
+  #top .tools .btn{flex:none;min-height:36px;padding:0 10px}
+  #top .tools .lzview{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+  #chips{top:calc(var(--th,96px) + 2px);left:8px;right:8px;max-width:none}
+  .mhud{top:calc(var(--th,96px) + var(--chh,38px) + 8px);left:8px;right:8px;justify-content:flex-start}
+  #ctl{top:calc(var(--th,96px) + var(--chh,38px) + 60px)}
+  #rail{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));left:8px;right:8px;width:auto;height:auto;min-height:0;flex-direction:row;padding:6px 8px;border-radius:12px}
+  .mate{width:54px}.mate .ava{width:38px;height:38px}
+  #bar.tick{max-width:calc(100vw - 100px);bottom:12px}
+  #bar.tick .tkh{display:none}
+  #bar.tick .tkr{min-height:36px;font-size:12px;padding:0 10px 0 5px}
+  #hcard{display:none}
+  .orb{width:34px;height:34px;margin:-17px 0 0 -17px}.orb img{width:28px;height:28px}
+  #nhero{top:auto;bottom:150px;left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center}
+  @keyframes nhin{from{opacity:0;transform:translateY(14px)}}
+}
+/* round portraits stay round everywhere */
+img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
+@media (min-width:761px) and (max-width:1100px){.mhud{right:70px}.quest{top:calc(var(--th,72px) + var(--chh,38px) + 64px)!important}}

@@ -1038,3 +1038,14 @@ body.w-lz .lznow a{color:#7fe6f2}
 #chatRoot.lz .cfoot{border-radius:0}
 #chatRoot.lz .ic2{width:32px}#chatRoot.lz .composer textarea{font-size:13.5px;padding:10px 10px}
 #chatRoot.lz .chint{cursor:pointer;animation:chpop .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes chpop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+
+/* v55: chat robot on phones: smaller, responsive call-out, steps aside while the Story Campfire is open */
+#chatRoot.lz .chint{max-width:min(250px,64vw);font-size:clamp(11.5px,3.3vw,14px);padding:8px 12px}
+#chatRoot.lz .chint b{font-size:clamp(11px,3.1vw,15px)}
+@media (max-width:760px){
+  #chatRoot.lz .cfab{width:58px;height:58px}
+  body.lz-cf #chatRoot:not(.open){display:none}
+  #zcmini{bottom:4px;left:6px}
+}
+body.lz-cf #zcmini,body.lz-cf #chHint{display:none!important}
+body.lz-cf #chatRoot.lz .cfab{width:56px;height:56px}
