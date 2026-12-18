@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=40';
+import { openCampfire, mountFlame } from './campfire.js?v=41';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=40').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=40">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=41').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=41">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -58,7 +58,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
   let PV = null, pvToast = 0;
-  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra', 'prod_lz_herocheck']);
+  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_idea_cat', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra', 'prod_lz_herocheck']);
   const rpc = (fn, a) => (PV && WR.has(fn) ? Promise.resolve({ data: fake(fn, a), error: null }) : sb.rpc(fn, a));
   function fake(fn, a) {
     if (!pvToast++) toast('Preview: this works exactly like the real thing, but nothing is saved.');
@@ -434,7 +434,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     (S.others || []).forEach((o) => { people[o.key] = { name: o.name, hero: o.hero, ic: ISL[ISLE[o.key]]?.[1] }; });
     CREATORS.forEach((c) => { if (!people[c.id]) people[c.id] = { name: c.name, hero: c.av.hero, ic: ISL[c.av.isle]?.[1] }; });
     const me = S.roster.find((r) => r.mine); if (me && S.me) people['r' + me.id].hero = S.me.hero;
-    const ideas = [...S.ideas].sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || (b.love || 0) - (a.love || 0)).map((d) => ({ id: d.id, code: CODE[d.id], t: d.t, thumb: url(d.thumb || d.path), kind: d.kind, cat: d.cat }));
+    const ideas = [...S.ideas].sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || (b.love || 0) - (a.love || 0)).map((d) => ({ id: d.id, code: CODE[d.id], t: d.t, thumb: url(d.thumb || d.path), kind: d.kind, cat: d.cat, love: d.love || 0, may: d.may || 0, no: d.no || 0, notes: d.notes || 0, by: people[d.who]?.name || '', ok: !!d.ok }));
     CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
     if (!CFO) return;
   }
@@ -578,10 +578,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     <div id="binfo"><b>${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i>` : ''}${esc(it.t)}</b><div class="row"><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${cat.c}"><i></i>${esc(cat.n)}</span><span class="chip">${esc(it.src)}</span>${it.ok ? '<span class="chip g">In production</span>' : ''}${isFav(it) ? '<span class="chip" style="color:var(--love);border-color:var(--love)">Batch favourite</span>' : ''}</div>
     <div class="meter" title="${it.love} love it · ${it.may} maybe · ${it.no} not for us"><i style="width:${it.love / t * 100}%;background:var(--love)"></i><i style="width:${it.may / t * 100}%;background:var(--may)"></i><i style="width:${it.no / t * 100}%;background:var(--no)"></i></div></div>
     <div class="acts">${ro ? '' : `<button class="re l" data-r="1" aria-pressed="${it.my === 1}">${ico('heart')}Love it<span>${it.love}</span></button><button class="re m" data-r="2" aria-pressed="${it.my === 2}">${ico('wave')}Maybe<span>${it.may}</span></button><button class="re n" data-r="3" aria-pressed="${it.my === 3}">${ico('nope')}Not for us<span>${it.no}</span></button>`}
-    ${isStaff() ? `<button class="re ap" data-ap="1" aria-pressed="${!!it.ok}">${ico('star')}${it.ok ? 'Approved' : 'Approve'}<span>${it.ok ? 'tap to undo' : 'for production'}</span></button><select class="mvsel" data-mv="1" aria-label="Move to category">${CK.map((k) => `<option value="${k}" ${k === it.cat ? 'selected' : ''}>${esc(CATS[k].n)}</option>`).join('')}</select>` : ''}
-    <button class="re t" data-nt="1">${ico('note')}Notes<span>${it.notes}</span></button>${(it.mine && !it.ok) || CAP === 'admin' ? `<button class="re x" data-del="1">${ico('bin')}Remove<span>${CAP === 'admin' && !it.mine ? 'admin' : 'mine'}</span></button>` : ''}</div>`;
+    ${isStaff() ? `<button class="re ap" data-ap="1" aria-pressed="${!!it.ok}">${ico('star')}${it.ok ? 'Approved' : 'Approve'}<span>${it.ok ? 'tap to undo' : 'for production'}</span></button>` : ''}${isStaff() || (it.mine && CAP !== 'viewer') ? `<select class="mvsel" data-mv="1" aria-label="Category" title="Category: change it if the guess is wrong">${CK.map((k) => `<option value="${k}" ${k === it.cat ? 'selected' : ''}>🏷 ${esc(CATS[k].n)}</option>`).join('')}</select>` : ''}
+    <button class="re t" data-nt="1">${ico('note')}Comments<span>${it.notes}</span></button>${(it.mine && !it.ok) || CAP === 'admin' ? `<button class="re x" data-del="1">${ico('bin')}Remove<span>${CAP === 'admin' && !it.mine ? 'admin' : 'mine'}</span></button>` : ''}</div>`;
   }
-  $('#bar').addEventListener('change', async (e) => { const s = e.target.closest('[data-mv]'); if (!s || !FOCUS) return; const it = FOCUS; const { data } = await rpc('prod_lz_idea_edit', { p_idea: it.id, p_cat: s.value, p_title: null }); if (!data?.ok) return toast(data?.error || 'Could not move it'); toast('Moved to ' + CATS[s.value].n); refresh(true); });
+  $('#bar').addEventListener('change', async (e) => { const s = e.target.closest('[data-mv]'); if (!s || !FOCUS) return; const it = FOCUS; const { data } = await rpc('prod_lz_idea_cat', { p_idea: it.id, p_cat: s.value }); if (!data?.ok) return toast(data?.error || 'Could not move it'); toast('Moved to ' + CATS[s.value].n); refresh(true); });
   $('#bar').addEventListener('click', async (e) => {
     const it = FOCUS; if (!it) return;
     if (e.target.closest('#bth')) return openView(it);
@@ -608,9 +608,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   async function paintNotes() {
     const it = FOCUS; if (!it) return; $('#nlist').innerHTML = '<div style="color:var(--mut)">Loading…</div>';
     const { data } = await rpc('prod_lz_notes', { p_idea: it.id }); if (FOCUS !== it) return;
-    const L = [...(data?.notes || []), ...((PV && PV.notes[it.id]) || []).map((t) => ({ by: PV.name, t }))]; $('#nlist').innerHTML = L.map((n) => `<div><b>${esc(n.by)}</b> · ${esc(n.t)}</div>`).join('') || '<div style="color:var(--mut)">No notes yet. Encourage, suggest, ask.</div>';
+    const L = [...(data?.notes || []), ...((PV && PV.notes[it.id]) || []).map((t) => ({ by: PV.name, t }))];
+    const one = (n, r) => `<div class="nt${r ? ' rp' : ''}">${n.hero ? `<img src="assets/lz/avp${n.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(n.by)}</b><span>${esc(n.t)}</span>${!r && n.id && CAP !== 'viewer' ? `<button class="nrep" data-rep="${n.id}" data-who="${esc(n.by)}">↩ Reply</button>` : ''}</div></div>`;
+    $('#nlist').innerHTML = L.filter((n) => !n.parent).map((n) => one(n) + L.filter((r) => r.parent === n.id).map((r) => one(r, 1)).join('')).join('') || '<div style="color:var(--mut)">No comments yet. Encourage, suggest, ask.</div>';
   }
-  $('#nadd').onclick = async () => { const v = $('#nin').value.trim(); if (!v || !FOCUS || CAP === 'viewer') return; const { data } = await rpc('prod_lz_note_add', { p_idea: FOCUS.id, p_body: v }); if (!data?.ok) return toast('Could not save the note'); $('#nin').value = ''; FOCUS.notes++; paintNotes(); paintBar(); $('#notes').classList.add('on'); };
+  let NREP = null; const nrep = (id, who) => { NREP = id; const t = $('#nrepto'); t.hidden = !id; t.innerHTML = id ? `↩ Replying to <b>${esc(who)}</b> <button data-nrx>✕</button>` : ''; if (id) $('#nin').focus(); };
+  $('#nlist').addEventListener('click', (e) => { const b = e.target.closest('[data-rep]'); if (b) nrep(+b.dataset.rep, b.dataset.who); });
+  $('#nrepto').addEventListener('click', (e) => { if (e.target.closest('[data-nrx]')) nrep(null); });
+  $('#nadd').onclick = async () => { const v = $('#nin').value.trim(); if (!v || !FOCUS || CAP === 'viewer') return; const { data } = await rpc('prod_lz_note_add', { p_idea: FOCUS.id, p_body: v, p_parent: NREP }); if (!data?.ok) return toast('Could not save the comment'); $('#nin').value = ''; nrep(null); FOCUS.notes++; paintNotes(); paintBar(); $('#notes').classList.add('on'); };
   $('#nin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#nadd').click(); });
 
   /* ---------- roster rail, chips ---------- */
@@ -813,7 +818,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let picked = []; const upv = $('#upv'), dz = $('#drop');
   $('#add').onclick = () => { if (CAP === 'viewer') return toast('View-only access.'); if (S.me?.project && !$('#utitle').value) $('#utitle').value = S.me.project; upv.classList.add('on'); sfx.hover(); };
   $('#ucan').onclick = () => upv.classList.remove('on');
-  const chk = () => { $('#ugo').disabled = !picked.length; const k = guessCat($('#utitle').value + ' ' + picked.map((p) => p.f.name).join(' ')); $('#ucat').textContent = CATS[k].n; $('#ucat').style.borderColor = CATS[k].c; };
+  const chk = () => { $('#ugo').disabled = !picked.length; const k = guessCat($('#utitle').value + ' ' + picked.map((p) => p.f.name).join(' ')), sl = $('#ucat'); if (!sl.options.length) sl.innerHTML = `<option value=""></option>${CK.map((x) => `<option value="${x}">${esc(CATS[x].n)}</option>`).join('')}`; sl.options[0].textContent = `✨ Auto: ${CATS[k].n} (guessed from your words)`; sl.style.borderColor = CATS[sl.value || k].c; };
+  $('#ucat').addEventListener('change', () => chk()); chk();
   const take = (files) => {
     [...files].forEach((f) => { if (!/^(image|video)\//.test(f.type)) return; if (f.type.startsWith('video') && f.size > 40 * 1024 * 1024) { toast(`${f.name} is over 40 MB. Trim or compress it first.`); return; } if (f.size > 30 * 1024 * 1024 && f.type.startsWith('image')) { toast(`${f.name} is too large.`); return; } picked.push({ f, url: URL.createObjectURL(f) }); });
     if (picked.length > 40) { picked = picked.slice(0, 40); toast('Up to 40 files at a time.'); }
@@ -836,7 +842,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     try {
       for (let i = 0; i < picked.length; i++) {
         const p = picked[i], id = rid(); btn.textContent = `Uploading ${i + 1} of ${picked.length}…`;
-        const own = guessCat(p.f.name, ''), cat = own || base, t = p.f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
+        const own = guessCat(p.f.name, ''), cat = $('#ucat').value || own || base, t = p.f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
         if (PV) { const im = p.f.type.startsWith('video') ? null : await loadImg(p.url); items.push({ t, cat, src, kind: p.f.type.startsWith('video') ? 'video' : 'image', path: p.url, thumb: p.f.type.startsWith('video') ? null : p.url, w: im ? im.naturalWidth : 16, h: im ? im.naturalHeight : 9 }); continue; }
         if (p.f.type.startsWith('video')) {
           const v = await loadVid(p.url), th = await shrink(v, 520, 0.8), ext = (p.f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'mp4';

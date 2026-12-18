@@ -35,7 +35,7 @@
 
 
 <section class="hud" id="bar" aria-live="polite"></section>
-<div id="notes" role="dialog" aria-label="Notes"><b style="font-family:'Chakra Petch'">Notes for the creator</b><div id="nlist"></div><div class="nrow"><input id="nin" placeholder="Write a note" aria-label="Note"><button class="btn" id="nadd">Add</button></div></div>
+<div id="notes" role="dialog" aria-label="Notes"><b style="font-family:'Chakra Petch'">Comments &amp; replies</b><div id="nlist"></div><div id="nrepto" hidden></div><div class="nrow"><input id="nin" placeholder="Write a comment" aria-label="Comment"><button class="btn" id="nadd">Add</button></div></div>
 
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Idea viewer"><div class="vbg" id="vbg"></div>
@@ -68,7 +68,7 @@
   <div class="thumbs" id="th"></div>
   <p class="ah">One line about your game idea</p><input id="utitle" placeholder="e.g. Haunted moon base escape" aria-label="Idea title" maxlength="80">
   <p class="ah">Where do these come from?</p><div class="src" id="usrc"><button aria-pressed="true" data-v="Researched">Researched</button><button aria-pressed="false" data-v="Made by me">Made by me</button><button aria-pressed="false" data-v="Made with AI">Made with AI</button></div>
-  <p class="ah">Sorted into <span id="ucat" class="chip">Environment</span> · guessed from your words, faculty can move it</p>
+  <p class="ah">Category</p><select id="ucat" class="ucat" aria-label="Category"></select><p class="fl" style="margin:4px 0 0">Leave it on ✨ Auto and the portal sorts each file from its name and your title, or pick one for all of them. You can change it later from the idea’s 🏷 menu.</p>
   <div class="afoot"><button class="btn" id="ucan">Cancel</button><button class="btn pri" id="ugo" disabled>Launch into the map</button></div>
 </div></div>
 
