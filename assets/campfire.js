@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=47';
+const V = 'v=48';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -67,7 +67,7 @@ export async function openCampfire(ctx) {
     <div class="cf-lans"></div><canvas class="cf-fx"></canvas><div class="cf-front"></div></div>
   <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><span class="cf-z"><button class="cb" data-z="-1" aria-label="Smaller">−</button><button class="cb" data-z="1" aria-label="Bigger">+</button></span><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
   <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
-  <div class="cf-dw"><button class="cf-dkt cb" data-dkt aria-label="Hide or show the ideas">▾ ideas</button><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
+  <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><button class="cf-dkt" data-dkt type="button">▾ Hide ideas</button><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
   <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
   <div class="cf-ov" data-ov="write"><div class="cf-fl l"></div><div class="cf-fl r"></div><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>
   <div class="cf-ov" data-ov="forge"><div class="cf-sw"><div class="cf-sheet cp forge"></div></div></div>`;
@@ -79,7 +79,8 @@ export async function openCampfire(ctx) {
   const IDX = new Map(ideas.map((d, i) => [d.id, i]));
   const hue = (s) => HUES[(s.id - 1) % HUES.length];
   const person = (k) => people[k] || {};
-  const lead = () => ST.find((s) => s.locked) || [...ST].sort((a, b) => b.love - a.love || a.id - b.id)[0];
+  const pts = (s) => 2 * (s.love || 0) + (s.may || 0) - (s.no || 0);
+  const lead = () => ST.find((s) => s.locked) || [...ST].filter((s) => pts(s) > 0).sort((a, b) => pts(b) - pts(a) || b.love - a.love || (b.comments || []).length - (a.comments || []).length || a.id - b.id)[0];
   const level = () => { let l = 1; LVS.forEach((t, i) => { if (ST.length >= t) l = i + 1; }); return l; };
   const staff = () => CAP === 'admin' || CAP === 'faculty';
   const rpc = async (fn, a) => { if (preview && fn !== 'prod_lz_stories') { toast('Preview: nothing is saved.'); return { ok: true, pv: 1 }; } const { data, error } = await sb.rpc(fn, a); if (error) return { ok: false, error: error.message }; return data || { ok: false }; };
@@ -114,7 +115,7 @@ export async function openCampfire(ctx) {
     ST.forEach((s, i) => {
       const p = person(s.key), el = document.createElement('div'); el.className = 'cf-lan' + (p.hero ? ' hasg g' + (PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l')) : ''); el.style.setProperty('--hc', hue(s));
       const side = PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l');   // phones: the guard stands on the inner side so it stays on screen
-      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta ${p.hero ? 'g' + side : ''}"><span class="who">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}</span><span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
+      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : s.example ? '<span class="lead ex">SAMPLE STORY</span>' : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta ${p.hero ? 'g' + side : ''}"><span class="who">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}</span><span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
       el.querySelector('.card').onpointerenter = () => { HOT = { story: s.id }; paintHot(); }; el.querySelector('.card').onpointerleave = () => { HOT = null; paintHot(); };
       box.appendChild(el); LAN.push({ el, s, side, ph: s.id * 1.7 });
     });
@@ -122,12 +123,12 @@ export async function openCampfire(ctx) {
     if (bornId) { const l = LAN.find((x) => x.s.id === bornId); if (l) { const x = parseFloat(l.el.style.left), y = parseFloat(l.el.style.top); l.el.style.setProperty('--fx0', (FX - x) + 'px'); l.el.style.setProperty('--fy0', (FY - 140 - y) + 'px'); l.el.classList.add('born'); } }
   }
   function place(T) {
-    const n = LAN.length, W = innerWidth, m = PORT(), top = m ? 262 : Math.max(300, innerHeight * 0.36);
+    const n = LAN.length, W = innerWidth, m = PORT(), bb = $('.cf-bw')?.getBoundingClientRect().bottom || 220, top = m ? Math.max(262, bb + 60) : Math.max(300, innerHeight * 0.36, bb + 112);
     if (m) LAN.forEach((l, i) => { const row = Math.floor(i / 2), x = W / 2 + (i % 2 ? 1 : -1) * W * 0.25, y = top + row * 78 + (i % 2 ? 26 : 0); l.el.style.left = x + 'px'; l.el.style.top = y + Math.sin(T * 0.8 + l.ph) * 5 + 'px'; });
     else {
       const per = Math.max(2, Math.min(6, Math.floor((W - 60) / 270))), rows = Math.ceil(n / per);
       LAN.forEach((l, i) => { const r = Math.floor(i / per), inRow = Math.min(per, n - r * per), j = i % per, span = (inRow - 1) * Math.min(270, (W - 300) / Math.max(1, per - 1)), x = W / 2 - span / 2 + j * (inRow > 1 ? span / (inRow - 1) : 0), y = top - (rows - 1 - r) * 150 + (j % 2 ? 22 : 0);
-        l.el.style.left = x + 'px'; l.el.style.top = Math.max(250, y) + Math.sin(T * 0.8 + l.ph) * 6 + 'px'; l.el.style.rotate = (Math.sin(T * 0.6 + l.ph) * 1) + 'deg'; });
+        l.el.style.left = x + 'px'; l.el.style.top = Math.max(bb + 112, y) + Math.sin(T * 0.8 + l.ph) * 6 + 'px'; l.el.style.rotate = (Math.sin(T * 0.6 + l.ph) * 1) + 'deg'; });
     }
   }
   function paintHot() {
@@ -138,7 +139,8 @@ export async function openCampfire(ctx) {
   }
   function banner() {
     const s = lead();
-    $('[data-banner]').innerHTML = s ? `<small>${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED · LEADING THE FIRE'}</small><h2>${esc(s.title)}</h2><p>${esc(logline(s))}</p><div class="row">${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}<span class="chip" style="color:#ff6f91">♥ ${s.love}</span><span class="chip">by ${esc(s.name)}</span></div>`
+    $('[data-banner]').innerHTML = s ? `<small>${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED · LEADING THE FIRE'}</small><h2>${esc(s.title)}</h2><p>${esc(logline(s))}</p><div class="row">${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}<span class="chip" style="color:#ff6f91">♥ ${s.love}</span>${s.may ? `<span class="chip">〜 ${s.may}</span>` : ''}<span class="chip">by ${esc(s.name)}</span></div>`
+      : ST.length ? `<small>NO FAVOURITE YET</small><h2>${ST.length} stor${ST.length > 1 ? 'ies' : 'y'} at the fire</h2><p>Open a story and react: ♥ love counts 2, 〜 maybe 1, ⊘ not for us −1. The highest score leads; faculty lock the final one.</p>`
       : `<small>THE FIRE IS WAITING</small><h2>Tell the first story</h2><p>Pick a hero and what they want. The most loved story leads; faculty lock the final one.</p>`;
   }
   function meter() {
@@ -152,8 +154,8 @@ export async function openCampfire(ctx) {
   $('.cf-lans').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openStory(ST.find((x) => x.id === +b.dataset.s)); });
   $('.cf-ideas').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-i]'); if (b) { HOT = { idea: +b.dataset.i }; paintHot(); } });
   try { if (localStorage.getItem('lz-dock') === 'off') root.classList.add('dkoff'); } catch (e) { /* ok */ }
-  $('[data-dkt]').onclick = () => { root.classList.toggle('dkoff'); const off = root.classList.contains('dkoff'); $('[data-dkt]').textContent = off ? '▴ ideas' : '▾ ideas'; try { localStorage.setItem('lz-dock', off ? 'off' : 'on'); } catch (e) { /* ok */ } };
-  if (root.classList.contains('dkoff')) $('[data-dkt]').textContent = '▴ ideas';
+  $('[data-dkt]').onclick = () => { root.classList.toggle('dkoff'); const off = root.classList.contains('dkoff'); $('[data-dkt]').textContent = off ? '▴ Show ideas from the map' : '▾ Hide ideas'; try { localStorage.setItem('lz-dock', off ? 'off' : 'on'); } catch (e) { /* ok */ } };
+  if (root.classList.contains('dkoff')) $('[data-dkt]').textContent = '▴ Show ideas from the map';
   $('.cf-ideas').addEventListener('pointerleave', () => { HOT = null; paintHot(); });
 
   /* ---------- reader ---------- */
@@ -173,7 +175,7 @@ export async function openCampfire(ctx) {
       ${STK.some((x) => x[0] === c.body) ? `<span class="s">${c.body}</span>` : `<p>${esc(c.body)}</p>`}${!r && can ? `<button class="rpl" data-rp="${c.id}" data-who="${esc(c.name)}">↩ Reply</button>` : ''}</div></div>`; };
     const top = s.comments.filter((c) => !c.parent), pts = points(s.descr);
     sh.style.setProperty('--rim', hue(s));
-    sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button>${s.sample ? '<p class="kick smp">SAMPLE STORY · ONLY FACULTY AND THE ACADEMIC HEAD SEE THIS · try every button</p>' : ''}${L && !s.sample ? `<p class="kick">${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED RIGHT NOW'}</p>` : ''}<h2>${esc(s.title)}</h2>
+    sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button>${s.sample ? '<p class="kick smp">SAMPLE STORY · ONLY FACULTY AND THE ACADEMIC HEAD SEE THIS · try every button</p>' : ''}${s.example ? '<p class="kick smp">SAMPLE STORY · an example of how a story can look · react, comment and mix it like any other</p>' : ''}${L && !s.sample ? `<p class="kick">${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED RIGHT NOW'}</p>` : ''}<h2>${esc(s.title)}</h2>
       <div class="by">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}<b>${esc(s.name)}</b><time>${esc(when(s.at))}${s.edited ? ' · edited' : ''}</time>${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div>
       <p class="one">${esc(logline(s))}</p>
       ${pts.length ? `<p class="ah">About this story</p><ul class="dsc">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
