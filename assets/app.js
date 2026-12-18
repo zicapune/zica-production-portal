@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=39';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=40';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -580,7 +580,7 @@ function lzRoad(h, cards, staff) {   // where the batch is on the road from idea
   const S = [['💡', 'Ideas & reactions', 'Drop ideas, react to every idea'], ['⭐', 'Greenlight', 'Faculty approve the most loved'], ['🎨', 'Final look', 'Reference sheet, approved first'], ['🛠', 'Build & prove', 'Maya / Blender / Unreal + in-engine proof'], ['✅', 'Review', 'Approved or sent back with notes'], ['🏆', 'Showcase', 'The finished game, credits, badges']];
   const G = [
     [['Drop at least 3 ideas on the Idea Map (pictures, sketches, AI tests, videos).', 'React ♥ to every idea from your batch: the most loved get approved first.', 'Tell your game story at the 🔥 Story Campfire.'], 'Faculty greenlight the most loved ideas. Each one becomes an asset on the production tree.'],
-    [['Open a greenlit idea on the Idea Map (the tree) and press <b>I want to build this</b> to opt in.', 'Pick ideas that fit your paths: modelling, texturing, level design…', 'Keep writing the 📜 Game Design Doc with the batch.'], 'Faculty assign each asset to the students who opted in. You get an e-mail with the mission and deadline.'],
+    [['Open a greenlit idea on the Idea Map (the tree) and press <b>I want to build this</b> to opt in.', 'Pick ideas that fit your paths: modelling, texturing, level design…', 'Keep writing the 📜 Game Design Doc with the batch.'], 'Faculty assign each asset to students who opted in. If nobody is picked within 24 hours, the best-fitting students who opted in get it automatically. You get an e-mail with the mission.'],
     [['Step 1 of every asset is the <b>reference sheet</b>: the final look (front, side, colours, materials).', 'Upload it in your mission card. Faculty approve it or ask for changes.'], 'Once the reference sheet is approved, the production steps unlock.'],
     [['Start the timer, work in Maya / Blender, bring it into Unreal.', 'Finish a step → press Done and upload an <b>Unreal proof</b> (screenshot or short video).', 'Post your 🗓 Daily every day you work.'], 'Faculty review each step. From Alpha, the batch shares playtest builds and hunts bugs.'],
     [['Check the notes on anything sent back, fix it and submit again.', 'Report bugs you find in playtest builds; fix the ones given to you.'], 'Approved assets go into the final level for the showcase.'],
@@ -1809,7 +1809,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=39'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=40'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
