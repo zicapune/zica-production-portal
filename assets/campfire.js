@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=46';
+const V = 'v=47';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -58,7 +58,7 @@ export function mountFlame(cv) {
 }
 
 export async function openCampfire(ctx) {
-  const { sb, event, R, url, toast, people, ideas, sound, onClose, preview } = ctx;
+  const { sb, event, R, url, toast, people, ideas, sound, onClose, preview } = ctx; const IDX0 = () => { IDX.clear(); ideas.forEach((d, i) => IDX.set(d.id, i)); };
   if (!cssP) cssP = fetch(`assets/campfire.css?${V}`).then((r) => r.text());
   const css = await cssP;
   const root = document.createElement('div'); root.id = 'cfo'; root.innerHTML = `<style>${css}</style>
@@ -67,7 +67,7 @@ export async function openCampfire(ctx) {
     <div class="cf-lans"></div><canvas class="cf-fx"></canvas><div class="cf-front"></div></div>
   <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><span class="cf-z"><button class="cb" data-z="-1" aria-label="Smaller">−</button><button class="cb" data-z="1" aria-label="Bigger">+</button></span><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
   <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
-  <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
+  <div class="cf-dw"><button class="cf-dkt cb" data-dkt aria-label="Hide or show the ideas">▾ ideas</button><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
   <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
   <div class="cf-ov" data-ov="write"><div class="cf-fl l"></div><div class="cf-fl r"></div><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>
   <div class="cf-ov" data-ov="forge"><div class="cf-sw"><div class="cf-sheet cp forge"></div></div></div>`;
@@ -112,9 +112,9 @@ export async function openCampfire(ctx) {
   function lanterns(bornId) {
     const box = $('.cf-lans'); box.innerHTML = ''; LAN.length = 0; const L = lead();
     ST.forEach((s, i) => {
-      const p = person(s.key), el = document.createElement('div'); el.className = 'cf-lan'; el.style.setProperty('--hc', hue(s));
+      const p = person(s.key), el = document.createElement('div'); el.className = 'cf-lan' + (p.hero ? ' hasg g' + (PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l')) : ''); el.style.setProperty('--hc', hue(s));
       const side = PORT() ? (i % 2 ? 'l' : 'r') : (i % 2 ? 'r' : 'l');   // phones: the guard stands on the inner side so it stays on screen
-      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}<span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
+      el.innerHTML = `${p.hero ? `<img class="guard ${side}" src="assets/lz/av${p.hero}.webp" alt="${esc(s.name)}" title="${esc(s.name)} guards this story" style="--ic:${p.ic || '#43d6e8'}">` : ''}${s === L ? `<span class="lead">${s.locked ? '★ OUR STORY' : '★ MOST LOVED'}</span>` : ''}<button class="cp card" data-s="${s.id}"><h3>${esc(s.title)}</h3><div class="g">${s.gen.slice(0, 3).map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div><p>${esc(logline(s))}</p><div class="meta ${p.hero ? 'g' + side : ''}"><span class="who">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}${esc(s.name.split(' ')[0])}</span><span class="n">♥ ${s.love}${s.comments.length ? ' · 💬 ' + s.comments.length : ''}</span></div></button>`;
       el.querySelector('.card').onpointerenter = () => { HOT = { story: s.id }; paintHot(); }; el.querySelector('.card').onpointerleave = () => { HOT = null; paintHot(); };
       box.appendChild(el); LAN.push({ el, s, side, ph: s.id * 1.7 });
     });
@@ -151,6 +151,9 @@ export async function openCampfire(ctx) {
   $('[data-banner]').onclick = () => { const s = lead(); s ? openStory(s) : openComposer(); };
   $('.cf-lans').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openStory(ST.find((x) => x.id === +b.dataset.s)); });
   $('.cf-ideas').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-i]'); if (b) { HOT = { idea: +b.dataset.i }; paintHot(); } });
+  try { if (localStorage.getItem('lz-dock') === 'off') root.classList.add('dkoff'); } catch (e) { /* ok */ }
+  $('[data-dkt]').onclick = () => { root.classList.toggle('dkoff'); const off = root.classList.contains('dkoff'); $('[data-dkt]').textContent = off ? '▴ ideas' : '▾ ideas'; try { localStorage.setItem('lz-dock', off ? 'off' : 'on'); } catch (e) { /* ok */ } };
+  if (root.classList.contains('dkoff')) $('[data-dkt]').textContent = '▴ ideas';
   $('.cf-ideas').addEventListener('pointerleave', () => { HOT = null; paintHot(); });
 
   /* ---------- reader ---------- */
@@ -237,7 +240,7 @@ export async function openCampfire(ctx) {
       <div class="gen">${GENRES.map((g) => `<button type="button" class="cp" data-g="${g}" aria-pressed="false">${g}</button>`).join('')}</div>
       <p class="ah"><span class="sn">2</span> The six story cards</p><div class="beatg">${sel('world', 1)}${sel('hero', 2, 1)}${sel('goal', 3, 1)}${sel('wall', 4)}${sel('twist', 5)}${sel('end', 6)}</div>
       <p class="ah"><span class="sn">3</span> Describe your story <small class="mut">optional · write freely, the portal arranges it into neat points</small></p><textarea id="cf_descr" rows="4" placeholder="What happens, scene by scene? What does the player do? How should it feel? Write as much as you like."></textarea><ul class="dsc prev" hidden></ul>
-      <p class="ah"><span class="sn">4</span> Ideas from the map this story uses <small class="mut">hover to see each idea big with its reactions</small></p><div class="pick">${ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" data-ip="${i}" aria-pressed="false" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span><span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span>${d.by ? `<span class="who">by ${esc(d.by)}</span>` : ''}</button>`).join('')}</div>
+      <p class="ah"><span class="sn">4</span> Ideas from the map this story uses <small class="mut">hover to see each idea big with its reactions</small>${ctx.drop && !preview ? '<button type="button" class="cb sm2" data-drop>＋ Drop a new idea for this story</button>' : ''}</p><div class="pick">${ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" data-ip="${i}" aria-pressed="false" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span><span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span>${d.by ? `<span class="who">by ${esc(d.by)}</span>` : ''}</button>`).join('')}</div>
       <div class="live"></div><div class="power"><span>Story power</span><div class="bar">${PARTS.map(() => '<i></i>').join('')}</div><span class="pn"></span></div>
       <div class="foot"><button type="button" class="cb" data-dice title="Fills every empty card with a random choice you can change">🎲 Surprise me</button><button type="submit" class="cb pri">✦ Add to the campfire</button></div>`;
     let EDIT = null;
@@ -266,6 +269,10 @@ export async function openCampfire(ctx) {
   form.addEventListener('input', (e) => { if (e.target.matches('textarea')) { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight + 4, 640) + 'px'; } live(); });
   form.addEventListener('click', (e) => {
     if (e.target.closest('[data-x]')) return closeOv('write');
+    if (e.target.closest('[data-drop]')) { const keep = [...links].map((i) => ideas[i]?.id); ctx.drop().then((fresh) => { ideas.splice(0, ideas.length, ...fresh); IDX0(); links = new Set(keep.map((id) => IDX.get(id)).filter((x) => x != null));
+        const newest = fresh.reduce((a, d) => (typeof d.id === 'number' && d.id > a ? d.id : a), 0); if (IDX.has(newest)) links.add(IDX.get(newest));
+        form.querySelector('.pick').innerHTML = ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" data-ip="${i}" aria-pressed="${links.has(i)}" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span><span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span>${d.by ? `<span class="who">by ${esc(d.by)}</span>` : ''}</button>`).join('');
+        floats(); dock(); toast('Your new idea is on the map and linked to this story.'); }); return; }
     const g = e.target.closest('[data-g]'); if (g) { const k = g.dataset.g; gen.has(k) ? gen.delete(k) : gen.add(k); g.setAttribute('aria-pressed', gen.has(k)); sfx.soft(); return; }
     const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; links.has(i) ? links.delete(i) : links.add(i); l.setAttribute('aria-pressed', links.has(i)); sfx.zap(); floats(); return; }
     if (e.target.closest('[data-dice]')) { PARTS.forEach((k) => { const s = root.querySelector('#cf_' + k); if (!s.value || (s.value === '__own' && !root.querySelector(`[data-own="${k}"]`).value)) { const o = LISTS[k][2]; s.value = o[Math.floor(Math.random() * o.length)]; root.querySelector(`[data-own="${k}"]`).hidden = true; } }); const tt = root.querySelector('#cf_title'), hn = root.querySelector('#cf_heroName'); if (!tt.value) tt.value = TITLES[Math.floor(Math.random() * TITLES.length)]; if (!hn.value) hn.value = NAMES[Math.floor(Math.random() * NAMES.length)]; if (!gen.size) { const a = GENRES[Math.floor(Math.random() * 6)]; gen.add(a); form.querySelector(`[data-g="${a}"]`).setAttribute('aria-pressed', 'true'); } live(); sfx.soft(); }

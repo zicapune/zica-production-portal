@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=46';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=47';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -821,9 +821,9 @@ async function lzDaily(id, staff, box, days = 7) {
   const RV = { good: ['✅', 'Good work'], redo: ['🔁', 'Redo'], seen: ['👁', 'Seen'] };
   box.innerHTML = lzHelp('daily') + `${canPost ? `<section class="card dme ${mine ? 'posted' : ''}"><div class="lzh"><span class="eyebrow">MY DAILY · ${esc(lzDay(W.today).toUpperCase())}</span>${mine ? `<span class="dok">${mine.review ? RV[mine.review][0] + ' ' + RV[mine.review][1] : '✓ Posted'}</span>` : '<span class="dnew">NOT POSTED YET</span>'}</div>
       ${mine?.review === 'redo' ? `<p class="dredo">🔁 ${esc(mine.rby || 'Faculty')}: ${esc(mine.note || 'Please redo and post again.')}</p>` : ''}
-      <div class="dform"><label class="fl">What I did today *<textarea class="in" id="dD" rows="2" maxlength="1500" placeholder="Modelled the cryo door, UVs half done">${esc(mine?.did || '')}</textarea></label>
-      <label class="fl">Next<input class="in" id="dN" maxlength="600" value="${esc(mine?.next || '')}" placeholder="Finish UVs, start texturing"></label>
-      <label class="fl">Anything stopping you?<input class="in" id="dB" maxlength="600" value="${esc(mine?.blocker || '')}" placeholder="Leave empty if nothing"></label>
+      <div class="dform"><label class="fl">What I did today *<textarea class="in" id="dD" rows="2" placeholder="Modelled the cryo door, UVs half done">${esc(mine?.did || '')}</textarea></label>
+      <label class="fl">Next<input class="in" id="dN" value="${esc(mine?.next || '')}" placeholder="Finish UVs, start texturing"></label>
+      <label class="fl">Anything stopping you?<input class="in" id="dB" value="${esc(mine?.blocker || '')}" placeholder="Leave empty if nothing"></label>
       <div class="row wrapx" style="gap:8px;align-items:center"><label class="btn upBtn">📸 ${mine?.shot ? 'Change the' : 'Add a'} screenshot from Unreal / Maya<input type="file" id="dF" accept="image/*" hidden></label><small class="muted" id="dFn">${mine?.shot ? 'picture attached' : ''}</small><span style="flex:1"></span><button class="btn pri" id="dGo">${mine ? 'Update my daily' : 'Post my daily'}</button></div></div></section>` : ''}
     ${staff && W.missing ? `<section class="card dmiss"><span class="eyebrow">NOT POSTED TODAY · ${W.missing.length}</span><div>${W.missing.map((n) => `<span class="chip">${esc(n)}</span>`).join('') || '<b>Everyone posted. 🎉</b>'}</div></section>` : ''}
     <section class="card dwall"><div class="lzh"><span class="eyebrow">DAILY WALL · LAST ${days} DAYS · ${W.posts.length} POSTS</span><span class="row" style="gap:6px"><button class="chip ${days === 7 ? 'on' : ''}" data-days="7">7 days</button><button class="chip ${days === 30 ? 'on' : ''}" data-days="30">30 days</button></span></div>
@@ -1812,7 +1812,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=46'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=47'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

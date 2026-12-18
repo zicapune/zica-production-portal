@@ -666,3 +666,5 @@ a.btn{text-decoration:none}
 .hs-isl{width:min(46vh,420px);bottom:calc(30% - 0.74 * min(46vh, 420px));z-index:1}
 .hs-aura{bottom:27%}.hs-spot{bottom:24%;height:min(66%,620px)}
 @media (max-width:900px){.hs-fig{bottom:34%;height:58%}.hs-isl{width:min(34vh,300px);bottom:calc(34% - 0.74 * min(34vh, 300px))}}
+
+#upv.above{z-index:200}

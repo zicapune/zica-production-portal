@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=46';
+import { openCampfire, mountFlame } from './campfire.js?v=47';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=46').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=46">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=47').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=47">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -442,9 +442,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     (S.others || []).forEach((o) => { people[o.key] = { name: o.name, hero: o.hero, ic: ISL[ISLE[o.key]]?.[1] }; });
     CREATORS.forEach((c) => { if (!people[c.id]) people[c.id] = { name: c.name, hero: c.av.hero, ic: ISL[c.av.isle]?.[1] }; });
     const me = S.roster.find((r) => r.mine); if (me && S.me) people['r' + me.id].hero = S.me.hero;
-    const ideas = [...S.ideas].sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || (b.love || 0) - (a.love || 0)).map((d) => ({ id: d.id, code: CODE[d.id], t: d.t, thumb: url(d.thumb || d.path), kind: d.kind, cat: d.cat, love: d.love || 0, may: d.may || 0, no: d.no || 0, notes: d.notes || 0, by: people[d.who]?.name || '', ok: !!d.ok }));
-    CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
-    if (!CFO) return;
+    const ideas = mapIdeas(people);
+    CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, drop: () => new Promise((res) => { DROPCB = () => res(mapIdeas(people)); upv.classList.add('above'); $('#add').click(); }), onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
+  }
+  let DROPCB = null;
+  function mapIdeas(people) {
+    return [...S.ideas].sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || (b.love || 0) - (a.love || 0)).map((d) => ({ id: d.id, code: CODE[d.id], t: d.t, thumb: url(d.thumb || d.path), kind: d.kind, cat: d.cat, love: d.love || 0, may: d.may || 0, no: d.no || 0, notes: d.notes || 0, by: people[d.who]?.name || '', ok: !!d.ok }));
+
   }
   function heroCheck() {
     if (CAP !== 'student' || PV || !S.me || !S.me.hero || S.me.check || $('#hcheck')) return; let seen = false; try { seen = sessionStorage.getItem('lz-hc') === '1'; sessionStorage.setItem('lz-hc', '1'); } catch (e) { /* ok */ } if (seen) return;   // once per visit, until answered
@@ -876,7 +880,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       if (error || !data?.ok) throw new Error(data?.error || error.message);
       if (project && S.me && !PV) await rpc('prod_lz_profile_save', { p_event: event.id, p_hero: S.me.hero, p_paths: S.me.paths || [], p_roster: null, p_project: project });
       upv.classList.remove('on'); sfx.rise(); toast(`${data.added} idea${data.added > 1 ? 's' : ''} launched. Next: the batch reacts, and the faculty greenlight the best ones.`);
-      picked = []; $('#th').innerHTML = ''; chk(); await refresh(true);
+      picked = []; $('#th').innerHTML = ''; chk(); await refresh(true); if (DROPCB) { const cb = DROPCB; DROPCB = null; upv.classList.remove('on', 'above'); cb(); }
       const mine = CREATORS.find((c) => c.items.some((x) => x.mine)); if (mine) flyTo(mine.x, mine.y, PORT ? 0.5 : 0.7);
     } catch (e) { toast('Upload stopped: ' + (e.message || e)); }
     btn.disabled = picked.length === 0; btn.textContent = 'Launch into the map';
@@ -886,7 +890,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   async function refresh(keepCam) {
     try { [S] = await Promise.all([fetchState(), fetchAcks(), fetchAssets()]); } catch (e) { return toast(e.message); }
     CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
-    const sig = JSON.stringify(ACK) + JSON.stringify(ASSETS.map((a) => [a.id, a.due, (a.team || []).map((m) => m.name + m.hero), (a.interest || []).length])) + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',');
+    const sig = JSON.stringify(ACK) + JSON.stringify(ASSETS.map((a) => [a.id, a.due, (a.team || []).map((m) => m.name + m.hero), (a.interest || []).length])) + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',') + '#' + JSON.stringify(ISLE);
     if (sig !== render.sig) { render.sig = sig; render(keepCam && ITEMS.length > 0); return; }
     S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, notes: d.notes }); paintCard(it); });
     if (FOCUS && !$('#notes').classList.contains('on')) paintBar();
