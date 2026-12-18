@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=42';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=43';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -581,7 +581,7 @@ function lzRoad(h, cards, staff) {   // where the batch is on the road from idea
   const G = [
     [['Drop at least 3 ideas on the Idea Map (pictures, sketches, AI tests, videos).', 'React ♥ to every idea from your batch: the most loved get approved first.', 'Tell your game story at the 🔥 Story Campfire.'], 'Faculty greenlight the most loved ideas. Each one becomes an asset on the production tree.'],
     [['Open a greenlit idea on the Idea Map (the tree) and press <b>I want to build this</b> to opt in.', 'Pick ideas that fit your paths: modelling, texturing, level design…', 'Keep writing the 📜 Game Design Doc with the batch.'], 'Faculty assign each asset to students who opted in. If nobody is picked within 24 hours, the best-fitting students who opted in get it automatically. You get an e-mail with the mission.'],
-    [['Step 1 of every asset is the <b>reference sheet</b>: the final look (front, side, colours, materials).', 'Upload it in your mission card. Faculty approve it or ask for changes.'], 'Once the reference sheet is approved, the production steps unlock.'],
+    [['Step 1 of every asset is the <b>reference sheet</b>: the final look (front, side, colours, materials). Use the <a href="assets/lz/refsheet_template.png" target="_blank" rel="noopener" download>⬇ template</a> (<a href="assets/lz/refsheet_template.pdf" target="_blank" rel="noopener">PDF</a>).', 'Upload it in your mission card. Faculty approve it or ask for changes.'], 'Once the reference sheet is approved, the production steps unlock.'],
     [['Start the timer, work in Maya / Blender, bring it into Unreal.', 'Finish a step → press Done and upload an <b>Unreal proof</b> (screenshot or short video).', 'Post your 🗓 Daily every day you work.'], 'Faculty review each step. From Alpha, the batch shares playtest builds and hunts bugs.'],
     [['Check the notes on anything sent back, fix it and submit again.', 'Report bugs you find in playtest builds; fix the ones given to you.'], 'Approved assets go into the final level for the showcase.'],
     [['Play the final build, check your name in the credits.'], 'The showcase page goes public with the game, the trailer and the team.']];
@@ -645,6 +645,9 @@ async function lzP3Init(id, staff) {
         <div class="ba"><a class="btn sm pri" target="_blank" rel="noopener" href="${esc(b.file ? 'https://drive.google.com/file/d/' + b.file + '/view' : b.link)}">▶ ${b.file ? 'Download' : 'Open'}</a>${can() ? `<button class="btn sm" data-bug-for="${b.id}">🐞 Report bug</button>` : ''}${b.bugs ? `<span class="bbug">${b.bugs} open bug${b.bugs > 1 ? 's' : ''}</span>` : ''}${b.mine || staff ? `<button class="btn sm ghost" data-b-del="${b.id}" title="Remove">✕</button>` : ''}</div></div>`).join('')}</div>`
         : `<p class="muted lzempty2">No build yet. At <b>${esc((M.find((m) => m.key === 'alpha') || {}).title || 'Alpha')}</b> the first playable build goes here: package the game in Unreal (Platforms → Windows → Package Project), zip the folder and share it. Everyone plays it and reports bugs.</p>`}</section>
       <section class="card lzbugs"><div class="lzh"><span class="eyebrow">BUG BOARD · ${D.bugs.filter((b) => ['open', 'fixing'].includes(b.status)).length} OPEN</span><span class="row" style="gap:6px"><button class="chip ${F === 'all' ? 'on' : ''}" data-f="all">All</button><button class="chip ${F === 'mine' ? 'on' : ''}" data-f="mine">Mine</button>${can() ? '<button class="btn sm pri" data-bug-add>🐞 Report a bug</button>' : ''}</span></div>
+      ${(() => { const P = {}; D.bugs.forEach((g) => { if (g.status !== 'wontfix') { (P[g.by_key] = P[g.by_key] || { n: g.by, f: 0, x: 0 }).f++; } if (g.to_key && ['fixed', 'closed'].includes(g.status)) { (P[g.to_key] = P[g.to_key] || { n: g.to, f: 0, x: 0 }).x++; } });
+        const L = Object.entries(P).map(([k, v]) => ({ k, ...v, pts: v.f + v.x * 2 })).sort((a, b) => b.pts - a.pts).slice(0, 5);
+        return L.length ? `<div class="bhunt"><span>🏆 BUG HUNTERS</span>${L.map((x, i) => `<b class="${x.k === D.me ? 'me' : ''}">${['🥇', '🥈', '🥉', '4', '5'][i]} ${esc(x.n)} <small>${x.f} found · ${x.x} fixed · ${x.pts} pts</small></b>`).join('')}<em>found = 1 pt · fixed = 2 pts · 3 real bugs = 🐞 badge</em></div>` : ''; })()}
       <div class="kan">${LZ_BST.map(([k, n, c], i) => `<div class="kcol" style="--k:${c}"><p>${n} <b>${cols[i].length}</b></p>${cols[i].map((g) => `<button class="kbug" data-bug="${g.id}" style="--s:${LZ_SEV[g.severity][1]}">${g.shot ? `<span class="kth" style="background-image:url('${esc(pubUrl(g.shot))}')"></span>` : ''}<b>${esc(g.title)}</b><small>#${g.id} · ${esc(LZ_SEV[g.severity][0])}${g.status === 'wontfix' ? ' · won’t fix' : ''}</small><small>${esc(g.by)} → ${g.to ? esc(g.to) : '<i>nobody yet</i>'}</small>${g.for_me && ['open', 'fixing'].includes(g.status) ? '<em>FOR YOU</em>' : ''}</button>`).join('') || '<span class="kno">—</span>'}</div>`).join('')}</div></section>`;
   }
   function msEdit() {
@@ -1809,7 +1812,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=42'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=43'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
