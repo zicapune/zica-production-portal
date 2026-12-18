@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=38';
+import { openCampfire, mountFlame } from './campfire.js?v=39';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=38').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=38">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=39').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=39">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -480,7 +480,34 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   $('#boardB').onclick = boardPanel;
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
+  // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
+  let HUDM = null, HUDD = null;
+  async function hudLoad() {
+    try { const [m, d] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null; hud(); } catch (e) { /* optional */ }
+  }
+  function hud() {
+    if (!HUDM || !S) return;
+    let h = $('#mhud'); if (!h) { h = document.createElement('div'); h.id = 'mhud'; h.className = 'hud mhud'; R.appendChild(h); h.addEventListener('click', hudClick); }
+    const T = HUDM.today, M = (HUDM.milestones || []).filter((x) => x.due), next = M.find((x) => !x.done && x.due >= T), dd = next ? Math.round((Date.parse(next.due) - Date.parse(T)) / 864e5) : 0;
+    const stu = CAP === 'student', posted = (HUDD?.posts || []).some((p) => p.mine && p.day === T), done = (HUDD?.posts || []).filter((p) => p.day === T).length, miss = (HUDD?.missing || []).length;
+    const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id), nb = mc ? earned(mc, ASSETS.filter((a) => (a.team || []).some((m) => m.name === mc.name))).size : 0;
+    const openBugs = (HUDM.bugs || []).filter((g) => ['open', 'fixing'].includes(g.status)), myBugs = openBugs.filter((g) => g.for_me).length;
+    const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    h.innerHTML = `${next ? `<button class="mh ms ${dd <= 3 ? 'hot' : ''}" data-h="ms" title="${esc(next.about || '')}"><span class="mk">NEXT MILESTONE</span><b>${esc(next.title)}</b><em>${dd === 0 ? 'TODAY' : dd === 1 ? 'tomorrow' : `<span class="lg">in </span>${dd}<span class="lg"> days</span><span class="sh">d</span>`}</em>
+        <span class="mtr">${M.map((x) => `<i class="${x.done ? 'd' : x === next ? 'n' : ''}" title="${esc(x.title)} · ${esc(fmt(x.due))}"></i>`).join('<u></u>')}</span></button>` : ''}
+      ${stu ? `<button class="mh dl ${posted ? 'ok' : 'todo'}" data-h="daily"><span class="mk">DAILY WALL</span><b>${posted ? '✓' : '🗓'}<span class="lg"> ${posted ? 'Posted today' : 'Post today’s daily'}</span><span class="sh"> Daily</span></b></button>`
+        : `<button class="mh dl" data-h="daily"><span class="mk">DAILY WALL</span><b>🗓 ${done}<span class="lg"> posted${miss ? ` · ${miss} missing` : ''}</span></b></button>`}
+      ${stu ? `<button class="mh bd" data-h="badge"><span class="mk">ACHIEVEMENTS</span><b>🏆 ${nb}/${BADGES.length}<span class="lg"> badges</span></b></button>` : ''}
+      ${myBugs || (!stu && openBugs.length) ? `<button class="mh bg" data-h="bugs"><span class="mk">BUG BOARD</span><b>🐞 ${stu ? myBugs : openBugs.length}<span class="lg"> ${stu ? 'for you' : 'open'}</span></b></button>` : ''}`;
+  }
+  function hudClick(e) {
+    const k = e.target.closest('[data-h]')?.dataset.h; if (!k) return;
+    if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
+    try { sessionStorage.setItem('lz-tab', k === 'daily' ? 'daily' : 'prod'); } catch (er) { /* ok */ }
+    exit(); location.hash = '#/lz-work';
+  }
   function quests() {
+    hud();
     let q = $('#quest'); if (CAP !== 'student' || PV) { if (q) q.remove(); return; }
     if (!q) { q = document.createElement('div'); q.id = 'quest'; q.className = 'hud quest'; R.appendChild(q); q.addEventListener('click', questClick); try { if (localStorage.getItem('lz-qmin') === '1' || PORT) q.classList.add('min'); } catch (e) { /* ok */ } }
     const me = S.roster.find((r) => r.mine), key = me ? 'r' + me.id : '', mine = ITEMS.filter((i) => i.mine).length, others = ITEMS.filter((i) => !i.mine), reacted = others.filter((i) => i.my).length;
@@ -904,11 +931,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   flyTo(0, TREE_CY + 200, PORT ? 0.3 : 0.4); cam = { ...tgt };
   setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
   $('#lzload').classList.add('off');
-  (async () => {   // next milestone under the title
-    try { const { data: m } = await sb.rpc('prod_lz_p3', { p_event: event.id }); if (!m?.ok) return; const T = m.today, n = (m.milestones || []).find((x) => x.due && !x.done && x.due >= T); if (!n) return;
-      const d = Math.round((Date.parse(n.due) - Date.parse(T)) / 864e5), c = $('#msChip'); c.innerHTML = `<i></i>${esc(n.title)} <b>${d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'}</b>`; c.hidden = false; c.classList.toggle('hot', d <= 3);
-      c.onclick = () => { exit(); location.hash = '#/lz-work'; }; } catch (e) { /* optional */ }
-  })();
+  hudLoad(); setInterval(() => { if (alive) hudLoad(); }, 300000);
   if (!S.me && CAP === 'student') openAvatar();   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
   if (CAP === 'admin') { requests(); viewAsSetup(); }
   raf = requestAnimationFrame(frame);

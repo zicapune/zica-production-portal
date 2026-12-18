@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=38';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=39';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -16,7 +16,7 @@ const app = $('#app');
 let ME = null, HOMES = {};
 /* ---------- preview: the Academic Head looks at a production as a faculty member or a student (read-only) ---------- */
 let PREVIEW = null, PEOPLE = null;
-const PV_READ = new Set(['prod_archived', 'prod_assets', 'prod_event_home', 'prod_feed', 'prod_final_overview', 'prod_final_state', 'prod_leaderboard', 'prod_lib_comments', 'prod_library', 'prod_live', 'prod_my_cards', 'prod_my_time_detail', 'prod_my_work', 'prod_people', 'prod_qa_queue', 'prod_roster', 'prod_shot_history', 'prod_shots_list', 'prod_timer_state', 'prod_sticker_list', 'prod_person']);
+const PV_READ = new Set(['prod_archived', 'prod_assets', 'prod_event_home', 'prod_feed', 'prod_final_overview', 'prod_final_state', 'prod_leaderboard', 'prod_lib_comments', 'prod_library', 'prod_live', 'prod_my_cards', 'prod_my_time_detail', 'prod_my_work', 'prod_people', 'prod_qa_queue', 'prod_roster', 'prod_shot_history', 'prod_shots_list', 'prod_timer_state', 'prod_sticker_list', 'prod_person', 'prod_lz_p3', 'prod_lz_gdd', 'prod_lz_gdd_history', 'prod_lz_daily', 'prod_lz_show_get']);
 const PV_PASS = new Set(['prod_admin_people', 'prod_me']);
 const _rpc = sb.rpc.bind(sb);
 sb.rpc = (fn, args) => (!PREVIEW || PV_PASS.has(fn)) ? _rpc(fn, args)
@@ -578,7 +578,16 @@ function lzRoad(h, cards, staff) {   // where the batch is on the road from idea
   const a = (h.totals || {}).assets || 0, sub = cards.some((m) => m.status === 'Submitted'), started = cards.some((m) => (m.progress || 0) > 0 || m.status === 'In Progress');
   const at = !a ? 0 : staff ? 2 : !cards.length ? 1 : sub ? 4 : started ? 3 : 2;
   const S = [['💡', 'Ideas & reactions', 'Drop ideas, react to every idea'], ['⭐', 'Greenlight', 'Faculty approve the most loved'], ['🎨', 'Final look', 'Reference sheet, approved first'], ['🛠', 'Build & prove', 'Maya / Blender / Unreal + in-engine proof'], ['✅', 'Review', 'Approved or sent back with notes'], ['🏆', 'Showcase', 'The finished game, credits, badges']];
-  return `<section class="card lzroad"><span class="eyebrow">THE ROAD TO THE GAME</span><ol>${S.map(([e, t, d], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? '✓' : e}</i><b>${t}</b><small>${d}</small>${i === at ? '<em>YOU ARE HERE</em>' : ''}</li>`).join('')}</ol></section>`;
+  const G = [
+    [['Drop at least 3 ideas on the Idea Map (pictures, sketches, AI tests, videos).', 'React ♥ to every idea from your batch: the most loved get approved first.', 'Tell your game story at the 🔥 Story Campfire.'], 'Faculty greenlight the most loved ideas. Each one becomes an asset on the production tree.'],
+    [['Open a greenlit idea on the Idea Map (the tree) and press <b>I want to build this</b> to opt in.', 'Pick ideas that fit your paths: modelling, texturing, level design…', 'Keep writing the 📜 Game Design Doc with the batch.'], 'Faculty assign each asset to the students who opted in. You get an e-mail with the mission and deadline.'],
+    [['Step 1 of every asset is the <b>reference sheet</b>: the final look (front, side, colours, materials).', 'Upload it in your mission card. Faculty approve it or ask for changes.'], 'Once the reference sheet is approved, the production steps unlock.'],
+    [['Start the timer, work in Maya / Blender, bring it into Unreal.', 'Finish a step → press Done and upload an <b>Unreal proof</b> (screenshot or short video).', 'Post your 🗓 Daily every day you work.'], 'Faculty review each step. From Alpha, the batch shares playtest builds and hunts bugs.'],
+    [['Check the notes on anything sent back, fix it and submit again.', 'Report bugs you find in playtest builds; fix the ones given to you.'], 'Approved assets go into the final level for the showcase.'],
+    [['Play the final build, check your name in the credits.'], 'The showcase page goes public with the game, the trailer and the team.']];
+  const g = G[at] || G[0];
+  return `<section class="card lzroad"><span class="eyebrow">THE ROAD TO THE GAME</span><ol>${S.map(([e, t, d], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? '✓' : e}</i><b>${t}</b><small>${d}</small>${i === at ? '<em>YOU ARE HERE</em>' : ''}</li>`).join('')}</ol>
+    ${staff ? '' : `<div class="lznow"><div><span>WHAT YOU DO NOW</span><ul>${g[0].map((x) => `<li>${x}</li>`).join('')}</ul></div><div class="then"><span>THEN</span><p>${g[1]}</p></div></div>`}</section>`;
 }
 /* ---------- Level Zero · Phase 3: milestones, playtest builds, bug board ---------- */
 const LZ_BST = [['open', 'Open', '#ff6b6b'], ['fixing', 'Fixing', '#ffb347'], ['fixed', 'Fixed', '#46d39a'], ['closed', 'Closed', '#8b9aa6']];
@@ -598,6 +607,14 @@ async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
 }
+const LZ_HELP = {
+  prod: ['How this tab works', ['<b>Milestones</b> are the dates for the whole batch. The orange dot is the next one; tap any dot to see what it means.', '<b>Playtest builds</b> start at Alpha: in Unreal use <i>Platforms → Windows → Package Project</i>, zip the folder, then <b>⬆ Share a build</b>. Everyone downloads it and plays for 10 minutes.', '<b>Bug board</b>: found something broken? <b>🐞 Report a bug</b> with a screenshot. If a bug is given to you, press <b>I am fixing it</b>, then <b>Mark fixed</b>.']],
+  gdd: ['How the Game Design Doc works', ['Pick a section and tap <b>✎ Write</b>. Use the drop-downs; type only where you need to.', 'Anyone in the batch can improve any section. Every earlier version is kept (🕘), so nothing is ever lost.', 'When the batch agrees, faculty press <b>🔒 Agree</b>. Start with <b>The pitch</b> and <b>Genre</b> before Story lock; finish <b>Scope</b> before the vertical slice.']],
+  daily: ['How the Daily wall works', ['Every day you work on the game, post one short daily before you leave: what you did, a screenshot from Unreal or Maya, what is next, and anything stopping you.', 'Faculty answer with ✅ Good or 🔁 Redo (you get an e-mail with what to change).', 'The best screenshots get a ⭐ and go into the public showcase.']],
+  show: ['How credits and the showcase work', ['Your credit fills itself: your hero, your paths as your role, and every asset you build.', 'At the end, the Academic Head publishes a showcase page with the game, the trailer and the team.', 'Nothing here to do yet. Build well, post your dailies, and your name will be on it.']],
+};
+const lzHelp = (k) => { const h = LZ_HELP[k]; if (!h) return ''; let seen = false; try { seen = localStorage.getItem('lz-help-' + k) === '1'; localStorage.setItem('lz-help-' + k, '1'); } catch (e) { /* ok */ }
+  return `<details class="lzhelp" ${seen ? '' : 'open'}><summary>❓ ${h[0]}</summary><ol>${h[1].map((x) => `<li>${x}</li>`).join('')}</ol></details>`; };
 const LZ_TABS = [['prod', '🎯 Milestones · builds · bugs'], ['gdd', '📜 Game Design Doc'], ['daily', '🗓 Daily wall'], ['show', '🎬 Credits & showcase']];
 const lzAgo = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : lzDay(t); };
 const lzAva = (h) => `<img class="lzava" src="assets/lz/avp${+h || 0}.webp" alt="" onerror="this.style.visibility='hidden'">`;
@@ -619,7 +636,7 @@ async function lzP3Init(id, staff) {
     const pc = (d) => Math.max(0, Math.min(100, lzDiff(d, first) / span * 100)), next = M.find((m) => !m.done && m.due >= T), fin = M[M.length - 1];
     const left = (d) => { const n = lzDiff(d, T); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? `in ${n} days` : `${-n} days late`; };
     const cols = LZ_BST.map(([k]) => D.bugs.filter((b) => (k === 'closed' ? ['closed', 'wontfix'].includes(b.status) : b.status === k) && (F === 'all' || b.mine || b.for_me)));
-    box.innerHTML = `<section class="card lzms"><div class="lzh"><span class="eyebrow">MILESTONES · ${esc(lzDay(first))} → ${esc(lzDay(last))}</span>${admin() ? '<button class="btn sm ghost" data-ms-edit>✎ Edit dates</button>' : ''}</div>
+    box.innerHTML = lzHelp('prod') + `<section class="card lzms"><div class="lzh"><span class="eyebrow">MILESTONES · ${esc(lzDay(first))} → ${esc(lzDay(last))}</span>${admin() ? '<button class="btn sm ghost" data-ms-edit>✎ Edit dates</button>' : ''}</div>
       ${next ? `<div class="msnext"><b>${esc(next.title)}</b> ${esc(left(next.due))}<small>${esc(lzDay(next.due))} · ${esc(next.about || '')}</small>${fin && fin !== next ? `<em>${esc(fin.title)} ${esc(left(fin.due))}</em>` : ''}</div>` : '<div class="msnext"><b>Every milestone is reached.</b></div>'}
       <div class="mstrack"><i class="msline"><i style="width:${pc(T)}%"></i></i><span class="mstoday" style="left:${pc(T)}%"><em>TODAY</em></span>
       ${M.map((m, i) => `<button class="msdot ${m.done ? 'done' : m === next ? 'next' : m.due < T ? 'late' : ''} ${i % 2 ? 'dn' : 'up'}" style="left:${pc(m.due)}%" data-ms="${esc(m.key)}"><i>${m.done ? '✓' : ''}</i><b>${esc(m.title)}</b><small>${esc(lzDay(m.due))}</small></button>`).join('')}</div></section>
@@ -720,18 +737,40 @@ async function lzP3Init(id, staff) {
   tabs[TAB]();
 }
 /* Phase 4 · Game Design Doc */
+const GDD_F = {
+  pitch: [['Who you play', 't', 'A lone scientist, a thief, a robot…'], ['Where', 't', 'A flooded jungle lab'], ['What you must do', 't', 'Reach the radio tower before the pods wake up'], ['One-line pitch', 'a', 'Put the three together in one sentence a stranger understands']],
+  genre: [['Genre', 's', ['Action-adventure', 'Exploration', 'Puzzle', 'Horror', 'Platformer', 'Stealth', 'Shooter', 'Racing', 'Story walk']], ['Camera', 's', ['Third person', 'First person', 'Top-down', 'Side view']],
+    ['Mood', 'm', ['Tense', 'Mysterious', 'Hopeful', 'Dark', 'Epic', 'Calm', 'Funny', 'Lonely']], ['Feels like', 't', 'Two or three games or films, e.g. Subnautica, Control']],
+  story: [['Start', 'a', 'How does it begin? Who, where, what do they want?'], ['Wall', 'a', 'What stops the hero?'], ['Twist', 'a', 'What surprise changes everything?'], ['Ending', 'a', 'How does it end?']],
+  world: [['Setting', 's', ['Sci-fi lab', 'Jungle ruins', 'Space station', 'City streets', 'Desert outpost', 'Ice cave', 'Volcano', 'Fantasy village', 'Underwater base']], ['Time of day', 's', ['Dawn', 'Day', 'Sunset', 'Night', 'Storm']],
+    ['Areas in order', 'a', '1. Entrance hall\n2. Cryo room\n3. Radio tower']],
+  hero: [['Hero name', 't', 'Dr. Mira'], ['Move', 's', ['WASD + mouse', 'Arrow keys', 'Gamepad']], ['Jump', 's', ['Space', 'No jump']], ['Interact', 's', ['E', 'F', 'Left click']],
+    ['Special ability', 't', 'Jetpack boost on Shift'], ['Fail state', 's', ['Health bar', 'One hit and restart', 'Timer runs out', 'No fail (story only)']]],
+  loop: [['Main actions', 'm', ['Explore', 'Collect', 'Solve puzzles', 'Fight', 'Sneak', 'Escape', 'Build', 'Talk']], ['The loop', 'a', 'Find a key card → open a door → new area → repeat'], ['You win when', 't', 'You reach the radio tower'], ['You lose when', 't', 'Health reaches zero']],
+  art: [['Style', 's', ['Realistic', 'Stylised', 'Low-poly', 'Cel-shaded']], ['Lighting mood', 's', ['Moody cinematic', 'Bright daylight', 'Neon night', 'Foggy and soft', 'Warm sunset']], ['Palette', 't', 'Teal, orange, deep blue'], ['References', 'a', 'Links to Pinterest / ArtStation boards']],
+  audio: [['Music', 's', ['Ambient', 'Orchestral', 'Synth / electronic', 'Silent and tense', 'No music']], ['Key sounds', 'a', 'Water drips, alarm, jetpack'], ['Voice', 's', ['None', 'A few lines', 'Narrator']]],
+  scope: [['MUST (by the final date)', 'a', 'Three rooms, the jetpack, one door puzzle'], ['NICE (if time allows)', 'a', 'Water shader, a second puzzle'], ['CUT (parked for now)', 'a', 'Boss fight, multiplayer']],
+};
+const gddFields = (k) => [...(GDD_F[k] || []), ['Notes', 'a', 'Anything else']];
+function gddParse(k, body) {   // "Label: value" blocks back into fields; text before any label goes to Notes
+  const F = gddFields(k), V = {}; let cur = 'Notes'; const lines = String(body || '').split('\n');
+  for (const ln of lines) { const f = F.find(([l]) => ln.startsWith(l + ':')); if (f) { cur = f[0]; V[cur] = ln.slice(f[0].length + 1).trim(); } else V[cur] = (V[cur] ? V[cur] + '\n' : '') + ln; }
+  Object.keys(V).forEach((x) => (V[x] = V[x].trim())); return V;
+}
+const gddCompose = (k, V) => gddFields(k).filter(([l]) => (V[l] || '').trim()).map(([l]) => `${l}: ${V[l].trim()}`).join('\n');
+const gddShow = (k, body) => { const F = gddFields(k); return esc(body || '').split('\n').map((ln) => { const f = F.find(([l]) => ln.startsWith(esc(l) + ':')); return f ? `<b class="gl">${esc(f[0])}</b>${ln.slice(esc(f[0]).length + 1)}` : ln; }).join('\n'); };
 async function lzGdd(id, staff, box) {
   const { data: G, error } = await sb.rpc('prod_lz_gdd', { p_event: id });
   if (box.dataset.tab !== 'gdd') return;
   if (error || !G?.ok) { box.innerHTML = '<p class="muted">The design doc could not load.</p>'; return; }
   const can = ['student', 'faculty', 'admin'].includes(G.cap), done = G.sections.filter((x) => (x.body || '').trim()).length, locked = G.sections.filter((x) => x.locked).length;
   const st = G.story, cats = { env: 'Environment', chr: 'Characters', prp: 'Props', bp: 'Blueprints', lfx: 'Lighting & VFX', ui: 'UI', sty: 'Style' };
-  box.innerHTML = `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
+  box.innerHTML = lzHelp('gdd') + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
     <div class="gddgrid">${G.sections.map((x) => `<section class="card gsec ${x.locked ? 'locked' : ''} ${(x.body || '').trim() ? '' : 'empty'}" data-k="${esc(x.key)}">
       <div class="gst"><b>${esc(x.title)}</b>${x.locked ? '<span class="glk">🔒 AGREED</span>' : ''}</div>
-      ${(x.body || '').trim() ? `<div class="gbody">${esc(x.body)}</div>` : `<p class="ghint">${esc(x.hint || '')}</p>`}
+      ${(x.body || '').trim() ? `<div class="gbody">${gddShow(x.key, x.body)}</div>` : `<p class="ghint">${esc(x.hint || '')}</p>`}
       ${x.key === 'story' ? (st ? `<div class="gstory"><span>${st.locked ? '🔥 LOCKED AT THE CAMPFIRE' : '🔥 MOST LOVED CAMPFIRE STORY'} · by ${esc(st.by || '')}</span><b>${esc(st.title || '')}</b><small>${[['Hero', st.hero], ['World', st.world], ['Goal', st.goal], ['Wall', st.wall], ['Twist', st.twist], ['Ending', st.ending]].filter((r) => r[1]).map((r) => `<em>${r[0]}</em> ${esc(r[1])}`).join('<br>')}</small></div>` : '<div class="gstory"><span>🔥 NO CAMPFIRE STORY YET</span><small>Tell one at the Story Campfire on the Idea Map.</small></div>') : ''}
       <div class="gft"><small>${x.by ? `${esc(x.by)} · ${esc(lzAgo(x.at))}` : 'not written yet'}${x.edits ? ` · ${x.edits} earlier version${x.edits > 1 ? 's' : ''}` : ''}</small><span>
         ${x.edits ? `<button class="btn sm ghost" data-gh="${esc(x.key)}">🕘</button>` : ''}${staff ? `<button class="btn sm ghost" data-gl="${esc(x.key)}">${x.locked ? '🔓 Unlock' : '🔒 Agree'}</button>` : ''}${can && (!x.locked || staff) ? `<button class="btn sm pri" data-ge="${esc(x.key)}">✎ ${(x.body || '').trim() ? 'Edit' : 'Write'}</button>` : ''}</span></div></section>`).join('')}
@@ -745,8 +784,23 @@ async function lzGdd(id, staff, box) {
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
     const ed = e.target.closest('[data-ge]'), lk = e.target.closest('[data-gl]'), hi = e.target.closest('[data-gh]');
-    if (ed) { const x = sec(ed.dataset.ge); modal(`<span class="eyebrow">GAME DESIGN DOC</span><h3>${esc(x.title)}</h3><p class="muted" style="margin:0 0 8px">${esc(x.hint || '')}</p><textarea class="in gta" rows="12" maxlength="6000">${esc(x.body || '')}</textarea>
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Save</button></div>`, (o, close) => { const ta = $('.gta', o); setTimeout(() => ta.focus(), 50); $('[data-go]', o).onclick = async () => { if (await save(x.key, ta.value)) close(); }; }); }
+    if (ed) { const x = sec(ed.dataset.ge), V = gddParse(x.key, x.body), F = gddFields(x.key);
+      const fld = ([l, t, o], i) => { const v = V[l] || '', ph = typeof o === 'string' ? o : '';
+        if (t === 's') { const opts = o.includes(v) || !v ? o : [v, ...o]; return `<label class="fl">${esc(l)}<select class="in" data-i="${i}"><option value="">— choose —</option>${opts.map((x2) => `<option ${x2 === v ? 'selected' : ''}>${esc(x2)}</option>`).join('')}<option value="__o">Something else…</option></select><input class="in gother" data-o="${i}" hidden placeholder="Type your own"></label>`; }
+        if (t === 'm') { const on = v.split(',').map((y) => y.trim()).filter(Boolean); return `<div class="fl">${esc(l)} <small class="muted">(pick any)</small><div class="gchips" data-i="${i}">${[...new Set([...o, ...on])].map((x2) => `<button type="button" class="gch ${on.includes(x2) ? 'on' : ''}">${esc(x2)}</button>`).join('')}</div></div>`; }
+        if (t === 'a') return `<label class="fl">${esc(l)}<textarea class="in" rows="${l === 'Notes' ? 2 : 3}" data-i="${i}" placeholder="${esc(ph)}">${esc(v)}</textarea></label>`;
+        return `<label class="fl">${esc(l)}<input class="in" data-i="${i}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`; };
+      modal(`<span class="eyebrow">GAME DESIGN DOC</span><h3>${esc(x.title)}</h3><p class="ginst">${esc(x.hint || '')} Fill what you know and leave the rest empty: anyone can add more later.</p>
+        ${x.key === 'story' && G.story ? '<button class="btn sm" data-cf type="button">🔥 Copy from the campfire story</button>' : ''}<div class="gform">${F.map(fld).join('')}</div>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Save</button></div>`, (o, close) => {
+        o.addEventListener('change', (ev) => { const sl = ev.target.closest('select[data-i]'); if (sl) $(`[data-o="${sl.dataset.i}"]`, o).hidden = sl.value !== '__o'; });
+        o.addEventListener('click', (ev) => { const c = ev.target.closest('.gch'); if (c) c.classList.toggle('on');
+          if (ev.target.closest('[data-cf]')) { const t = G.story, set = (l, v) => { const i = F.findIndex((f) => f[0] === l); const el = $(`[data-i="${i}"]`, o); if (el && v && !el.value) el.value = v; };
+            set('Start', [t.hero, t.world && 'in ' + t.world, t.goal && 'wants to ' + t.goal].filter(Boolean).join(' ')); set('Wall', t.wall); set('Twist', t.twist); set('Ending', t.ending); } });
+        $('[data-go]', o).onclick = async () => { const W = {};
+          F.forEach(([l, t], i) => { const el = $(`[data-i="${i}"]`, o); if (!el) return;
+            W[l] = t === 'm' ? [...el.querySelectorAll('.gch.on')].map((b) => b.textContent).join(', ') : t === 's' && el.value === '__o' ? ($(`[data-o="${i}"]`, o).value || '') : el.value; });
+          if (await save(x.key, gddCompose(x.key, W))) close(); }; }); }
     if (lk) { if (PREVIEW) return toast('Preview only. Nothing is saved.'); const x = sec(lk.dataset.gl); const { data } = await sb.rpc('prod_lz_gdd_lock', { p_event: id, p_key: x.key, p_on: !x.locked }); if (data?.ok) lzGdd(id, staff, box); else toast(data?.error || 'Could not change.'); }
     if (hi) { const x = sec(hi.dataset.gh); const { data } = await sb.rpc('prod_lz_gdd_history', { p_event: id, p_key: x.key });
       modal(`<span class="eyebrow">EARLIER VERSIONS</span><h3>${esc(x.title)}</h3><div class="ghist">${(data?.items || []).map((v, i) => `<div><small>${esc(v.by)} · ${esc(lzAgo(v.at))}</small><p>${esc(v.body || '(empty)')}</p>${(!x.locked || staff) && v.body ? `<button class="btn sm" data-r="${i}">↺ Bring this back</button>` : ''}</div>`).join('') || '<p class="muted">No earlier versions.</p>'}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Close</button></div>`,
@@ -762,7 +816,7 @@ async function lzDaily(id, staff, box, days = 7) {
   const byDay = {}; W.posts.forEach((p) => (byDay[p.day] = byDay[p.day] || []).push(p));
   const dayName = (d) => { const n = lzDiff(W.today, d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : lzDay(d); };
   const RV = { good: ['✅', 'Good work'], redo: ['🔁', 'Redo'], seen: ['👁', 'Seen'] };
-  box.innerHTML = `${canPost ? `<section class="card dme ${mine ? 'posted' : ''}"><div class="lzh"><span class="eyebrow">MY DAILY · ${esc(lzDay(W.today).toUpperCase())}</span>${mine ? `<span class="dok">${mine.review ? RV[mine.review][0] + ' ' + RV[mine.review][1] : '✓ Posted'}</span>` : '<span class="dnew">NOT POSTED YET</span>'}</div>
+  box.innerHTML = lzHelp('daily') + `${canPost ? `<section class="card dme ${mine ? 'posted' : ''}"><div class="lzh"><span class="eyebrow">MY DAILY · ${esc(lzDay(W.today).toUpperCase())}</span>${mine ? `<span class="dok">${mine.review ? RV[mine.review][0] + ' ' + RV[mine.review][1] : '✓ Posted'}</span>` : '<span class="dnew">NOT POSTED YET</span>'}</div>
       ${mine?.review === 'redo' ? `<p class="dredo">🔁 ${esc(mine.rby || 'Faculty')}: ${esc(mine.note || 'Please redo and post again.')}</p>` : ''}
       <div class="dform"><label class="fl">What I did today *<textarea class="in" id="dD" rows="2" maxlength="1500" placeholder="Modelled the cryo door, UVs half done">${esc(mine?.did || '')}</textarea></label>
       <label class="fl">Next<input class="in" id="dN" maxlength="600" value="${esc(mine?.next || '')}" placeholder="Finish UVs, start texturing"></label>
@@ -801,7 +855,7 @@ async function lzShow(id, staff, box) {
   if (box.dataset.tab !== 'show') return;
   if (error || !S?.ok) { box.innerHTML = '<p class="muted">The showcase could not load.</p>'; return; }
   const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'showcase.html', ad = S.admin;
-  box.innerHTML = `<section class="card shhead"><div class="lzh"><span class="eyebrow">SHOWCASE PAGE · ${S.published ? '<b class="pub">LIVE FOR EVERYONE</b>' : 'NOT PUBLISHED YET'}</span><a class="btn sm pri" href="showcase.html" target="_blank" rel="noopener">Open the showcase ↗</a></div>
+  box.innerHTML = lzHelp('show') + `<section class="card shhead"><div class="lzh"><span class="eyebrow">SHOWCASE PAGE · ${S.published ? '<b class="pub">LIVE FOR EVERYONE</b>' : 'NOT PUBLISHED YET'}</span><a class="btn sm pri" href="showcase.html" target="_blank" rel="noopener">Open the showcase ↗</a></div>
       <p class="muted">${S.published ? 'Anyone with the link can see it, no sign-in needed: ' + esc(url) : 'Only faculty can open it now (as a draft). When the game is ready, the Academic Head publishes it and you share the link.'} It shows names and roles only, never e-mail addresses.</p>
       ${ad ? `<div class="shform"><label class="fl">Game title<input class="in" id="sT" maxlength="60" value="${esc(S.title || '')}"></label><label class="fl">Tagline<input class="in" id="sG" maxlength="140" value="${esc(S.tagline || '')}"></label>
         <label class="fl">Trailer (YouTube or Drive link)<input class="in" id="sV" value="${esc(S.trailer || '')}" placeholder="https://"></label><label class="fl">Play / download link<input class="in" id="sP" value="${esc(S.play || '')}" placeholder="https://"></label>
@@ -1755,7 +1809,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=38'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=39'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
