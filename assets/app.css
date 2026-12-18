@@ -1049,3 +1049,9 @@ body.w-lz .lznow a{color:#7fe6f2}
 }
 body.lz-cf #zcmini,body.lz-cf #chHint{display:none!important}
 body.lz-cf #chatRoot.lz .cfab{width:56px;height:56px}
+@media (max-width:760px){
+  body.w-lz .banner .claq{display:none}
+  body.w-lz .banner .bcopy{padding-top:4px}
+  body.w-lz .banner .lzback{position:static;display:inline-flex;margin:0 0 10px;align-self:flex-start;order:-1}
+  body.w-lz .banner .mascotrow .mascot{max-width:150px}
+}
