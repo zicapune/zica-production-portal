@@ -697,3 +697,5 @@ a.btn{text-decoration:none}
 .orb img{position:relative;z-index:1;width:40px;height:40px}
 .orb i{z-index:1;font-size:22px}
 .orb:hover{scale:1.25;z-index:3}
+.orb{width:42px;height:42px;margin:-21px 0 0 -21px}.orb img{width:36px;height:36px}
+.cr:has(.orb:hover){z-index:30}
