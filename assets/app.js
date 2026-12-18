@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=50';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=51';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -411,6 +411,7 @@ function chatHead() {
   const k = kindOf(ev); $('#chTitle').textContent = k === 'lz' ? 'Crew comms' : k === '2d' ? 'Crew chat' : 'Squad chat';
   const root = $('#chatRoot'); root?.classList.toggle('lz', k === 'lz'); const bud = k === 'lz' ? 'assets/lz/chat_buddy.webp' : 'assets/art/robot.webp';
   $$('#chatRoot .chead .ava img, #chFab img').forEach((im) => { if (im.dataset.src === bud) return; im.dataset.src = bud; im.onerror = () => { im.onerror = null; im.src = 'assets/art/robot.webp'; }; im.src = bud; });
+  const fab = $('#chFab'); if (fab) { let th = fab.querySelector('.thr'); if (k === 'lz' && !th) fab.insertAdjacentHTML('beforeend', '<span class="thr" aria-hidden="true"><i style="left:31%"><b></b></i><i style="left:69%"><b></b></i></span>'); else if (k !== 'lz' && th) th.remove(); }
   const hi = $('#chHint'); if (hi) hi.lastChild.textContent = k === 'lz' ? 'Talk to your Level Zero crew here.' : 'Chat with the crew right here.';
   $('#chSub').innerHTML = evs.length > 1 ? `<select id="chEv" aria-label="Choose production">${evs.map((e) => `<option value="${esc(e.id)}" ${e.id === CH.ev ? 'selected' : ''}>${esc(shortName(e))}</option>`).join('')}</select>` : esc(shortName(ev));
   $('#chEv')?.addEventListener('change', (e) => chatSetEvent(e.target.value));
@@ -1848,7 +1849,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=50'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=51'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

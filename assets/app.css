@@ -1013,3 +1013,16 @@ body.w-lz .lznow a{color:#7fe6f2}
 #chatRoot.lz .mention{color:var(--lzc)}
 #chatRoot.lz .chempty{color:#9cbccc}
 .chempty img{display:block;width:150px;margin:0 auto 10px;filter:drop-shadow(0 0 18px rgba(67,214,232,.45))}
+/* Level Zero chat buddy: hovers, thrusters push out thin machine-exhaust lines */
+#chatRoot.lz .cfab{animation:budfloat 3.6s ease-in-out infinite}
+#chatRoot.lz .cfab:hover{transform:none;animation-play-state:paused}
+@keyframes budfloat{50%{translate:0 -7px}}
+.cfab .thr{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.cfab .thr i{position:absolute;top:84%;width:16px;height:34px;margin-left:-8px;-webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 95%);mask-image:linear-gradient(180deg,#000 10%,transparent 95%);animation:thrfl 1.8s ease-in-out infinite}
+.cfab .thr i+i{animation-delay:-.9s}
+.cfab .thr i::before{content:"";position:absolute;left:50%;top:-4px;width:18px;height:10px;margin-left:-9px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,160,.95),rgba(255,154,60,.55) 55%,transparent);filter:blur(1px);animation:thrglow 1.1s ease-in-out infinite}
+.cfab .thr b{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(255,206,120,.95) 0 6px,transparent 6px 11px);-webkit-mask-image:linear-gradient(90deg,transparent 0 18%,#000 18% 27%,transparent 27% 45%,#000 45% 56%,transparent 56% 73%,#000 73% 82%,transparent 82%);mask-image:linear-gradient(90deg,transparent 0 18%,#000 18% 27%,transparent 27% 45%,#000 45% 56%,transparent 56% 73%,#000 73% 82%,transparent 82%);filter:drop-shadow(0 0 3px #ff9a3c);animation:gush .42s linear infinite}
+@keyframes gush{to{background-position:0 11px}}
+@keyframes thrfl{50%{opacity:.7;height:28px}}
+@keyframes thrglow{50%{opacity:.6;transform:scale(.85)}}
+@media (prefers-reduced-motion:reduce){#chatRoot.lz .cfab,.cfab .thr i,.cfab .thr b,.cfab .thr i::before{animation:none}}
