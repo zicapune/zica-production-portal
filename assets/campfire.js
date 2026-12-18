@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=43';
+const V = 'v=44';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -15,6 +15,8 @@ const PARTS = ['world', 'hero', 'goal', 'wall', 'twist', 'end'];
 const PICO = { world: '🌍', hero: '🦸', goal: '🎯', wall: '🧱', twist: '🌀', end: '🏁', descr: '📝' };
 const PNAME = { world: 'World', hero: 'The hero', goal: 'Wants', wall: 'In the way', twist: 'The twist', end: 'The ending', descr: 'Description' };
 const TITLES = ['The Last Signal', 'Roots of the Machine', 'Floor Zero', 'The Quiet Reactor', 'Neon Tide', 'Echo Station', 'The Seed Vault', 'Lights Out'];
+const REACT = [[1, '💗', 'Love it', 'up'], [2, '〜', 'Maybe', 'may'], [-1, '✎', 'Change it', 'down'], [-2, '✕', 'Drop it', 'rej']];
+const score = (q) => (q ? 2 * (q.up || 0) + (q.may || 0) - (q.down || 0) - 2 * (q.rej || 0) : 0);
 const NAMES = ['Mira', 'Arjun', 'Kavya', 'Rio', 'Zane', 'Isha', 'Kai', 'Noor'];
 // a free-text description, arranged into short points automatically
 const points = (t) => { const L = String(t || '').split(/\n+/).map((x) => x.replace(/^\s*[-•*\d.)]+\s*/, '').trim()).filter(Boolean);
@@ -23,7 +25,8 @@ const HUES = ['#43d6e8', '#ffcf5a', '#c77dff', '#5dffb0', '#ff7ab6', '#7aa8ff', 
 const LVS = [0, 2, 4, 6, 9, 12];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
-const logline = (s) => (!s.hero || !s.goal ? '' : `${s.heroName ? s.heroName + ', ' + s.hero + ',' : cap(s.hero)} wants ${s.goal}${s.wall ? ', but ' + s.wall : ''}${s.world ? ', in ' + s.world : ''}.`);
+const logline = (s) => (s.hero && s.goal ? `${s.heroName ? s.heroName + ', ' + s.hero + ',' : cap(s.hero)} wants ${s.goal}${s.wall ? ', but ' + s.wall : ''}${s.world ? ', in ' + s.world : ''}.`
+  : [s.hero && cap((s.heroName ? s.heroName + ', ' : '') + s.hero), s.goal && 'wants ' + s.goal, s.world && 'in ' + s.world, s.wall && 'but ' + s.wall, s.twist && 'twist: ' + s.twist].filter(Boolean).join(', ') || String(s.descr || '').split(/\n|(?<=[.!?])\s/)[0] || 'A rough story idea');
 let cssP = null;
 const FLAME = `precision mediump float;uniform float t;uniform vec2 r;uniform float s;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -60,11 +63,12 @@ export async function openCampfire(ctx) {
   <div class="cf-scene"><div class="cf-bg"></div><div class="cf-night"></div><div class="cf-warm"></div>
     <canvas class="cf-links"></canvas><img class="cf-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cf-fire"></canvas>
     <div class="cf-lans"></div><canvas class="cf-fx"></canvas><div class="cf-front"></div></div>
-  <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><button class="cb pri" data-tell>✦ Tell a story</button></header>
+  <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
   <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
   <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
   <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
-  <div class="cf-ov" data-ov="write"><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>`;
+  <div class="cf-ov" data-ov="write"><div class="cf-fl l"></div><div class="cf-fl r"></div><div class="cf-sw"><form class="cf-sheet cp" autocomplete="off"></form></div></div>
+  <div class="cf-ov" data-ov="forge"><div class="cf-sw"><div class="cf-sheet cp forge"></div></div></div>`;
   R.appendChild(root);
   const $ = (s) => root.querySelector(s), $$ = (s) => [...root.querySelectorAll(s)];
   const PORT = () => innerWidth < 700;
@@ -154,8 +158,9 @@ export async function openCampfire(ctx) {
     cur = s; if (!quiet) sfx.open(); const L = lead() === s, p = person(s.key), sh = $('[data-ov="read"] .cf-sheet');
     const can = CAP !== 'viewer', pr = s.parts || {};
     const beat = (k, label, v) => { const q = pr[k] || {}, nc = s.comments.filter((c) => c.part === k).length;
-      return `<div class="bt" style="--h:${HUES[PARTS.indexOf(k) < 0 ? 6 : PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>${esc(v)}</span></div>
-        ${can ? `<div class="pv"><button class="cp" data-pv="${k}" data-v="1" aria-pressed="${q.my === 1}" title="I like this part">👍 <small>${q.up || ''}</small></button><button class="cp" data-pv="${k}" data-v="-1" aria-pressed="${q.my === -1}" title="I would change this part">👎 <small>${q.down || ''}</small></button><button class="cp" data-pc="${k}" title="Comment on this part">💬 <small>${nc || ''}</small></button></div>` : ''}</div>`; };
+      if (!v) return `<div class="bt tbd" style="--h:${HUES[PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>❔ Not decided yet</span></div>${can ? `<div class="pv"><button class="cp sug" data-pc="${k}">💡 Suggest one <small>${nc || ''}</small></button></div>` : ''}</div>`;
+      return `<div class="bt" style="--h:${HUES[PARTS.indexOf(k) < 0 ? 6 : PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>${esc(v)}</span>${s.remix && s.remix[k] ? (() => { const o = ST.find((x) => x.id === s.remix[k]); return o ? `<em class="rmx">⚗ from “${esc(o.title)}” by ${esc(o.name)}</em>` : ''; })() : ''}</div>
+        ${can ? `<div class="pv">${REACT.map(([v2, ic, t, key]) => `<button class="cp r${v2}" data-pv="${k}" data-v="${v2}" aria-pressed="${q.my === v2}" title="${t}">${ic}<small>${q[key] || ''}</small></button>`).join('')}<button class="cp" data-pc="${k}" title="Talk about this part">💬<small>${nc || ''}</small></button></div>` : ''}</div>`; };
     const cm = (c, r) => { const q = person(c.key); return `<div class="c${r ? ' rp' : ''}">${q.hero ? `<img src="assets/lz/avp${q.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(c.name)}</b>${c.part ? `<em class="on">${PICO[c.part]} on ${esc(PNAME[c.part])}</em>` : ''}
       ${STK.some((x) => x[0] === c.body) ? `<span class="s">${c.body}</span>` : `<p>${esc(c.body)}</p>`}${!r && can ? `<button class="rpl" data-rp="${c.id}" data-who="${esc(c.name)}">↩ Reply</button>` : ''}</div></div>`; };
     const top = s.comments.filter((c) => !c.parent), pts = points(s.descr);
@@ -164,8 +169,8 @@ export async function openCampfire(ctx) {
       <div class="by">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}<b>${esc(s.name)}</b>${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div>
       <p class="one">${esc(logline(s))}</p>
       ${pts.length ? `<p class="ah">About this story</p><ul class="dsc">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <p class="ah">The story, part by part · 👍 keep it · 👎 change it · 💬 talk about it</p>
-      <div class="beats2">${[['world', 'World', s.world], ['hero', 'The hero', s.heroName ? `${s.heroName}, ${s.hero}` : cap(s.hero)], ['goal', 'Wants', s.goal], ['wall', 'In the way', s.wall], ['twist', 'The twist', s.twist], ['end', 'The ending', s.end]].filter((x) => x[2]).map((x) => beat(...x)).join('')}</div>
+      <p class="ah">The story, part by part · 💗 love · 〜 maybe · ✎ change · ✕ drop · 💬 talk</p><p class="mut sm">The most loved parts from every story go to the ⚗ Story Forge, where anyone can mix them into a new story.</p>
+      <div class="beats2">${[['world', 'World', s.world], ['hero', 'The hero', s.hero ? (s.heroName ? `${s.heroName}, ${s.hero}` : cap(s.hero)) : ''], ['goal', 'Wants', s.goal], ['wall', 'In the way', s.wall], ['twist', 'The twist', s.twist], ['end', 'The ending', s.end]].map((x) => beat(...x)).join('')}</div>
       ${s.links.length ? `<p class="ah">Ideas this story grows from</p><div class="links">${s.links.map((id) => { const d = ideas[IDX.get(id)]; return d ? `<figure class="lk" data-ip="${IDX.get(id)}"><img src="${esc(d.thumb)}" alt=""><figcaption>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}<span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span></figcaption></figure>` : ''; }).join('')}</div>` : ''}
       <p class="ah">The whole story · your reaction</p><div class="reacts">${can ? `<button class="cb l" data-r="1" aria-pressed="${s.my === 1}">♥ Love it <span>${s.love}</span></button><button class="cb" data-r="2" aria-pressed="${s.my === 2}">〜 Maybe <span>${s.may}</span></button><button class="cb" data-r="3" aria-pressed="${s.my === 3}">⊘ Not for us <span>${s.no}</span></button>` : ''}${staff() && !s.sample ? `<button class="cb pri lock" data-lock>${s.locked ? '★ Unlock' : '★ Lock as our story'}</button>` : ''}${s.mine || CAP === 'admin' ? '<button class="cb del" data-del>Remove</button>' : ''}</div>
       <div class="stk">${STK.map(([e, m]) => `<button class="cp" data-st="${e}" aria-pressed="${s.mySt.includes(e)}" title="${esc(m)}" aria-label="${esc(m)}">${e}<small>${s.st[e] || ''}</small><em>${esc(m)}</em></button>`).join('')}</div>
@@ -187,7 +192,7 @@ export async function openCampfire(ctx) {
     if (e.target.matches('.cf-ov,.cf-sw') || e.target.closest('[data-x]')) return closeOv('read');
     const s = cur; if (!s) return;
     const r = e.target.closest('[data-r]'); if (r) { const v = +r.dataset.r, nv = s.my === v ? 0 : v, k = ['', 'love', 'may', 'no']; if (s.my) s[k[s.my]]--; s.my = nv || null; if (nv) s[k[nv]]++; sfx.love(); paint(); openStory(s, true); const d = await rpc('prod_lz_story_react', { p_event: event.id, p_story: s.id, p_v: nv }); if (!d.ok) toast(d.error || 'Not saved'); return; }
-    const pv = e.target.closest('[data-pv]'); if (pv) { const k = pv.dataset.pv, v = +pv.dataset.v; s.parts = s.parts || {}; const q = s.parts[k] = s.parts[k] || { up: 0, down: 0, my: null }; const nv = q.my === v ? 0 : v; if (q.my === 1) q.up--; if (q.my === -1) q.down--; q.my = nv || null; if (nv === 1) q.up++; if (nv === -1) q.down++; sfx.soft(); openStory(s, true); const d = await rpc('prod_lz_story_part', { p_event: event.id, p_story: s.id, p_part: k, p_v: nv }); if (!d.ok) toast(d.error || 'Not saved'); return; }
+    const pv = e.target.closest('[data-pv]'); if (pv) { const k = pv.dataset.pv, v = +pv.dataset.v; s.parts = s.parts || {}; const q = s.parts[k] = s.parts[k] || { up: 0, may: 0, down: 0, rej: 0, my: null }, KK = { 1: 'up', 2: 'may', '-1': 'down', '-2': 'rej' }; const nv = q.my === v ? 0 : v; if (q.my) q[KK[q.my]] = (q[KK[q.my]] || 1) - 1; q.my = nv || null; if (nv) q[KK[nv]] = (q[KK[nv]] || 0) + 1; sfx.soft(); openStory(s, true); const d = await rpc('prod_lz_story_part', { p_event: event.id, p_story: s.id, p_part: k, p_v: nv }); if (!d.ok) toast(d.error || 'Not saved'); return; }
     const pc = e.target.closest('[data-pc]'); if (pc) { PART = pc.dataset.pc; REP = null; openStory(s, true); const i = $('[data-cin]'); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => i?.focus(), 250); return; }
     const rp = e.target.closest('[data-rp]'); if (rp) { REP = { id: +rp.dataset.rp, who: rp.dataset.who }; PART = null; openStory(s, true); const i = $('[data-cin]'); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => i?.focus(), 250); return; }
     if (e.target.closest('[data-cx]')) { REP = null; PART = null; openStory(s, true); return; }
@@ -202,15 +207,22 @@ export async function openCampfire(ctx) {
   /* ---------- composer: dropdowns, genres, ideas ---------- */
   let gen = new Set(), links = new Set();
   const form = $('[data-ov="write"] form');
-  function openComposer() {
+  let REMIX = null;
+  function floats() {   // the ideas this story uses float on both sides while it is being written
+    const pick = [...links].map((i) => ideas[i]).filter(Boolean).slice(0, 6), L = pick.length ? pick : [...ideas].sort((a, b) => b.love - a.love).slice(0, 4), ghost = !pick.length;
+    const card = (d, j) => `<figure class="${ghost ? 'gh' : ''}" style="--d:${(j % 3) * 1.3}s;--r:${j % 2 ? 3 : -3}deg"><img src="${esc(d.thumb)}" alt=""><figcaption>${esc(d.code || '')} ${esc(d.t)}<small>♥ ${d.love}</small></figcaption></figure>`;
+    $('.cf-fl.l').innerHTML = (ghost ? '<p>Most loved ideas · link them below</p>' : '<p>Your story grows from</p>') + L.filter((_, j) => j % 2 === 0).map(card).join('');
+    $('.cf-fl.r').innerHTML = L.filter((_, j) => j % 2 === 1).map(card).join('');
+  }
+  function openComposer(pre) {
     if (CAP === 'viewer') return toast('View-only access.');
-    gen = new Set(); links = new Set();
-    const sel = (k, n, req) => { const [lab, sub, opts] = LISTS[k]; return `<div class="beat" style="--h:${HUES[PARTS.indexOf(k)]}"><div class="bh"><i>${PICO[k]}</i><span class="n">${n}</span><label for="cf_${k}">${lab}${req ? ' <em>required</em>' : ''}<small>${sub}</small></label></div>
-      <select id="cf_${k}" data-k="${k}"><option value="">Choose from the list…</option>${opts.map((o) => `<option>${esc(o)}</option>`).join('')}<option value="__own">✎ Write my own…</option></select><input data-own="${k}" placeholder="Write it in one line" maxlength="160" hidden><small class="full" data-full="${k}"></small>
+    gen = new Set(); links = new Set(); REMIX = null;
+    const sel = (k, n, req) => { const [lab, sub, opts] = LISTS[k]; return `<div class="beat" style="--h:${HUES[PARTS.indexOf(k)]}"><div class="bh"><i>${PICO[k]}</i><span class="n">${n}</span><label for="cf_${k}">${lab}<small>${sub}</small></label></div>
+      <select id="cf_${k}" data-k="${k}"><option value="">Choose from the list…</option>${opts.map((o) => `<option>${esc(o)}</option>`).join('')}<option value="__own">✎ Write my own…</option><option value="__tbd">❔ Not decided yet</option></select><input data-own="${k}" placeholder="Write it in one line" maxlength="160" hidden><small class="full" data-full="${k}"></small>
       ${k === 'hero' ? '<input id="cf_heroName" maxlength="40" placeholder="Hero name (optional), e.g. Mira">' : ''}</div>`; };
     form.innerHTML = `<button type="button" class="cb x" data-x aria-label="Close">✕</button><h2>Tell a story</h2>
-      <ol class="how"><li><b>Name it</b> and pick genres</li><li><b>Fill the six story cards</b>: choose from a list or ✎ write your own</li><li><b>Describe it</b> in your own words (optional)</li><li><b>Link ideas</b> from the map it grows from</li></ol>
-      <p class="mut">Only the title, the hero and what they want are required. Stuck? <b>🎲 Surprise me</b> fills every empty card with a random choice you can change.</p>
+      <ol class="how"><li><b>Name it</b> and pick genres</li><li><b>Fill the story cards you know</b>: pick from a list, ✎ write your own, or ❔ not decided yet</li><li><b>Describe it</b> in your own words (optional)</li><li><b>Link ideas</b> from the map it grows from</li></ol>
+      <p class="mut">Rough ideas are welcome: a <b>title</b> and <b>one card</b> (or a line of description) are enough. Leave the rest on ❔ <b>Not decided yet</b> and the batch can suggest them. Stuck? <b>🎲 Surprise me</b> fills the empty cards, or try the <b>⚗ Story Forge</b> to mix the batch's favourite parts.</p>
       <p class="ah"><span class="sn">1</span> Title and genres</p><div class="fld w tfl"><label for="cf_title">Title <em>required</em><small>short and mysterious works best</small></label><input id="cf_title" maxlength="60" placeholder="e.g. The Last Signal"></div>
       <div class="gen">${GENRES.map((g) => `<button type="button" class="cp" data-g="${g}" aria-pressed="false">${g}</button>`).join('')}</div>
       <p class="ah"><span class="sn">2</span> The six story cards</p><div class="beatg">${sel('world', 1)}${sel('hero', 2, 1)}${sel('goal', 3, 1)}${sel('wall', 4)}${sel('twist', 5)}${sel('end', 6)}</div>
@@ -218,9 +230,16 @@ export async function openCampfire(ctx) {
       <p class="ah"><span class="sn">4</span> Ideas from the map this story uses <small class="mut">hover to see each idea big with its reactions</small></p><div class="pick">${ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" data-ip="${i}" aria-pressed="false" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span><span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span>${d.by ? `<span class="who">by ${esc(d.by)}</span>` : ''}</button>`).join('')}</div>
       <div class="live"></div><div class="power"><span>Story power</span><div class="bar">${PARTS.map(() => '<i></i>').join('')}</div><span class="pn"></span></div>
       <div class="foot"><button type="button" class="cb" data-dice title="Fills every empty card with a random choice you can change">🎲 Surprise me</button><button type="submit" class="cb pri">✦ Add to the campfire</button></div>`;
-    live(); $('[data-ov="write"]').classList.add('on'); setTimeout(() => root.querySelector('#cf_title')?.focus(), 100);
+    if (pre) {   // from the Story Forge: fill the cards with the chosen parts
+      PARTS.forEach((k) => { if (!pre.parts[k]) return; const sl = root.querySelector('#cf_' + k), own = root.querySelector(`[data-own="${k}"]`); sl.value = '__own'; own.hidden = false; own.value = pre.parts[k]; });
+      if (pre.heroName) root.querySelector('#cf_heroName').value = pre.heroName;
+      (pre.gen || []).forEach((g) => { gen.add(g); const b = form.querySelector(`[data-g="${g}"]`); if (b) b.setAttribute('aria-pressed', 'true'); });
+      (pre.links || []).forEach((id) => { const i = IDX.get(id); if (i != null) { links.add(i); form.querySelector(`[data-l="${i}"]`)?.setAttribute('aria-pressed', 'true'); } });
+      REMIX = pre.remix; root.querySelector('#cf_title').placeholder = 'Name your remix';
+    }
+    floats(); live(); $('[data-ov="write"]').classList.add('on'); setTimeout(() => root.querySelector('#cf_title')?.focus(), 100);
   }
-  const val = (k) => { const s = root.querySelector('#cf_' + k); if (!s) return ''; if (s.tagName === 'INPUT') return s.value.trim(); return s.value === '__own' ? root.querySelector(`[data-own="${k}"]`).value.trim() : s.value; };
+  const val = (k) => { const s = root.querySelector('#cf_' + k); if (!s) return ''; if (s.tagName === 'INPUT') return s.value.trim(); return s.value === '__tbd' ? '' : s.value === '__own' ? root.querySelector(`[data-own="${k}"]`).value.trim() : s.value; };
   const draft = () => ({ title: val('title'), heroName: val('heroName'), descr: (root.querySelector('#cf_descr')?.value || '').trim(), ...Object.fromEntries(PARTS.map((k) => [k, val(k)])) });
   function live() { const d = draft(), n = PARTS.filter((k) => d[k]).length; form.querySelector('.live').innerHTML = `<small>YOUR STORY IN ONE LINE · it writes itself as you choose</small>${esc(logline(d) || 'Pick a hero and what they want, and your story line appears here.')}`; form.querySelectorAll('.power i').forEach((x, i) => x.classList.toggle('on', i < n)); form.querySelector('.pn').textContent = n + ' / 6'; PARTS.forEach((k) => { const f = form.querySelector(`[data-full="${k}"]`); if (f) f.textContent = d[k] && val(k) === root.querySelector('#cf_' + k).value ? '“' + d[k] + '”' : ''; }); const pp = points(d.descr), ul = form.querySelector('.dsc.prev'); ul.hidden = !pp.length; ul.innerHTML = pp.map((x) => `<li>${esc(x)}</li>`).join(''); }
   form.addEventListener('change', (e) => { const k = e.target.dataset.k; if (k) { const o = root.querySelector(`[data-own="${k}"]`); o.hidden = e.target.value !== '__own'; if (!o.hidden) o.focus(); } live(); });
@@ -228,14 +247,14 @@ export async function openCampfire(ctx) {
   form.addEventListener('click', (e) => {
     if (e.target.closest('[data-x]')) return closeOv('write');
     const g = e.target.closest('[data-g]'); if (g) { const k = g.dataset.g; gen.has(k) ? gen.delete(k) : gen.add(k); g.setAttribute('aria-pressed', gen.has(k)); sfx.soft(); return; }
-    const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; links.has(i) ? links.delete(i) : links.add(i); l.setAttribute('aria-pressed', links.has(i)); sfx.zap(); return; }
+    const l = e.target.closest('[data-l]'); if (l) { const i = +l.dataset.l; links.has(i) ? links.delete(i) : links.add(i); l.setAttribute('aria-pressed', links.has(i)); sfx.zap(); floats(); return; }
     if (e.target.closest('[data-dice]')) { PARTS.forEach((k) => { const s = root.querySelector('#cf_' + k); if (!s.value || (s.value === '__own' && !root.querySelector(`[data-own="${k}"]`).value)) { const o = LISTS[k][2]; s.value = o[Math.floor(Math.random() * o.length)]; root.querySelector(`[data-own="${k}"]`).hidden = true; } }); const tt = root.querySelector('#cf_title'), hn = root.querySelector('#cf_heroName'); if (!tt.value) tt.value = TITLES[Math.floor(Math.random() * TITLES.length)]; if (!hn.value) hn.value = NAMES[Math.floor(Math.random() * NAMES.length)]; if (!gen.size) { const a = GENRES[Math.floor(Math.random() * 6)]; gen.add(a); form.querySelector(`[data-g="${a}"]`).setAttribute('aria-pressed', 'true'); } live(); sfx.soft(); }
   });
   $('[data-ov="write"]').addEventListener('click', (e) => { if (e.target.matches('.cf-ov,.cf-sw')) closeOv('write'); });
   form.addEventListener('submit', async (e) => {
-    e.preventDefault(); const d = draft(); if (!d.title || !d.hero || !d.goal) return toast('A title, a hero and what they want is enough to start.');
+    e.preventDefault(); const d = draft(); if (!d.title) return toast('Give your story a title, even a working one.'); if (!PARTS.some((k) => d[k]) && !d.descr) return toast('Add at least one story card or a line of description.');
     const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Lighting…';
-    const payload = { ...d, gen: [...gen], links: [...links].map((i) => ideas[i].id).filter((x) => typeof x === 'number') };
+    const payload = { ...d, gen: [...gen], links: [...links].map((i) => ideas[i].id).filter((x) => typeof x === 'number'), remix: REMIX }; REMIX = null;
     const r = await rpc('prod_lz_story_add', { p_event: event.id, p_story: payload }); btn.disabled = false; btn.textContent = '✦ Add to the campfire';
     if (!r.ok) return toast(r.error || 'Could not save');
     closeOv('write'); burst = 2.4; flash = 1; sfx.rise();
@@ -243,7 +262,35 @@ export async function openCampfire(ctx) {
     GROW[id] = 0; HOT = { story: id }; paintHot(); setTimeout(() => { HOT = null; paintHot(); }, 3400);
     toast(payload.links.length ? `Your story is lit. ${payload.links.length} idea${payload.links.length > 1 ? 's are' : ' is'} feeding it.` : 'Your story is lit above the fire.');
   });
-  $('[data-tell]').onclick = openComposer;
+  $('[data-tell]').onclick = () => openComposer();
+
+  /* ---------- the Story Forge: the batch's best-loved parts from every story, mixed into a new one ---------- */
+  let FG = {};
+  const fcards = (k) => ST.filter((x) => x[k] && !x.sample).map((x) => ({ id: x.id, title: x.title, name: x.name, text: k === 'hero' && x.heroName ? `${x.heroName}, ${x.hero}` : x[k], heroName: x.heroName, q: (x.parts || {})[k] || {}, sc: score((x.parts || {})[k]) })).sort((a, b) => b.sc - a.sc || a.id - b.id);
+  function forge(spin) {
+    const sh = $('[data-ov="forge"] .cf-sheet'), n = PARTS.filter((k) => FG[k]).length, mixed = new Set(PARTS.map((k) => FG[k]?.id).filter(Boolean)).size;
+    sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button><p class="kick">A GAME FOR THE WHOLE BATCH</p><h2>⚗ Story Forge</h2>
+      <p class="mut">Every part of every story, ranked by the batch (💗 = 2 · 〜 = 1 · ✎ = −1 · ✕ = −2). Pick one card per row, or hit <b>🎰 Spin</b>, then forge a brand-new story. The original writers are credited on every part.</p>
+      <div class="fbar"><div class="fslots">${PARTS.map((k) => `<button class="fs ${FG[k] ? 'on' : ''} ${spin && spin.includes(k) ? 'spin' : ''}" data-fk="${k}" style="--h:${HUES[PARTS.indexOf(k)]}"><i>${PICO[k]}</i><span>${FG[k] ? esc(FG[k].text) : esc(PNAME[k])}</span></button>`).join('')}</div>
+        <div class="fmeta"><b>${n}/6 parts</b><span>${mixed > 1 ? `🔥 COMBO ×${mixed} · ${mixed} stories mixed` : 'mix parts from different stories for a combo'}</span></div>
+        <div class="fgo"><button class="cb" data-spin>🎰 Spin</button><button class="cb" data-fclear>Clear</button><button class="cb pri" data-fgo ${n ? '' : 'disabled'}>🔥 Forge my story</button></div></div>
+      ${PARTS.map((k) => { const C = fcards(k); return `<div class="frow" style="--h:${HUES[PARTS.indexOf(k)]}"><p class="fh"><i>${PICO[k]}</i>${esc(PNAME[k])}<small>${C.length} option${C.length === 1 ? '' : 's'}</small></p><div class="fcards">${C.map((c, i) => `<button class="fc ${FG[k]?.id === c.id ? 'on' : ''}" data-fk="${k}" data-fid="${c.id}">${i === 0 && c.sc > 0 ? '<em class="crown">👑 #1</em>' : `<em>#${i + 1}</em>`}<span>${esc(c.text)}</span><small>from “${esc(c.title)}” · ${esc(c.name)}</small><b>💗 ${c.q.up || 0} · 〜 ${c.q.may || 0} · ✎ ${c.q.down || 0} · ✕ ${c.q.rej || 0}<u>${c.sc > 0 ? '+' : ''}${c.sc}</u></b></button>`).join('') || '<span class="mut">No one has written this part yet.</span>'}</div></div>`; }).join('')}`;
+    $('[data-ov="forge"]').classList.add('on');
+  }
+  $('[data-forge]').onclick = () => { if (!ST.filter((x) => !x.sample).length && !staff()) return toast('The Forge opens when the first stories are told.'); sfx.open(); forge(); };
+  $('[data-ov="forge"]').addEventListener('click', (e) => {
+    if (e.target.matches('.cf-ov,.cf-sw') || e.target.closest('[data-x]')) return closeOv('forge');
+    const c = e.target.closest('.fc'); if (c) { const k = c.dataset.fk, id = +c.dataset.fid; FG[k] = FG[k]?.id === id ? null : fcards(k).find((x) => x.id === id); sfx.zap(); return forge(); }
+    const sl = e.target.closest('.fs'); if (sl) { FG[sl.dataset.fk] = null; sfx.soft(); return forge(); }
+    if (e.target.closest('[data-fclear]')) { FG = {}; return forge(); }
+    if (e.target.closest('[data-spin]')) { const got = []; PARTS.forEach((k) => { if (FG[k]) return; const C = fcards(k).slice(0, 3); if (!C.length) return; const W = C.map((c) => Math.max(1, c.sc + 3)), t = W.reduce((a, b) => a + b, 0); let r = Math.random() * t; FG[k] = C.find((c, i) => (r -= W[i]) < 0) || C[0]; got.push(k); }); sfx.rise(); return forge(got); }
+    if (e.target.closest('[data-fgo]')) {
+      const src = PARTS.map((k) => FG[k]).filter(Boolean), stories = [...new Set(src.map((c) => c.id))].map((id) => ST.find((x) => x.id === id)).filter(Boolean);
+      const pre = { parts: Object.fromEntries(PARTS.map((k) => [k, FG[k] ? (k === 'hero' && FG[k].heroName ? ST.find((x) => x.id === FG[k].id)?.hero : FG[k].text) : ''])), heroName: FG.hero?.heroName || '',
+        gen: [...new Set(stories.flatMap((x) => x.gen || []))].slice(0, 4), links: [...new Set(stories.flatMap((x) => x.links || []))], remix: Object.fromEntries(PARTS.filter((k) => FG[k]).map((k) => [k, FG[k].id])) };
+      closeOv('forge'); FG = {}; openComposer(pre); toast('Your remix is loaded. Give it a title, change anything, then add it to the campfire.');
+    }
+  });
   $('[data-back]').onclick = () => close();
 
   /* ---------- the fire: a flame shader (WebGL) over the stone pit, with embers ---------- */
@@ -323,6 +370,6 @@ void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/ma
   if (!(await load())) { root.remove(); return null; }
   initGL(); dock(); size(); paint(); lastLv = level(); raf = requestAnimationFrame(frame); sfx.open();
   poll = setInterval(() => { if (!$$('.cf-ov.on').length && !document.hidden) reload(); }, 30000);
-  if (ctx.compose) setTimeout(openComposer, 600);
+  if (ctx.compose) setTimeout(() => openComposer(), 600);
   return { close };
 }
