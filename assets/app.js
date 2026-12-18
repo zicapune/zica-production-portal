@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=53';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=54';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -372,7 +372,7 @@ const STKI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke
 const CH = { stage: [], stk: null, ev: null, after: 0, msgs: [], reacts: {}, can: true, byId: {}, ment: {}, evs: [], people: [], tag: {}, open: false, unread: 0, seen: 0, sig: '', timer: null, tick: 0, cap: '' };
 
 function chatEvents() { return CH.evs || []; }
-function chatDestroy() { clearInterval(CH.timer); CH.timer = null; CH.ev = null; CH.open = false; CH.evs = []; $('#chatRoot')?.remove(); }
+function chatDestroy() { clearTimeout(CH.callT); clearInterval(CH.timer); CH.timer = null; CH.ev = null; CH.open = false; CH.evs = []; $('#chatRoot')?.remove(); }
 function chatMount() {
   if ($('#chatRoot')) return;
   const r = document.createElement('div'); r.id = 'chatRoot';
@@ -391,7 +391,8 @@ function chatMount() {
   document.body.appendChild(r);
   $('#chFab').addEventListener('click', () => chatOpen(!CH.open));
   $('#chMin').addEventListener('click', () => chatOpen(false));
-  $('#chHint button').addEventListener('click', () => { $('#chHint').hidden = true; lsSet('zp-chint', '1'); });
+  $('#chHint button').addEventListener('click', () => { $('#chHint').hidden = true; if ($('#chatRoot.lz')) CH.callOff = true; else lsSet('zp-chint', '1'); });
+  $('#chHint').addEventListener('click', (e) => { if (!e.target.closest('button')) chatOpen(true); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CH.open) chatOpen(false); });
   chatWire();
   CH.timer = setInterval(() => { if (document.hidden || !CH.ev) return; if (!CH.open && ++CH.tick % 3) return; chatPoll(false); }, 4000);
@@ -405,6 +406,13 @@ function chatOpen(on) {
   $('#chFab').setAttribute('aria-label', on ? 'Close team chat' : 'Open team chat');
   if (on) { CH.unread = 0; CH.seen = Math.max(CH.seen, CH.after); if (CH.ev) lsSet('zp-seen-' + CH.ev, String(CH.seen)); chatBadge(); const b = $('#chMsgs'); b.scrollTop = b.scrollHeight; CH.sig = ''; chatPaint(true); if (innerWidth > 860) $('#chIn')?.focus(); }
 }
+// Level Zero: the robot pipes up now and then (never while the chat is open, at most 6 times a visit)
+const CALL = ['Say hi to your crew 👋', 'Stuck on a level? Ask the batch.', 'Drop a ref, get feedback in minutes.', 'Your crew is online · jump in.', 'Share today’s win with the crew.', 'Need a teammate? Shout here.'];
+function chatCallout(on) {
+  clearTimeout(CH.callT); CH.callT = 0; if (!on) return; let n = 0;
+  const go = (wait) => { CH.callT = setTimeout(() => { const h = $('#chHint'); if (!h || !$('#chatRoot.lz')) return; if (!CH.open && !CH.callOff && !document.hidden) { h.querySelector('b').textContent = CH.unread ? `${CH.unread} NEW MESSAGE${CH.unread > 1 ? 'S' : ''}` : 'COMMS ONLINE'; h.lastChild.textContent = CALL[n % CALL.length]; h.hidden = false; n++; setTimeout(() => { if ($('#chHint')) $('#chHint').hidden = true; }, 8000); } if (n < 6) go(150000); }, wait); };
+  go(15000);
+}
 function chatBadge() { const b = $('#chBadge'); if (!b) return; b.hidden = !CH.unread; b.textContent = CH.unread > 99 ? '99+' : CH.unread; }
 function chatHead() {
   const evs = chatEvents(), ev = evs.find((e) => e.id === CH.ev); if (!ev) return;
@@ -412,7 +420,8 @@ function chatHead() {
   const root = $('#chatRoot'); root?.classList.toggle('lz', k === 'lz'); const bud = k === 'lz' ? 'assets/lz/chat_buddy.webp' : 'assets/art/robot.webp';
   $$('#chatRoot .chead .ava img, #chFab img').forEach((im) => { if (im.dataset.src === bud) return; im.dataset.src = bud; im.onerror = () => { im.onerror = null; im.src = 'assets/art/robot.webp'; }; im.src = bud; });
   const fab = $('#chFab'); if (fab) { let th = fab.querySelector('.thr'); if (k === 'lz' && !th) fab.insertAdjacentHTML('beforeend', '<span class="thr" aria-hidden="true"><i style="left:31%"><b></b></i><i style="left:69%"><b></b></i></span>'); else if (k !== 'lz' && th) th.remove(); }
-  const hi = $('#chHint'); if (hi) hi.lastChild.textContent = k === 'lz' ? 'Talk to your Level Zero crew here.' : 'Chat with the crew right here.';
+  const hi = $('#chHint'); if (hi) { hi.querySelector('b').textContent = k === 'lz' ? 'COMMS ONLINE' : 'Hi there!'; hi.lastChild.textContent = k === 'lz' ? 'Talk to your Level Zero crew here.' : 'Chat with the crew right here.'; }
+  chatCallout(k === 'lz');
   $('#chSub').innerHTML = evs.length > 1 ? `<select id="chEv" aria-label="Choose production">${evs.map((e) => `<option value="${esc(e.id)}" ${e.id === CH.ev ? 'selected' : ''}>${esc(shortName(e))}</option>`).join('')}</select>` : esc(shortName(ev));
   $('#chEv')?.addEventListener('change', (e) => chatSetEvent(e.target.value));
 }
@@ -1849,7 +1858,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=53'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=54'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

@@ -1037,3 +1037,4 @@ body.w-lz .lznow a{color:#7fe6f2}
 #chatRoot.lz .chead{background:linear-gradient(90deg,rgba(67,214,232,.14),rgba(255,154,60,.1));border-bottom:1px solid rgba(67,214,232,.3);padding-top:14px}
 #chatRoot.lz .cfoot{border-radius:0}
 #chatRoot.lz .ic2{width:32px}#chatRoot.lz .composer textarea{font-size:13.5px;padding:10px 10px}
+#chatRoot.lz .chint{cursor:pointer;animation:chpop .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes chpop{from{opacity:0;transform:translateY(10px) scale(.9)}}

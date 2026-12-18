@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=53';
+import { openCampfire, mountFlame } from './campfire.js?v=54';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -16,7 +16,7 @@ const CK = Object.keys(CATS);
 function guessCat(t, fb = 'env') { const w = String(t).toLowerCase(); let best = fb, bs = 0; CK.forEach((k) => { const s = CATS[k].k.split(' ').reduce((a, x) => a + (w.includes(x) ? x.length : 0), 0); if (s > bs) { bs = s; best = k; } }); return best; }
 const TRACKS = [['concept', 'Concept art', 'pen', '#ff9a3c'], ['char', 'Character design', 'face', '#ff7ab6'], ['model', '3D modelling', 'cube', '#ffb35c'], ['tex', 'Texturing', 'check', '#d29bff'], ['env', 'Environment', 'leaf', '#4be39a'], ['rig', 'Rigging', 'bone', '#ff6f91'], ['anim', 'Animation', 'run', '#ff8a5c'], ['light', 'Lighting', 'sun', '#ffd65c'], ['vfx', 'VFX · Niagara', 'spark', '#ffcf4a'], ['bp', 'Blueprints', 'nodes', '#43d6e8'], ['level', 'Level design', 'grid', '#7fe0c5'], ['ui', 'UI / UX', 'win', '#a98bff']];
 const TR = Object.fromEntries(TRACKS.map((t) => [t[0], { n: t[1], g: t[2], c: t[3] }]));
-const HEROES = [[1, 'Shadow Coder', 'Turns impossible ideas into blueprints'], [2, 'Iron Vanguard', 'Builds worlds that never fall'], [3, 'Sky Pilot', 'Flies camera paths no one else can'], [4, 'Street Artist', 'Paints story onto every surface'], [5, 'Bolt', 'The loyal robot sidekick'], [6, 'Dune Nomad', 'Explores every corner of the level'], [7, 'Arcanist', 'Conjures light, fire and magic'], [8, 'Cyber Ronin', 'Swift, precise, silent animator']];
+const HEROES = [[1, 'Shadow Coder', 'Turns impossible ideas into blueprints'], [2, 'Iron Vanguard', 'Builds worlds that never fall'], [3, 'Sky Pilot', 'Flies camera paths no one else can'], [4, 'Street Artist', 'Paints story onto every surface'], [5, 'Bolt', 'The loyal robot sidekick'], [6, 'Dune Nomad', 'Explores every corner of the level'], [7, 'Arcanist', 'Conjures light, fire and magic'], [8, 'Cyber Ronin', 'Swift, precise, silent animator'], [9, 'Neon Muralist', 'Paints story onto every surface']];
 const STAT = { Art: ['concept', 'char', 'model', 'tex', 'env', 'light', 'ui'], Tech: ['model', 'rig', 'vfx', 'bp', 'level', 'ui'], Motion: ['rig', 'anim', 'vfx', 'light'], Story: ['concept', 'char', 'env', 'level', 'anim'] };
 // Unreal syllabus topics (tracker IDs) behind each path: a gadget gains a level for every topic the student acknowledges
 const TOPIC_PATHS = { concept: ['T15', 'T17', 'T45'], char: ['T27', 'T28'], model: ['T04', 'T36', 'T40', 'T44'], tex: ['T05', 'T06'], env: ['T13', 'T14', 'T16', 'T37', 'T38', 'T39'], rig: ['T28', 'T29'], anim: ['T29', 'T30', 'T31', 'T42'], light: ['T07', 'T08', 'T09', 'T10', 'T11'], vfx: ['T24', 'T41'], bp: ['T18', 'T19', 'T20', 'T21', 'T22', 'T23'], level: ['T15', 'T16', 'T32', 'T33', 'T34', 'T35'], ui: ['T25', 'T26'] };
@@ -26,7 +26,7 @@ const CAT_ICON = { env: 'env', chr: 'char', prp: 'model', bp: 'bp', lfx: 'light'
 const CAT_PATHS = { env: ['env', 'level', 'model'], chr: ['char', 'anim', 'rig', 'model'], prp: ['model', 'tex', 'concept'], bp: ['bp', 'level'], lfx: ['light', 'vfx'], ui: ['ui', 'concept'], sty: ['concept', 'level', 'anim'] };   // who fits an asset
 // hello voices: free, built into every browser; the device decides the exact voice, these presets pick the closest one
 const VOICES = [['Warm', 'f', 1.08, 1], ['Bright', 'f', 1.3, 1.05], ['Calm', 'f', 0.98, 0.94], ['Friendly', 'm', 1, 1], ['Deep', 'm', 0.78, 0.95], ['Energetic', 'm', 1.08, 1.1], ['Robot', 'r', 1.55, 1.02]];
-const HERO_G = { 1: 3, 2: 4, 3: 0, 4: 3, 5: 6, 6: 0, 7: 3, 8: 2 };   // default hello voice for each hero: male heroes speak in a male voice, female in a female one, Bolt as a robot
+const HERO_G = { 1: 3, 2: 4, 3: 0, 4: 3, 5: 6, 6: 0, 7: 3, 8: 2, 9: 1 };   // default hello voice for each hero: male heroes speak in a male voice, female in a female one, Bolt as a robot
 function pickVoice(g) {
   if (!('speechSynthesis' in window)) return null;
   const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang) || /^hi/i.test(v.lang)), F = /female|zira|samantha|victoria|karen|moira|tessa|veena|heera|aria|jenny|sonia|libby|natasha|susan|hazel|neerja|swara/i, M = /\bmale|david|daniel|alex|fred|rishi|ravi|guy|ryan|george|mark|prabhat|thomas|madhur/i;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=53').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=53">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=54').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=54">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -98,7 +98,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   let STORIES = [], ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {}, ISLE = {}, CLIPS = {}, MY_ISLE = null, MY_CLIP = null, CODE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
   const myTopics = () => ACK[S?.roster_me] || [];
   const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
-  let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all';
+  let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all', TICK = null, barT = 0, onBar = false, LIVEI = 0, liveT = 0, HC = null, hcT = 0;
   const PODS = {}; CK.forEach((k) => { PODS[k] = []; });
   const world = $('#world'), stage = $('#stage'), svg = $('#svg');
   /* the production tree is built from parts (base, trunk, branches, crown, rings) so it can grow taller with the work and stay narrow on phones */
@@ -132,7 +132,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const L = [...by.values()].map((c) => { const p = profileFor(c.id), st = c.name === SPOTLIGHT; return { ...c, star: st, loves: loves(c), av: { hero: p.hero, paths: p.paths, name: c.name, star: st, isle: ISLE[c.id] }, title: p.project || (c.items[0] && CATS[c.items[0].cat].n + ' ideas') }; });
     L.sort((a, b) => b.items.length - a.items.length);
     const si = L.findIndex((c) => c.star); if (si > 0) { const [s] = L.splice(si, 1); L.splice(Math.min(1, L.length), 0, s); }
-    L.forEach((c, i) => { const big = c.items.length > (PORT ? 10 : 8); if (PORT) { c.x = i % 2 ? 300 : -300; c.y = 360 + Math.floor(i / 2) * 800; } else { c.x = ((i % 3) - 1) * 1000; c.y = 420 + Math.floor(i / 3) * 860; } if (big) c.x *= 1.12; });
+    const per = PORT ? 5 : 4, hw = (c) => (PORT ? 118 : 146) + Math.max(1, Math.ceil(Math.ceil(c.items.length / 2) / per)) * (170 + 44) + 40;
+    if (PORT) L.forEach((c, i) => { c.x = i % 2 ? 300 : -300; c.y = 360 + Math.floor(i / 2) * 800; });
+    else for (let r = 0; r * 3 < L.length; r++) { const row = L.slice(r * 3, r * 3 + 3), H = row.map(hw), tot = H.reduce((a, h) => a + 2 * h, 0) + (row.length - 1) * 90; let x = -tot / 2; row.forEach((c, k) => { x += H[k]; c.x = Math.round(x); c.y = 420 + r * 880; x += H[k] + 90; }); }
     return L;
   }
   function cardSize(it) { const a = (it.w || 4) / (it.h || 3), w = a > 1.25 ? 170 : a > 0.9 ? 132 : 108; const h = Math.min(170, Math.round(w / a)); return [Math.round(h * a), h]; }
@@ -146,7 +148,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500); quests();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -158,14 +160,15 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0;
     el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>
       <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
-    el.querySelector('.stand').addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') greet(c); });
+    el.querySelector('.stand').addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { greet(c); heroCard(c, el.querySelector('.stand')); } });
+    el.querySelector('.stand').addEventListener('pointerleave', () => heroCardOff());
     world.appendChild(el);
     const SZ = c.items.map((d) => cardSize(d)), per = PORT ? 5 : 4, slots = [];   // ideas stand in columns beside the hero, never over the face
     [-1, 1].forEach((sd) => { const idx = c.items.map((_, i) => i).filter((i) => (i % 2 ? -1 : 1) === sd), cols = [];
       idx.forEach((i, k) => { (cols[Math.floor(k / per)] = cols[Math.floor(k / per)] || []).push(i); });
       let off = PORT ? 118 : 146;
-      cols.forEach((col, ci) => { const tot = col.reduce((a, i) => a + SZ[i][1] + 16, -16), wmax = Math.max(...col.map((i) => SZ[i][0])); let y = c.y - 40 - tot / 2 + (ci % 2) * 46;
-        col.forEach((i, r) => { const [w, h] = SZ[i]; slots[i] = [c.x + sd * (off + w / 2 + (r % 2) * 16), y + h / 2]; y += h + 16; }); off += wmax + 30; }); });
+      cols.forEach((col, ci) => { const tot = col.reduce((a, i) => a + SZ[i][1] + 30, -30), wmax = Math.max(...col.map((i) => SZ[i][0])); let y = c.y - 40 - tot / 2 + (ci % 2) * 40;
+        col.forEach((i, r) => { const [w, h] = SZ[i]; slots[i] = [c.x + sd * (off + w / 2 + (r % 2) * 10), y + h / 2]; y += h + 30; }); off += wmax + 44; }); });
     c.items.forEach((d, i) => {
       const it = { ...d, who: c }; [it.cw, it.ch] = SZ[i];
       it.bx = slots[i][0]; it.by = slots[i][1]; it.x = c.x; it.y = c.y;
@@ -182,8 +185,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.addEventListener('pointermove', (e) => { if (!it.hv) return; const r = d.querySelector('.card').getBoundingClientRect(), m = media(); if (m) m.style.transformOrigin = `${((e.clientX - r.left) / r.width * 100).toFixed(1)}% ${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`; });
     d.addEventListener('click', (e) => { const q = e.target.closest('[data-q]'); if (q) { e.stopPropagation(); if (CAP !== 'viewer') vote(it, +q.dataset.q); return; } if (moved) return; if (TOUCH && !it.hv) { ITEMS.forEach((x) => x !== it && x.hv && hover(x, false)); hover(it, true); return; } openView(it); });
   }
+  function barClear() { FOCUS = null; ITEMS.forEach((x) => x.el.classList.remove('simon')); $('#notes').classList.remove('on'); paintBar(); }
+  function barLater() { clearTimeout(barT); if (TOUCH) return; barT = setTimeout(() => { if (!alive || onBar || !FOCUS || FOCUS.hv || $('#notes').classList.contains('on') || R.activeElement?.closest?.('#bar,#notes')) return barLater(); barClear(); }, 5000); }
   function hover(it, on) {
-    if (it.hv === on) return; it.hv = on; it.el.classList.toggle('hov', on);
+    if (it.hv === on) return; it.hv = on; it.el.classList.toggle('hov', on); if (on) clearTimeout(barT); else if (FOCUS === it) barLater();
     if (on) { it.ts = Math.min(4, Math.max(2, 320 / (Math.max(it.cw, it.ch) * cam.z))); it.el.style.setProperty('--k', (1 / it.ts).toFixed(3)); setFocus(it); sfx.hover(); ripple(it); }
     else { it.ts = 1; it.iz = 1; const m = it.el.querySelector('img,video'); if (m) m.style.transform = ''; ripple(it); }
   }
@@ -309,6 +314,16 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (v) u.voice = v; u.pitch = p[2]; u.rate = p[3]; u.volume = 0.9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);     // a new hello replaces the old one; a started sentence always finishes
   }
+  function heroCardOff(now) { clearTimeout(hcT); hcT = setTimeout(() => { if (HC && !HC.matches(':hover')) HC.classList.remove('on'); }, now ? 0 : 380); }
+  function heroCard(c, st) {
+    clearTimeout(hcT); if (!HC) { HC = document.createElement('div'); HC.id = 'hcard'; HC.className = 'hud'; R.appendChild(HC); HC.addEventListener('pointerleave', () => heroCardOff()); HC.addEventListener('click', (e) => { const b = e.target.closest('[data-hc]'); if (!b || !HC._c) return; const cc = HC._c; heroCardOff(1); if (b.dataset.hc === 'board') profilePanel(cc); else { const xs = ITEMS.filter((i) => i.who === cc); if (xs.length) fitTo({ x0: Math.min(...xs.map((i) => i.bx)) - 120, x1: Math.max(...xs.map((i) => i.bx)) + 120, y0: Math.min(...xs.map((i) => i.by)) - 160, y1: Math.max(...xs.map((i) => i.by)) + 160 }); } }); }
+    HC._c = c; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.name === c.name)), E = [...earned(c, mine)], hero = c.av.hero ? HEROES[c.av.hero - 1] : null, lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0, loves = c.items.reduce((a, x) => a + (x.love || 0), 0);
+    HC.innerHTML = `<div class="hch"><b>${esc(c.name)}</b><span>${hero ? esc(hero[1]) + ' · ' + esc(hero[2]) : 'Hero not chosen yet'}</span></div>
+      <div class="hcs"><span><b>${c.items.length}</b>ideas</span><span><b>${loves}</b>loves</span>${lv ? `<span><b>${lv}</b>level</span>` : ''}<span><b>${E.length}</b>badges</span></div>
+      <div class="hcb">${E.length ? E.map((k) => { const b = BADGES.find((x) => x[0] === k); return b ? `<div class="hcbi" title="${esc(b[3] || '')}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${b[1]}'}))"><span>${esc(b[2])}</span></div>` : ''; }).join('') : '<p>No badges yet · drop an idea to earn the first one</p>'}</div>
+      <div class="hca"><button class="btn" data-hc="ideas">See their ideas</button><button class="btn" data-hc="board">Hero board</button></div>`;
+    const r = st.getBoundingClientRect(), W = 300, right = r.right + 14 + W < innerWidth - 70; HC.style.left = (right ? r.right + 14 : Math.max(8, r.left - 14 - W)) + 'px'; HC.style.top = Math.max(150, Math.min(innerHeight - 330, r.top + r.height * 0.15)) + 'px'; HC.classList.add('on');
+  }
   function greet(c) {
     const now = Date.now(); if (now - (said[c.id] || 0) < 6000) return; said[c.id] = now;
     const first = c.name.split(/\s+/)[0], mine = ASSETS.find((a) => (a.team || []).some((m) => m.name === c.name));
@@ -426,13 +441,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   /* ---------- what to do next: a small rotating mission line ---------- */
   let ctaI = 0, ctaT = 0;
+  $('#bar').addEventListener('click', (e) => { if (!e.target.closest('[data-tk]') || !TICK || !TICK[1]) return; TICK[1](); });
   function cta() {
-    let b = $('#cta'); if (!b) { b = document.createElement('button'); b.id = 'cta'; b.className = 'hud'; R.appendChild(b); b.onclick = () => { const m = b._m; if (m && m[1]) m[1](); }; }
+    const b = cta;
     const mineN = CREATORS.find((c) => S.roster.some((r) => r.mine && 'r' + r.id === c.id))?.items.length || 0, open = ASSETS.filter((a) => !(a.team || []).length).length, wait = ITEMS.filter((x) => !x.ok).length;
     const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y' : 'ies'} at the Story Campfire · read and react` : '🔥 The Story Campfire is open: the batch writes the story the game follows', () => openCF()]]
       : [ITEMS.some((i) => !i.mine && !i.my) ? [`♥ ${ITEMS.filter((i) => !i.mine && !i.my).length} ideas are waiting for your reaction · tap to see them`, () => { FILTER = 'todo'; chips(); applyFilter(); fitTo(bounds(1)); }] : null, mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], ['🎨 Approved ideas start with a reference sheet: the final look everyone builds from', () => howPanel()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y is' : 'ies are'} at the Story Campfire · tell yours` : '🔥 Tell the first story at the Story Campfire · earn the Storyteller badge', () => openCF(true)], ['🏆 Tap any hero to see their profile and badges', null]];
     $('#add').classList.toggle('call', CAP === 'student' && !mineN);
-    const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; b.textContent = b._m[0]; b.classList.toggle('act', !!b._m[1]); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; TICK = b._m; if (!FOCUS) { paintBar(); const t = $('#bar .tkr'); if (t) { t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } }
     clearTimeout(ctaT); ctaT = setTimeout(() => alive && cta(), 7000);
   }
   let CFO = null;
@@ -494,6 +510,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
   // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
   let HUDM = null, HUDD = null;
+  liveSpin();
   async function hudLoad() {
     try { const [m, d] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null; hud(); } catch (e) { /* optional */ }
   }
@@ -514,6 +531,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       ${stu ? `<button class="mh bd" data-h="badge"><span class="mk">ACHIEVEMENTS</span><b>🏆 ${nb}/${BADGES.length}<span class="lg"> badges</span></b></button>` : ''}
       ${(() => { const P = STORIES.flatMap((x) => ['world', 'hero', 'goal', 'wall', 'twist', 'end'].map((k) => { const q = (x.parts || {})[k] || {}; return { k, sc: 2 * (q.up || 0) + (q.may || 0) - (q.down || 0) - 2 * (q.rej || 0) }; })).filter((x) => x.sc > 0), n = new Set(P.map((x) => x.k)).size;
         return STORIES.length ? `<button class="mh fg" data-h="forge"><span class="mk">STORY FORGE</span><b>⚗ ${n ? `👑 ${n} top part${n > 1 ? 's' : ''}` : 'mix the stories'}<span class="lg"> · play</span></b></button>` : ''; })()}
+      ${LIVE().length ? `<button class="mh lv" data-h="live" title="What the batch is doing right now"><span class="mk"><i class="ldot"></i>LIVE ACTIVITY</span><b class="lvm">${esc(liveText())}</b></button>` : ''}
       ${need.length ? `<button class="mh nb" data-h="need"><span class="mk">BUILDERS WANTED</span><b>🎨 ${need.length}<span class="lg"> ${stu ? 'to opt in' : 'unassigned'}</span></b></button>` : ''}
       ${myBugs || (!stu && openBugs.length) ? `<button class="mh bg" data-h="bugs"><span class="mk">BUG BOARD</span><b>🐞 ${stu ? myBugs : openBugs.length}<span class="lg"> ${stu ? 'for you' : 'open'}</span></b></button>` : ''}`;
   }
@@ -523,8 +541,20 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       const key = E.join(','); if (o.dataset.k === key) return; o.dataset.k = key;
       const R = PORT ? 92 : 108; o.innerHTML = E.slice(0, 8).map((k, i) => { const b = BADGES.find((x) => x[0] === k), sd = i % 2 ? 1 : -1, th = (34 + Math.floor(i / 2) * 15) * Math.PI / 180, x = sd * R * Math.sin(th), y = -18 - R * 1.05 * Math.cos(th); return b ? `<span class="orb" style="--i:${i};left:${x.toFixed(0)}px;top:${y.toFixed(0)}px" title="${esc(b[2])}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.remove()"><i>${b[1]}</i></span>` : ''; }).join(''); });
   }
+  const first = (n) => String(n || 'Someone').split(' · ')[0].split(' ')[0];
+  const ago = (t) => { const d = Math.max(0, (Date.now() - t) / 1000); return d < 60 ? 'just now' : d < 3600 ? Math.floor(d / 60) + 'm ago' : d < 86400 ? Math.floor(d / 3600) + 'h ago' : Math.floor(d / 86400) + 'd ago'; };
+  function LIVE() {
+    const F = [], P = (at, t, go) => { const n = Date.parse(at || ''); if (n > 0) F.push({ at: n, t, go }); };
+    (S?.ideas || []).forEach((d) => P(d.at, `${first(d.name)} dropped “${d.t}”`, ['idea', d.id]));
+    STORIES.forEach((st) => { P(st.at, `${first(st.name)} told the story “${st.title}”`, ['story']); (st.comments || []).forEach((c) => P(c.at, `${first(c.name)} talked about “${st.title}”`, ['story'])); });
+    (HUDD?.posts || []).forEach((q) => P(q.at || q.created_at, `${first(q.name)} posted a daily update`, ['daily']));
+    return F.sort((a, b) => b.at - a.at).slice(0, 10);
+  }
+  function liveText() { const L = LIVE(); if (!L.length) return ''; const x = L[LIVEI % L.length]; return `${ago(x.at)} · ${x.t}`; }
+  function liveSpin() { clearInterval(liveT); liveT = setInterval(() => { if (!alive) return clearInterval(liveT); const el = $('#mhud .lvm'); if (!el || document.hidden) return; LIVEI++; el.classList.remove('in'); void el.offsetWidth; el.textContent = liveText(); el.classList.add('in'); }, 4500); }
   function hudClick(e) {
     const k = e.target.closest('[data-h]')?.dataset.h; if (!k) return;
+    if (k === 'live') { const L = LIVE(), x = L[LIVEI % L.length]; if (!x) return; if (x.go[0] === 'idea') { const it = ITEMS.find((i) => i.id === x.go[1]); if (it) { flyTo(it.bx, it.by, Math.max(0.8, cam.z)); setFocus(it); barLater(); } return; } if (x.go[0] === 'story') { openCF(); return; } }
     if (k === 'forge') { openCF('forge'); return; }
     if (k === 'need') { const a = ASSETS.find((x) => x.id !== 'NEW' && !(x.team || []).length && !(CAP === 'student' && (x.interest || []).some((y) => y.me))); if (a) assetPanel(a); return; }
     if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
@@ -594,7 +624,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function setFocus(it) { if (FOCUS !== it) { FOCUS = it; $('#notes').classList.remove('on'); ITEMS.forEach((x) => x.el.classList.toggle('simon', x !== it && x.cat === it.cat)); } paintBar(); }
   function paintBar() {
     const b = $('#bar'), it = FOCUS;
-    if (!it) { b.className = 'hud empty'; b.innerHTML = `<p class="hint">${TOUCH ? 'Tap an idea once: it grows and the reactions appear here. Tap it again to open it full screen.' : 'Hover any idea: it grows, and you can react right on it or here. Scroll to zoom in. Click to open it full screen.'}</p>`; return; }
+    if (!it) { const m = TICK, hint = TOUCH ? 'Tap an idea: it grows and the reactions appear here' : 'Hover an idea to react · scroll to zoom · click to open it big'; b.className = 'hud empty tick';
+      b.innerHTML = `<button class="tkr ${m && m[1] ? 'act' : ''}" data-tk="1"><span class="tkl">LIVE</span><span class="tkm">${esc(m ? m[0] : hint)}</span>${m && m[1] ? '<span class="tkgo">›</span>' : ''}</button><span class="tkh">${esc(hint)}</span>`; return; }
     const t = it.love + it.may + it.no || 1, cat = CATS[it.cat], ro = CAP === 'viewer'; b.className = 'hud'; b.style.setProperty('--c', cat.c);
     b.innerHTML = `<button id="bth" aria-label="Open large"><img src="${esc(thumb(it))}" alt=""></button>
     <div id="binfo"><b>${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i>` : ''}${esc(it.t)}</b><div class="row"><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${cat.c}"><i></i>${esc(cat.n)}</span><span class="chip">${esc(it.src)}</span>${it.ok ? '<span class="chip g">In production</span>' : ''}${isFav(it) ? '<span class="chip" style="color:var(--love);border-color:var(--love)">Batch favourite</span>' : ''}</div>
@@ -671,7 +702,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   /* ---------- camera ---------- */
   let cam = { x: 0, y: 0, z: 0.4 }, tgt = { x: 0, y: 0, z: 0.4 }, moved = false;
   function bounds(isl) { const xs = [], ys = []; ITEMS.forEach((i) => { xs.push(i.bx); ys.push(i.by); }); if (!isl || !xs.length) BR.forEach((b) => { xs.push(b.x); ys.push(b.y - 300); }); return { x0: Math.min(...xs) - 160, x1: Math.max(...xs) + 160, y0: Math.min(...ys) - 100, y1: Math.max(...ys) + 200 }; }
-  function fitTo(b) { const W = innerWidth - (PORT ? 20 : 220), H = innerHeight - (PORT ? 420 : 250), z = Math.min(1, Math.max(0.1, Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)))); tgt = { x: -(b.x0 + b.x1) / 2 * z, y: -(b.y0 + b.y1) / 2 * z + (PORT ? -30 : 0), z }; }
+  function fitTo(b) { const q = $('#quest'), qw = !PORT && q && !q.classList.contains('min') ? 290 : 0, W = innerWidth - (PORT ? 20 : 220) - qw, H = innerHeight - (PORT ? 420 : 250), z = Math.min(1, Math.max(0.1, Math.min(W / (b.x1 - b.x0), H / (b.y1 - b.y0)))); tgt = { x: -(b.x0 + b.x1) / 2 * z - qw / 2, y: -(b.y0 + b.y1) / 2 * z + (PORT ? -30 : 0), z }; }
   function flyTo(x, y, z) { tgt = { x: -x * z, y: -y * z, z }; }
   function zoomAt(f, cx, cy) { const z = Math.min(2.4, Math.max(0.1, tgt.z * f)), k = z / tgt.z, ox = cx - innerWidth / 2, oy = cy - innerHeight / 2; tgt = { x: ox - (ox - tgt.x) * k, y: oy - (oy - tgt.y) * k, z }; }
   stage.addEventListener('wheel', (e) => { e.preventDefault(); const t = e.target.closest('.it'), it = t && ITEMS.find((x) => x.el === t);
@@ -684,7 +715,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const onMove = (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = e.pointerType !== 'touch'; if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, e);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) { zoomAt(d / pinch, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); cam.z = tgt.z; } pinch = d; moved = true; return; }
     const dx = e.clientX - last.x, dy = e.clientY - last.y; if (Math.abs(dx) + Math.abs(dy) > 4 || moved) { if (!moved) { moved = true; stage.classList.add('pan'); ITEMS.forEach((x) => x.hv && hover(x, false)); } tgt.x += dx; tgt.y += dy; cam.x += dx; cam.y += dy; last = { x: e.clientX, y: e.clientY }; } };
-  stage.addEventListener('click', (e) => { if (moved || !FOCUS || e.target.closest('.it,.pod,.stand,.cr,button,a,input,select,textarea')) return; FOCUS = null; ITEMS.forEach((x) => x.el.classList.remove('simon')); $('#notes').classList.remove('on'); paintBar(); });
+  stage.addEventListener('click', (e) => { if (moved || !FOCUS || e.target.closest('.it,.pod,.stand,.cr,button,a,input,select,textarea')) return; clearTimeout(barT); barClear(); });
+  $('#bar').addEventListener('pointerenter', () => { onBar = true; clearTimeout(barT); }); $('#bar').addEventListener('pointerleave', () => { onBar = false; if (FOCUS) barLater(); });
   const onUp = (e) => { ptr.delete(e.pointerId); pinch = 0; stage.classList.remove('pan'); setTimeout(() => { moved = false; }, 0); };
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
   $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 60, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (PORT ? 520 : 1080), (innerHeight - 300) / (TB + 380 - TREE_TOP)));
@@ -715,10 +747,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     let L = '';
     ITEMS.forEach((it) => {
       const age = Math.min(1, Math.max(0, (now - it.born) / 900)), e = 1 - Math.pow(1 - age, 3);
-      let fx = 0, fy = 0; if (mouse.on && !RM && !it.hv) { const ddx = it.bx + it.dx - mwx, ddy = it.by + it.dy - mwy, dd = Math.hypot(ddx, ddy); if (dd < RR && dd > 1) { const f = (1 - dd / RR) * 1500; fx = ddx / dd * f; fy = ddy / dd * f; } }
+      let fx = 0, fy = 0; if (mouse.on && !RM && !it.hv) { const ddx = it.bx + it.dx - mwx, ddy = it.by + it.dy - mwy, dd = Math.hypot(ddx, ddy); if (dd < RR && dd > 1) { const f = (1 - dd / RR) * 800; fx = ddx / dd * f; fy = ddy / dd * f; } }
       it.vx += (fx - it.dx * 38 - it.vx * 5.5) * dt; it.vy += (fy - it.dy * 38 - it.vy * 5.5) * dt; it.dx += it.vx * dt; it.dy += it.vy * dt;
       it.sv += ((it.ts - it.s) * 160 - it.sv * 10) * dt; it.s += it.sv * dt;
-      const fl = RM || it.hv ? 0 : 1, ox = Math.sin(T * it.fq + it.ph) * 9 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 12 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.6 * fl;
+      const fl = RM || it.hv ? 0 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
       const x = it.who.x + (it.bx + it.dx + ox - it.who.x) * e, y = it.who.y + (it.by + it.dy + oy - it.who.y) * e; it.x = x; it.y = y;
       it.el.style.transform = `translate(${(x - it.cw / 2).toFixed(1)}px,${(y - it.ch / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(Math.max(0.01, e) * it.s).toFixed(3)})`;
       const c = it.who; const sx0 = c.x + Math.sign(x - c.x || 1) * 62, sy0 = c.y + 78; L += `<path class="dots" d="M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}" stroke="${CATS[it.cat].c}" opacity="${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}"/>`;
@@ -809,7 +841,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (e.target.closest('[data-rp]')) { try { new Audio(draft.clipUrl || url(draft.clipPath)).play(); } catch (er) { /* ok */ } return; }
     if (e.target.closest('[data-rx]')) { draft.clip = null; draft.clipUrl = null; draft.clipPath = null; draft.clipOff = true; paintRec(); }
   });
-  const cycle = (d) => { draft.hero = ((draft.hero - 1 + d + 8) % 8) + 1; sfx.gad(); paintHS(); };
+  const cycle = (d) => { draft.hero = ((draft.hero - 1 + d + HEROES.length) % HEROES.length) + 1; sfx.gad(); paintHS(); };
   $('#hprev').onclick = () => cycle(-1); $('#hnext').onclick = () => cycle(1);
   $('#tracks').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const k = b.dataset.t; draft.g = draft.g.includes(k) ? draft.g.filter((x) => x !== k) : [...draft.g, k]; sfx.gad(); paintHS(); });
   $('#avo').addEventListener('pointermove', (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; $('#hsbg').style.transform = `translate(${(-x * 30).toFixed(1)}px,${(-y * 16).toFixed(1)}px) scale(1.06)`; $('#hsfig').style.translate = `${(x * 14).toFixed(1)}px 0`; });
@@ -818,6 +850,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const full = S.roster.find((r) => r.mine)?.name || (PV ? PV.name : GN) || S.myname || '', first = full.split(/\s+/)[0] || 'there';
     $('#hello').textContent = S.me ? `Welcome back, ${first}` : `Hi ${first}, welcome to Level Zero`;
     $('#hellos').textContent = isStaff() ? 'Faculty view. Pick a hero too: it appears beside your notes and approvals.' : `Signed in as ${full}. Pick the hero that feels like you, and every path you are curious about. You can change them any time from My avatar.`;
+  }
+  function newHero() {   // a one-time 'new hero unlocked' card for everyone: they choose, nothing is changed for them
+    if (!alive || PV || CAP === 'viewer' || $('#nhero') || $('#avo').classList.contains('on') || $('#hcheck')) return; try { if (localStorage.getItem('lz-new9')) return; localStorage.setItem('lz-new9', '1'); } catch (e) { return; }
+    const d = document.createElement('div'); d.id = 'nhero'; d.className = 'hud'; d.innerHTML = `<img src="assets/lz/avp9.webp" alt=""><div><small>NEW HERO UNLOCKED</small><b>Neon Muralist</b><span>Paints story onto every surface</span></div><button class="btn pri" data-n="try">Try her on</button><button class="btn" data-n="no" aria-label="Close">✕</button>`;
+    R.appendChild(d); sfx.rise?.(); d.addEventListener('click', (e) => { const k = e.target.closest('[data-n]')?.dataset.n; if (!k) return; d.remove(); if (k === 'try') { openAvatar(); draft.hero = 9; paintHS(); } }); setTimeout(() => d.remove(), 20000);
   }
   function openAvatar() { if (S.me) draft = { hero: S.me.hero, g: [...(S.me.paths || [])], voice: VOICE.mine ?? HERO_G[S.me.hero] ?? 0, vset: VOICE.mine != null, isle: MY_ISLE || 'tech', clipPath: MY_CLIP, clipUrl: MY_CLIP ? url(MY_CLIP) : null };
     else draft.isle = draft.isle || 'tech'; hello(); shown = 0; paintHS(); $('#hsfig').classList.remove('out'); $('#avo').classList.add('on'); }

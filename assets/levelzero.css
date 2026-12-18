@@ -569,7 +569,7 @@ a.btn{text-decoration:none}
 .quest li small{margin-left:auto;font:800 10.5px Inter,system-ui,sans-serif;color:#ffcf5a}
 .quest.min ol{display:none}.quest.min{width:auto}
 .hcheck{max-width:min(470px,calc(100vw - 20px))}
-.hpick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 0 8px}
+.hpick{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:0 0 8px}
 .hpick button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;display:grid;justify-items:center;gap:1px}
 .hpick img{width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:inset 0 0 0 1px rgba(160,225,240,.3);transition:transform .2s}
 .hpick button:hover img{transform:scale(1.12);box-shadow:0 0 0 2px #43d6e8}.hpick button[aria-pressed=true] img{box-shadow:0 0 0 2px #ffcf5a}
@@ -699,3 +699,78 @@ a.btn{text-decoration:none}
 .orb:hover{scale:1.25;z-index:3}
 .orb{width:42px;height:42px;margin:-21px 0 0 -21px}.orb img{width:36px;height:36px}
 .cr:has(.orb:hover){z-index:30}
+/* ================= v54: map upgrade pass ================= */
+/* sky slowly drifts night → dawn → night; water shimmers (transform/opacity only, light on laptops) */
+#sky{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(20,40,110,.22),rgba(10,30,70,.05) 45%,transparent 60%)}
+#sky .dawn{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,150,90,.16),rgba(255,190,120,.07) 35%,transparent 58%);opacity:0;animation:dawn 180s ease-in-out infinite alternate}
+@keyframes dawn{0%,15%{opacity:0}60%,100%{opacity:1}}
+#water{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000);mask-image:linear-gradient(180deg,transparent,#000 30%,#000);mix-blend-mode:screen;opacity:.55}
+#water i{position:absolute;left:-10%;right:-10%;top:-40px;bottom:-40px;background:repeating-linear-gradient(180deg,transparent 0 17px,rgba(150,235,255,.08) 17px 18px,transparent 18px 31px,rgba(255,200,140,.05) 31px 32px);animation:wv 9s linear infinite}
+#water i+i{background:repeating-linear-gradient(176deg,transparent 0 23px,rgba(150,235,255,.06) 23px 24px);animation-duration:14s;animation-direction:reverse}
+@keyframes wv{to{transform:translate3d(-3%,32px,0)}}
+@media (prefers-reduced-motion:reduce){#sky .dawn,#water i{animation:none}}
+
+/* bottom dock: idea bar when an idea is focused, otherwise a slim LIVE ticker (no toasts over the islands) */
+#cta{display:none!important}
+#bar.tick{width:auto;max-width:min(760px,calc(100vw - 300px));padding:0;background:none;clip-path:none;box-shadow:none;display:grid;justify-items:center;gap:4px}
+#bar.tick .tkr{display:flex;align-items:center;gap:10px;max-width:100%;min-height:40px;padding:0 16px 0 6px;border:0;color:#e9f6fa;font:700 13px Inter,system-ui,sans-serif;background:rgba(3,14,22,.86);box-shadow:inset 0 0 0 1px rgba(67,214,232,.35),0 10px 26px rgba(0,0,0,.45);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);cursor:default}
+#bar.tick .tkr.act{cursor:pointer}#bar.tick .tkr.act:hover{background:rgba(20,40,52,.92);box-shadow:inset 0 0 0 1px rgba(255,154,60,.7),0 0 22px rgba(255,154,60,.3)}
+#bar.tick .tkr.in .tkm{animation:tkin .5s both}@keyframes tkin{from{opacity:0;translate:0 6px}}
+.tkl{flex:none;padding:3px 8px;font:800 10px 'Chakra Petch',sans-serif;letter-spacing:.18em;color:#04141c;background:linear-gradient(135deg,#7ff3ff,#43d6e8);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.tkm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkgo{flex:none;color:var(--org);font-size:18px;line-height:1}
+.tkh{font:600 11px Inter,system-ui,sans-serif;color:rgba(200,225,232,.6);text-shadow:0 1px 3px #000}
+#bar:not(.tick){animation:barin .25s ease-out both}@keyframes barin{from{opacity:0}}
+
+/* live activity tile */
+.mh.lv{min-width:230px;max-width:300px;box-shadow:inset 0 0 0 1.5px rgba(255,90,110,.55),0 0 18px rgba(255,90,110,.22)}
+.mh.lv .mk{color:#ff9aa8;display:flex;align-items:center;gap:6px}
+.ldot{width:7px;height:7px;border-radius:50%;background:#ff4d6a;box-shadow:0 0 0 0 rgba(255,77,106,.7);animation:ldot 1.6s ease-out infinite}
+@keyframes ldot{70%{box-shadow:0 0 0 7px rgba(255,77,106,0)}100%{box-shadow:0 0 0 0 rgba(255,77,106,0)}}
+.mh.lv b{font:600 12.5px Inter,system-ui,sans-serif;letter-spacing:0;color:#eaf6f8;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh.lv b.in{animation:tkin .45s both}
+
+/* hero hover card */
+#hcard{position:fixed;z-index:45;width:300px;padding:14px 14px 12px;display:grid;gap:10px;opacity:0;visibility:hidden;translate:0 6px;transition:opacity .18s,translate .18s,visibility .18s;background:linear-gradient(165deg,rgba(10,30,42,.97),rgba(4,12,18,.97));box-shadow:inset 0 0 0 1px rgba(67,214,232,.45),0 0 26px rgba(67,214,232,.2),0 20px 40px rgba(0,0,0,.6);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+#hcard.on{opacity:1;visibility:visible;translate:0 0}
+.hch b{display:block;font:700 18px/1.1 'Chakra Petch',sans-serif;letter-spacing:.04em;color:#fff}
+.hch span{font-size:12px;color:#ffb067;font-weight:700}
+.hcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:6px}
+.hcs span{display:grid;justify-items:center;padding:6px 2px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(67,214,232,.2);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.hcs b{font:700 18px 'Chakra Petch',sans-serif;color:#7fe6f2;letter-spacing:0}
+.hcb{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:170px;overflow:auto}
+.hcbi{display:flex;align-items:center;gap:7px;padding:4px 6px;background:rgba(255,198,92,.06);box-shadow:inset 0 0 0 1px rgba(255,198,92,.22);font-size:11.5px;font-weight:700;color:#ffe6b0}
+.hcbi img,.hcbi i{width:26px;height:26px;flex:none;object-fit:contain;font-style:normal;font-size:18px;display:grid;place-items:center}
+.hcb p{grid-column:1/-1;margin:0;font-size:12px;color:var(--mut)}
+.hca{display:grid;grid-template-columns:1fr 1fr;gap:6px}.hca .btn{min-height:36px;font-size:12px;padding:0 8px}
+
+/* ---- HUD refresh: one command bar, segmented filter strip, slim crew rail ---- */
+#top{padding:10px clamp(12px,2vw,24px) 22px}
+#top .tools{gap:3px;padding:4px;border-radius:14px;background:rgba(3,12,18,.62);box-shadow:inset 0 0 0 1px rgba(67,214,232,.28),0 12px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#top .tools .btn{min-height:38px;padding:0 13px;border-radius:10px;background:transparent;box-shadow:none;font-size:12.5px}
+#top .tools .btn:hover{background:rgba(67,214,232,.16);box-shadow:inset 0 0 0 1px rgba(67,214,232,.4)}
+#top .tools .btn[aria-pressed=true]{background:rgba(67,214,232,.9);color:#03202a}
+#top .tools .btn.pri{background:linear-gradient(135deg,#ffbf6b,#ff7a1a);color:#2a1100;box-shadow:0 0 18px rgba(255,140,40,.45)}
+#top .tools .btn.cfb{box-shadow:inset 0 0 0 1px rgba(255,154,60,.55)}
+#top .tools .btn.back{background:rgba(255,255,255,.04)}
+#top .tools .btn+.btn{position:relative}
+@media (max-width:1500px){#top .tools .btn:not(#cfBtn) .lbl{display:none}#top .tools .btn{padding:0 11px}}
+#chips{top:80px;gap:4px;padding:4px;border-radius:12px;background:rgba(3,12,18,.5);box-shadow:inset 0 0 0 1px rgba(67,214,232,.18);right:auto;max-width:calc(100vw - 120px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+#chips button{min-height:30px;padding:0 11px;border-radius:8px;background:transparent;box-shadow:none;font-size:12px}
+#chips button:hover{background:rgba(67,214,232,.12);color:#eaf6fc}
+#chips button[aria-pressed=true]{background:linear-gradient(135deg,#7ff3ff,#43d6e8);color:#03202a;box-shadow:0 0 14px rgba(67,214,232,.45)}
+#rail{width:80px;border-radius:14px;background:linear-gradient(180deg,rgba(6,20,30,.78),rgba(3,12,18,.7));box-shadow:inset 0 0 0 1px rgba(67,214,232,.25),0 14px 30px rgba(0,0,0,.35);top:128px}
+#rail h2{color:#7fe6f2;letter-spacing:.06em}
+.mate .ava{transition:transform .15s}.mate:hover .ava{transform:scale(1.08)}
+.mh{min-height:48px;border-radius:0}
+@media (max-width:1400px){.mhud{right:330px}.mh{padding:5px 11px}.mh b{font-size:13px}.mh.lv{min-width:190px}.mh.lv b{max-width:200px}}
+
+.mhud{justify-content:safe center}
+@media (max-width:1500px){.mh .lg{display:none}.mh .sh{display:inline}.mh.lv b .lg{display:inline}}
+#nhero{left:50%;top:190px;transform:translateX(-50%);z-index:44;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;background:linear-gradient(135deg,rgba(40,14,40,.96),rgba(8,24,34,.96));box-shadow:inset 0 0 0 1.5px rgba(255,120,200,.6),0 0 34px rgba(255,100,200,.3),0 20px 40px rgba(0,0,0,.55);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:nhin .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes nhin{from{opacity:0;transform:translate(-50%,-14px) scale(.92)}}
+#nhero img{width:64px;height:64px;border-radius:50%;box-shadow:0 0 0 2px #ff9a3c,0 0 18px rgba(255,154,60,.6)}
+#nhero small{display:block;font:700 10px 'Chakra Petch',sans-serif;letter-spacing:.2em;color:#ff9ad8}
+#nhero b{display:block;font:700 19px 'Chakra Petch',sans-serif;letter-spacing:.04em}
+#nhero span{font-size:12px;color:var(--mut)}
+#nhero .btn{min-height:38px}
