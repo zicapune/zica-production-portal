@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=49';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=50';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -81,7 +81,33 @@ const GLOGO = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true
 const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica-lockup-white.png" alt="ZICA Pune"><img class="lk-b" src="assets/brand/zica-lockup-dark.png" alt="ZICA Pune"></div>';
 
 function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); }
-function show(html, after) { app.innerHTML = `<div class="cut">${html}</div>`; window.scrollTo(0, 0); if (after) after(); countUps(app); }
+/* ---------- credit footer: made for ZICA Pune Kothrud, links editable by the Academic Head ---------- */
+let CREDIT = null;
+const CRI = {
+  web: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+  ig: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>',
+  yt: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>',
+  li: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.4-2.6S16 11.4 16 13v3"/></svg>',
+  fb: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M13.2 21v-7.3h2.3l.4-2.7h-2.7V9.4c0-.8.3-1.4 1.4-1.4h1.4V5.6a17 17 0 0 0-2.1-.1c-2.1 0-3.4 1.3-3.4 3.6V11H8.2v2.7h2.3V21"/></svg>' };
+const CRN = { web: 'Website', mail: 'Email', ig: 'Instagram', yt: 'YouTube', li: 'LinkedIn', fb: 'Facebook' };
+function crIcons(g, who) {
+  return ['web', 'mail', 'yt', 'ig', 'li', 'fb'].filter((k) => g && g[k]).map((k) => { const v = String(g[k]);
+    const href = k === 'mail' ? 'mailto:' + v : /^https:\/\//i.test(v) ? v : ''; if (!href) return '';
+    return `<a class="zci" href="${esc(href)}" ${k === 'mail' ? '' : 'target="_blank" rel="noopener noreferrer"'} title="${esc(who + ' · ' + CRN[k] + (k === 'mail' ? ': ' + v : ''))}" aria-label="${esc(who + ' ' + CRN[k])}">${CRI[k]}</a>`; }).join('');
+}
+function creditHTML(mini) {
+  const c = CREDIT || {}, org = crIcons(c.org, 'ZICA Pune Kothrud'), me = crIcons(c.me, 'Chaitanya Jadkar');
+  if (mini) return `<div class="ics">${org}${me ? '<i></i>' + me : ''}</div><div class="t"><span>Designed &amp; developed for <b>ZICA Pune Kothrud</b></span><span>by Chaitanya Jadkar · Academic Head</span></div><b class="cc" aria-hidden="true">©</b>`;
+  return `<div class="zc-org"><p>Designed &amp; developed for</p><b>ZICA Pune Kothrud</b><div class="zc-ics">${org}</div></div>
+    <div class="zc-sep"><i></i><span>by</span><i></i></div>
+    <div class="zc-me"><b>Chaitanya Jadkar</b><p>Academic Head</p><div class="zc-ics">${me}</div></div>
+    <p class="zc-note">All content and student work © ${new Date().getFullYear()} ZICA Pune Kothrud and the respective students.</p>`;
+}
+function paintCredit() { $$('.zcred').forEach((f) => { f.innerHTML = creditHTML(false); }); const m = $('#zcmini'); if (m) m.innerHTML = creditHTML(true); }
+async function loadCredit(force) { if (CREDIT && !force) return CREDIT; try { const { data } = await sb.rpc('prod_site_credit'); CREDIT = data || {}; } catch (e) { CREDIT = CREDIT || {}; } paintCredit(); return CREDIT; }
+function creditMini(on) { let m = $('#zcmini'); if (!on) { m?.remove(); return; } if (!m) { m = document.createElement('div'); m.id = 'zcmini'; m.tabIndex = 0; m.setAttribute('aria-label', 'Credits'); document.body.appendChild(m); } m.innerHTML = creditHTML(true); loadCredit(); }
+function show(html, after) { app.innerHTML = `<div class="cut">${html}<footer class="zcred">${CREDIT ? creditHTML(false) : ''}</footer></div>`; if (!CREDIT) loadCredit(); window.scrollTo(0, 0); if (after) after(); countUps(app); }
 
 /* ---------- shell ---------- */
 const roleLabel = () => ({ admin: 'Academic Head', faculty: 'Faculty', student: 'Student', viewer: 'Management · view only', none: 'Not approved yet' }[ME.role] || '');
@@ -292,7 +318,7 @@ async function loadHomes() {
 
 /* ---------- live bits: presence + work timer (per event page) ---------- */
 const LIVE = { t: [] };
-function stopLive() { if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } if (LIVE.lz) { LIVE.lz(); LIVE.lz = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
+function stopLive() { creditMini(false); if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } if (LIVE.lz) { LIVE.lz(); LIVE.lz = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
 const pubUrl = (path) => /^gh:/.test(path) ? path.slice(3) : /^https?:/.test(path) ? path : `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
@@ -382,7 +408,10 @@ function chatOpen(on) {
 function chatBadge() { const b = $('#chBadge'); if (!b) return; b.hidden = !CH.unread; b.textContent = CH.unread > 99 ? '99+' : CH.unread; }
 function chatHead() {
   const evs = chatEvents(), ev = evs.find((e) => e.id === CH.ev); if (!ev) return;
-  const k = kindOf(ev); $('#chTitle').textContent = k === '2d' ? 'Crew chat' : 'Squad chat';
+  const k = kindOf(ev); $('#chTitle').textContent = k === 'lz' ? 'Crew comms' : k === '2d' ? 'Crew chat' : 'Squad chat';
+  const root = $('#chatRoot'); root?.classList.toggle('lz', k === 'lz'); const bud = k === 'lz' ? 'assets/lz/chat_buddy.webp' : 'assets/art/robot.webp';
+  $$('#chatRoot .chead .ava img, #chFab img').forEach((im) => { if (im.dataset.src === bud) return; im.dataset.src = bud; im.onerror = () => { im.onerror = null; im.src = 'assets/art/robot.webp'; }; im.src = bud; });
+  const hi = $('#chHint'); if (hi) hi.lastChild.textContent = k === 'lz' ? 'Talk to your Level Zero crew here.' : 'Chat with the crew right here.';
   $('#chSub').innerHTML = evs.length > 1 ? `<select id="chEv" aria-label="Choose production">${evs.map((e) => `<option value="${esc(e.id)}" ${e.id === CH.ev ? 'selected' : ''}>${esc(shortName(e))}</option>`).join('')}</select>` : esc(shortName(ev));
   $('#chEv')?.addEventListener('change', (e) => chatSetEvent(e.target.value));
 }
@@ -411,7 +440,7 @@ function chatPaint(force) {
   const box = $('#chMsgs'); if (!box || (!CH.open && !force)) return;
   const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts, CH.can, Object.keys(CH.byId).length, Object.keys(CH.ment).length]); if (sig === CH.sig) return; CH.sig = sig;
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-  box.innerHTML = CH.msgs.length ? CH.msgs.map(chatBubble).join('') : '<div class="muted" style="text-align:center;padding:40px 10px;font-weight:700">No messages yet. Say hi 👋</div>';
+  box.innerHTML = CH.msgs.length ? CH.msgs.map(chatBubble).join('') : `<div class="muted chempty" style="text-align:center;padding:40px 10px;font-weight:700">${$('#chatRoot.lz') ? '<img src="assets/lz/chat_empty.webp" alt="" onerror="this.remove()">' : ''}No messages yet. Say hi 👋</div>`;
   if (near) box.scrollTop = box.scrollHeight;
 }
 async function chatPoll(first) {
@@ -1746,6 +1775,9 @@ async function viewAdmin() {
       <div>
         <span class="sec" data-c="4">Waiting for you</span><div class="card"><div style="display:grid;gap:12px" id="rqs">${rq}</div></div>
         ${can && L.LinkAdminSheet ? `<span class="sec" data-c="5">Sheets and links</span><div class="card"><div class="lklist">${link(L.LinkAdminSheet, 'Admin sheet', 'ZICA Production Portal · private, all data')}${link(L.LinkFacultySheet, 'Faculty workbook', 'Artist Production Tracker · shots, same data as the portal')}${link(L.LinkAuditTab, 'File Audit', 'Where every Drive file sits')}${link(L.LinkBridgeScript, 'Bridge script', 'Apps Script editor · ZICA Bridge')}${link(location.origin + location.pathname, 'Live portal', 'This site')}</div><div id="syncBox" class="muted" style="font-size:13px;font-weight:700;margin-top:12px"></div></div>` : ''}
+        ${can ? `<span class="sec" data-c="5">Footer credit links</span><div class="card" id="crEd"><p class="muted" style="margin:0 0 10px;font-size:13px">Shown at the bottom of every page: “Designed &amp; developed for ZICA Pune Kothrud · by Chaitanya Jadkar, Academic Head”. An empty box hides that icon. Links must start with https://</p>
+          <div class="crgrid">${[['org', 'ZICA Pune Kothrud'], ['me', 'Chaitanya Jadkar']].map(([g, t]) => `<div><b>${t}</b>${['web', 'mail', 'yt', 'ig', 'li', 'fb'].filter((k) => !(g === 'me' && k === 'web')).map((k) => `<label class="crrow"><span>${CRN[k]}</span><input data-cr="${g}.${k}" placeholder="${k === 'mail' ? 'name@gmail.com' : 'https://…'}"></label>`).join('')}</div>`).join('')}</div>
+          <div class="row" style="gap:8px;margin-top:10px"><button class="btn ok sm" id="crSave">Save footer links</button><span class="muted" id="crMsg" style="font-size:13px;font-weight:700"></span></div></div>` : ''}
         <span class="sec" data-c="4">Who sees what</span><div class="card who3">
         <div class="row"><span class="chip br">Admin</span><span>Everything, including exam photos and videos. ${P.admins ? P.admins.length : 3} accounts only.</span></div>
         <div class="row"><span class="chip">Faculty</span><span>Only the productions ticked above. Never exam material, never the Admin sheet.</span></div>
@@ -1754,6 +1786,10 @@ async function viewAdmin() {
       </div>
     </div></div>`, () => {
     wireTop(); chatSync();
+    if ($('#crEd')) { loadCredit(true).then((c) => { $$('[data-cr]').forEach((i) => { const [g, k] = i.dataset.cr.split('.'); i.value = (c[g] || {})[k] || ''; }); });
+      $('#crSave').onclick = async () => { const v = { org: {}, me: {} }; $$('[data-cr]').forEach((i) => { const [g, k] = i.dataset.cr.split('.'); v[g][k] = i.value.trim(); });
+        $('#crSave').disabled = true; const { data, error } = await sb.rpc('prod_site_credit_set', { p_v: v }); $('#crSave').disabled = false;
+        if (error || !data?.ok) { $('#crMsg').textContent = data?.error || 'Could not save.'; return; } CREDIT = data.v; paintCredit(); $('#crMsg').textContent = 'Saved. The footer is updated everywhere.'; }; }
     const paintPeople = () => {
       $('#facList').innerHTML = P.faculty.map(facCard).join('') || '<p class="muted" style="margin:0;font-weight:700">No faculty yet.</p>';
       $$('#prods [data-pf]').forEach((d) => { const names = facOf(d.dataset.pf).map((u) => u.name); d.innerHTML = `<span class="muted" style="font-size:13px;font-weight:700">Faculty: ${names.length ? esc(names.join(', ')) : 'nobody yet'}</span>`; });
@@ -1812,9 +1848,9 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=49'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=50'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
-    if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
+    if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
 }
 async function route() {

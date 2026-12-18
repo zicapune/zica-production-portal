@@ -668,3 +668,32 @@ a.btn{text-decoration:none}
 @media (max-width:900px){.hs-fig{bottom:34%;height:58%}.hs-isl{width:min(34vh,300px);bottom:calc(34% - 0.74 * min(34vh, 300px))}}
 
 #upv.above{z-index:200}
+/* v50: who reacted · your reaction stays visible · heroes stand ON their island and float with it · badge halo */
+.rxw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font:600 11.5px/1.35 Inter,system-ui,sans-serif;color:#cfe3e8;max-height:34px;overflow:auto}
+.rxw i{font-style:normal;font-weight:800}.rxw .l i{color:var(--love)}.rxw .m i{color:var(--may)}.rxw .n i{color:#c3d3dc}
+.rxw.none{color:var(--mut);font-style:italic}
+.bdg .myr{box-shadow:0 0 0 1.5px currentColor}
+.bdg .myr.r1{background:var(--love);color:#2a0010}.bdg .myr.r2{background:var(--may);color:#2a2000}.bdg .myr.r3{background:#c3d3dc;color:#06131d}
+#world.far .bdg .myr{opacity:1}
+/* island + hero share one gentle float, same phase */
+@keyframes lzfloat{50%{translate:0 -6px}}
+.islw .isle,.islw.new .isle{animation:lzfloat 7s ease-in-out var(--ph,0s) infinite}
+.cr .cr-in{animation:lzfloat 7s ease-in-out var(--ph,0s) infinite}
+.stand .fig{animation:breathe 5s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.012)}}
+/* lift the new islands so the feet land on the deck */
+.islw.new .isle{top:-26px}
+.islw.new .isl{top:-12px}
+/* contact shadow right under the feet */
+.cr.onisle .stand::before{bottom:4px;width:118px;height:22px;background:radial-gradient(closest-side,rgba(0,0,0,.8),rgba(0,0,0,.42) 55%,transparent);z-index:0}
+.cr.onisle .stand .fig{z-index:1}
+.cr.onisle .aura{bottom:-4px;width:170px;height:40px;opacity:.55}
+.cr.onisle .aring{bottom:0;width:140px;height:30px;margin-left:-70px;opacity:.6}
+/* badges: a halo floating around the hero, big enough to read */
+.orbs{top:0;left:0;z-index:2;pointer-events:none}
+.orb{width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:auto;animation:orbf 4.6s ease-in-out calc(var(--i) * .4s) infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+.orb:nth-child(even){top:auto}
+.orb::before{content:"";position:absolute;inset:2px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(18,40,52,.92),rgba(4,12,18,.88));box-shadow:0 0 0 1.5px rgba(255,205,120,.85),0 0 16px rgba(255,180,80,.55),inset 0 0 10px rgba(67,214,232,.35)}
+.orb img{position:relative;z-index:1;width:40px;height:40px}
+.orb i{z-index:1;font-size:22px}
+.orb:hover{scale:1.25;z-index:3}

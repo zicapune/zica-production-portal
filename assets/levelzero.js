@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=49';
+import { openCampfire, mountFlame } from './campfire.js?v=50';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=49').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=49">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=50').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=50">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -154,7 +154,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
     if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
-    const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw;
+    const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw; const ph = (-Math.random() * 7).toFixed(2) + 's'; iw.style.setProperty('--ph', ph); el.style.setProperty('--ph', ph); if (c.av.isle) el.classList.add('onisle');
     const lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0;
     el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>
       <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
@@ -189,7 +189,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   function ripple(it) { const r = document.createElement('span'); r.className = 'ring'; it.el.appendChild(r); setTimeout(() => r.remove(), 1100); }
   const isFav = (it) => { const t = it.love + it.may + it.no; return t >= 5 && it.love / t >= 0.6; };
-  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); clearTimeout(paintCard.t); paintCard.t = setTimeout(() => { if (alive && S) quests(); }, 250); }
+  function paintCard(it) { $$('[data-q]', it.el).forEach((q) => q.classList.toggle('on', +q.dataset.q === it.my)); it.el.querySelector('.bdg').innerHTML = (it.my ? `<span class="myr r${it.my}" title="Your reaction">${['', '♥', '〜', '⊘'][it.my]} You</span>` : '') + (it.ok ? '<span class="gd">▲ In production</span>' : '') + (isFav(it) ? '<span class="fv" title="Batch favourite">♥ Fav</span>' : ''); it.el.classList.toggle('ok', !!it.ok); clearTimeout(paintCard.t); paintCard.t = setTimeout(() => { if (alive && S) quests(); }, 250); }
 
   /* ---------- production tree ---------- */
   const PWW = PORT ? 160 : 190, PHH = PORT ? 150 : 160;
@@ -443,7 +443,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CREATORS.forEach((c) => { if (!people[c.id]) people[c.id] = { name: c.name, hero: c.av.hero, ic: ISL[c.av.isle]?.[1] }; });
     const me = S.roster.find((r) => r.mine); if (me && S.me) people['r' + me.id].hero = S.me.hero;
     const ideas = mapIdeas(people);
-    CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, sound: () => sOn, preview: !!PV, compose, drop: () => new Promise((res) => { DROPCB = () => res(mapIdeas(people)); upv.classList.add('above'); $('#add').click(); }), onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
+    CFO = await openCampfire({ sb, event, R, url, toast, people, ideas, myname: myName(), sound: () => sOn, preview: !!PV, compose, drop: () => new Promise((res) => { DROPCB = () => res(mapIdeas(people)); upv.classList.add('above'); $('#add').click(); }), onClose: (L) => { CFO = null; STORIES = L || STORIES; paintCF(); cta(); } });
   }
   let DROPCB = null;
   function mapIdeas(people) {
@@ -521,7 +521,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CREATORS.forEach((c) => { if (!c.el) return; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.name === c.name)), E = [...earned(c, mine)], st = c.el.querySelector('.stand'); if (!st) return;
       let o = c.el.querySelector('.orbs'); if (!o) { o = document.createElement('div'); o.className = 'orbs'; st.after(o); }
       const key = E.join(','); if (o.dataset.k === key) return; o.dataset.k = key;
-      o.innerHTML = E.slice(0, 8).map((k, i) => { const b = BADGES.find((x) => x[0] === k); return b ? `<span class="orb" style="--i:${i};--n:${Math.min(E.length, 8)}" title="${esc(b[2])}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.remove()"><i>${b[1]}</i></span>` : ''; }).join(''); });
+      const R = PORT ? 104 : 128; o.innerHTML = E.slice(0, 8).map((k, i) => { const b = BADGES.find((x) => x[0] === k), sd = i % 2 ? 1 : -1, th = (32 + Math.floor(i / 2) * 16) * Math.PI / 180, x = sd * R * Math.sin(th), y = -14 - R * Math.cos(th); return b ? `<span class="orb" style="--i:${i};left:${x.toFixed(0)}px;top:${y.toFixed(0)}px" title="${esc(b[2])}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.remove()"><i>${b[1]}</i></span>` : ''; }).join(''); });
   }
   function hudClick(e) {
     const k = e.target.closest('[data-h]')?.dataset.h; if (!k) return;
@@ -598,7 +598,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const t = it.love + it.may + it.no || 1, cat = CATS[it.cat], ro = CAP === 'viewer'; b.className = 'hud'; b.style.setProperty('--c', cat.c);
     b.innerHTML = `<button id="bth" aria-label="Open large"><img src="${esc(thumb(it))}" alt=""></button>
     <div id="binfo"><b>${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i>` : ''}${esc(it.t)}</b><div class="row"><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${cat.c}"><i></i>${esc(cat.n)}</span><span class="chip">${esc(it.src)}</span>${it.ok ? '<span class="chip g">In production</span>' : ''}${isFav(it) ? '<span class="chip" style="color:var(--love);border-color:var(--love)">Batch favourite</span>' : ''}</div>
-    <div class="meter" title="${it.love} love it · ${it.may} maybe · ${it.no} not for us"><i style="width:${it.love / t * 100}%;background:var(--love)"></i><i style="width:${it.may / t * 100}%;background:var(--may)"></i><i style="width:${it.no / t * 100}%;background:var(--no)"></i></div></div>
+    <div class="meter" title="${it.love} love it · ${it.may} maybe · ${it.no} not for us"><i style="width:${it.love / t * 100}%;background:var(--love)"></i><i style="width:${it.may / t * 100}%;background:var(--may)"></i><i style="width:${it.no / t * 100}%;background:var(--no)"></i></div>${rxLine(it.rx, myName())}</div>
     <div class="acts">${ro ? '' : `<button class="re l" data-r="1" aria-pressed="${it.my === 1}">${ico('heart')}Love it<span>${it.love}</span></button><button class="re m" data-r="2" aria-pressed="${it.my === 2}">${ico('wave')}Maybe<span>${it.may}</span></button><button class="re n" data-r="3" aria-pressed="${it.my === 3}">${ico('nope')}Not for us<span>${it.no}</span></button>`}
     ${isStaff() ? `<button class="re ap" data-ap="1" aria-pressed="${!!it.ok}">${ico('star')}${it.ok ? 'Approved' : 'Approve'}<span>${it.ok ? 'tap to undo' : 'for production'}</span></button>` : ''}${isStaff() || (it.mine && CAP !== 'viewer') ? `<select class="mvsel" data-mv="1" aria-label="Category" title="Category: change it if the guess is wrong">${CK.map((k) => `<option value="${k}" ${k === it.cat ? 'selected' : ''}>🏷 ${esc(CATS[k].n)}</option>`).join('')}</select>` : ''}
     <button class="re t" data-nt="1">${ico('note')}Comments<span>${it.notes}</span></button>${(it.mine && !it.ok) || CAP === 'admin' ? `<button class="re x" data-del="1">${ico('bin')}Remove<span>${CAP === 'admin' && !it.mine ? 'admin' : 'mine'}</span></button>` : ''}</div>`;
@@ -620,9 +620,11 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     if (e.target.closest('[data-nt]')) { $('#notes').classList.toggle('on'); paintNotes(); $('#nin').focus(); return; }
     if (e.target.closest('[data-del]')) { if (!e.target.closest('[data-del]').dataset.sure) { const b = e.target.closest('[data-del]'); b.dataset.sure = 1; b.querySelector('span').textContent = 'tap again'; return; } const { data } = await rpc('prod_lz_idea_delete', { p_idea: it.id }); if (!data?.ok) return toast(data?.error || 'Could not remove'); FOCUS = null; toast('Removed.'); refresh(true); }
   });
+  function myName() { return S.roster.find((r) => r.mine)?.name || (PV ? PV.name : '') || S.myname || 'You'; }
+  function rxLine(rx, me) { const g = [[1, '♥', 'l'], [2, '〜', 'm'], [3, '⊘', 'n']].map(([v, ic, c]) => { const L = (rx || []).filter((x) => x.v === v).map((x) => x.n === me ? 'You' : x.n.split(' · ')[0]); return L.length ? `<span class="${c}"><i>${ic}</i> ${esc(L.join(', '))}</span>` : ''; }).filter(Boolean); return g.length ? `<div class="rxw">${g.join('')}</div>` : '<div class="rxw none">No reactions yet · be the first</div>'; }
   async function vote(it, v) {
     const nv = it.my === v ? 0 : v, key = ['', 'love', 'may', 'no'], old = it.my;
-    if (old) it[key[old]]--; it.my = nv || null; if (nv) it[key[nv]]++; (nv === 1 ? sfx.love : nv === 2 ? sfx.may : nv === 3 ? sfx.no : sfx.hover)(); if (FOCUS === it) paintBar(); paintCard(it); chips();
+    if (old) it[key[old]]--; it.my = nv || null; if (nv) it[key[nv]]++; { const nm = myName(); it.rx = (it.rx || []).filter((x) => x.n !== nm); if (nv) it.rx.push({ n: nm, v: nv }); } (nv === 1 ? sfx.love : nv === 2 ? sfx.may : nv === 3 ? sfx.no : sfx.hover)(); if (FOCUS === it) paintBar(); paintCard(it); chips();
     const { data, error } = await rpc('prod_lz_vote', { p_idea: it.id, p_v: nv });
     if (error || !data?.ok) { toast('Could not save your reaction. Try again.'); return refresh(true); }
     Object.assign(it, { love: data.love, may: data.may, no: data.no }); if (FOCUS === it) paintBar(); paintCard(it);
@@ -892,7 +894,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
     const sig = JSON.stringify(ACK) + JSON.stringify(ASSETS.map((a) => [a.id, a.due, (a.team || []).map((m) => m.name + m.hero), (a.interest || []).length])) + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',') + '#' + JSON.stringify(ISLE);
     if (sig !== render.sig) { render.sig = sig; render(keepCam && ITEMS.length > 0); return; }
-    S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, notes: d.notes }); paintCard(it); });
+    S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, rx: d.rx, notes: d.notes }); paintCard(it); });
     if (FOCUS && !$('#notes').classList.contains('on')) paintBar();
   }
   /* ---------- Academic Head: access requests without leaving Level Zero ---------- */

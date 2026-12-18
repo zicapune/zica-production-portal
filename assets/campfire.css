@@ -271,3 +271,5 @@
 #cfo [data-ov=read] .bt .bx span{font-size:15px;line-height:1.55}
 
 #cfo .cf-lan:has(.card:hover),#cfo .cf-lan:has(.card:focus-visible){z-index:60!important}
+#cfo .rxw{display:grid;gap:4px;margin:8px 0 4px;padding:9px 12px;background:rgba(255,255,255,.035);border-left:3px solid var(--love);font-size:13.5px;line-height:1.45;color:#dcecef}
+#cfo .rxw b{font-weight:800;margin-right:4px}#cfo .rxw .l b{color:var(--love)}#cfo .rxw .m b{color:#ffd166}#cfo .rxw .n b{color:#c3d3dc}
