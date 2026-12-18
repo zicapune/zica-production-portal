@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=37';
+import { openCampfire, mountFlame } from './campfire.js?v=38';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=37').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=37">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=38').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=38">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -461,8 +461,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const mk = e.target.closest('[data-mk]'); if (mk) { if (!mk.disabled) mailBox(d, { [mk.dataset.mk]: !mk.classList.contains('on') }); return; } const r = e.target.closest('[data-it]'); if (r) { d.remove(); const it = ITEMS.find((x) => String(x.id) === r.dataset.it); if (it) { flyTo(it.bx, it.by, PORT ? 0.7 : 0.9); setFocus(it); } } });
   }
   const MK = [['welcome', 'Welcome', 'Approved but not on the map yet · once'], ['assign', 'New mission', 'The moment an asset is assigned'], ['deadline', 'Deadline set', 'When a deadline is set or moved'], ['remind', 'Reminders', '2 days before and on the day · 9 am'],
-    ['celebrate', 'Celebrations', 'Idea greenlit, story locked, idea loved by 3+'], ['digest', 'Monday briefing', 'Every Monday · 9 am'], ['nudge', 'React nudge', 'Polite · max every 4 days · 3+ ideas waiting']];
-  const MKN = { welcome: 'Welcome', assign: 'New mission', deadline: 'Deadline', remind2: '2 days left', remind0: 'Due today', greenlit: 'Greenlit', canon: 'Story locked', loved: 'Loved idea', digest: 'Monday briefing', nudge: 'React nudge' };
+    ['celebrate', 'Celebrations', 'Idea greenlit, story locked, idea loved by 3+'], ['digest', 'Monday briefing', 'Every Monday · 9 am'], ['nudge', 'React nudge', 'Polite · max every 4 days · 3+ ideas waiting'],
+    ['milestone', 'Milestones', '3 days before and on the day · final also 7 days before'], ['builds', 'New build', 'To the batch when a playtest build is shared'], ['bugs', 'Bugs', 'Bug for you · your bug is fixed'], ['daily', 'Daily redo', 'When faculty ask for a redo on the Daily wall']];
+  const MKN = { welcome: 'Welcome', assign: 'New mission', deadline: 'Deadline', remind2: '2 days left', remind0: 'Due today', greenlit: 'Greenlit', canon: 'Story locked', loved: 'Loved idea', digest: 'Monday briefing', nudge: 'React nudge', ms3: 'Milestone in 3 days', ms7: 'Final in 7 days', ms0: 'Milestone today', build: 'New build', bug: 'Bug for you', bugfix: 'Bug fixed', dredo: 'Daily redo' };
   const agoT = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   async function mailBox(d, set) {
     const box = d.querySelector('#mbx'); if (!box) return;

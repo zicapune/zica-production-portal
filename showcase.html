@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level Zero · Showcase · ZICA Pune</title>
+<meta name="description" content="A game made by the ZICA Pune Unreal batch.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cy:#43d6e8;--or:#ff8a2a;--bg:#050d14;--ink:#eaf6f8;--mut:#8fa6af}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,.cp{font-family:'Chakra Petch',sans-serif;letter-spacing:.04em}
+a{color:inherit}
+.hero{position:relative;min-height:92vh;display:grid;place-items:center;text-align:center;padding:90px 20px 60px;overflow:hidden;isolation:isolate}
+.hero .bg{position:absolute;inset:-4%;background:url('assets/lz/ocean.webp') center/cover;filter:saturate(1.15) brightness(.55);z-index:-2;animation:drift 40s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 0,rgba(5,13,20,.55) 55%,var(--bg) 100%),linear-gradient(transparent 60%,var(--bg));z-index:-1}
+@keyframes drift{to{transform:scale(1.08) translate(-1.5%,1%)}}
+.logo{width:min(200px,42vw);filter:drop-shadow(0 0 40px rgba(255,138,42,.55));animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.kick{font:600 13px 'Chakra Petch',sans-serif;letter-spacing:.35em;color:var(--cy);text-transform:uppercase;margin-top:14px}
+h1{font-size:clamp(44px,9vw,110px);line-height:.95;margin:10px 0 8px;text-transform:uppercase;background:linear-gradient(180deg,#fff 30%,#ffc38a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 60px rgba(255,138,42,.25)}
+.tag{font-size:clamp(16px,2.2vw,22px);color:#cfe3ea;max-width:720px;margin:0 auto}
+.pitch{max-width:760px;margin:18px auto 0;color:#dfeef2;font-size:17px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:15px 28px;font:700 15px 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border:0;cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);transition:.2s}
+.btn.pri{background:linear-gradient(135deg,#ffb067,var(--or));color:#160800;box-shadow:0 0 30px rgba(255,138,42,.5)}.btn.pri:hover{filter:brightness(1.1)}
+.btn.gh{background:rgba(67,214,232,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(67,214,232,.6)}.btn.gh:hover{background:rgba(67,214,232,.22)}
+.draft{position:fixed;top:12px;left:50%;translate:-50% 0;z-index:9;white-space:nowrap;background:#ffb067;color:#160800;font:700 12px 'Chakra Petch',sans-serif;letter-spacing:.14em;padding:6px 14px;border-radius:99px}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;max-width:1000px;margin:-30px auto 0;padding:0 20px;position:relative}
+.stat{flex:1 1 150px;text-align:center;padding:18px 10px;background:rgba(10,26,38,.85);border:1px solid rgba(67,214,232,.25);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.stat b{display:block;font:700 34px 'Chakra Petch',sans-serif;color:var(--or)}.stat span{font:600 11px 'Chakra Petch',sans-serif;letter-spacing:.2em;color:var(--mut);text-transform:uppercase}
+section.blk{max-width:1100px;margin:0 auto;padding:80px 20px 0}
+.eyebrow{font:600 12px 'Chakra Petch',sans-serif;letter-spacing:.3em;color:var(--cy);text-transform:uppercase}
+h2{font-size:clamp(28px,4.5vw,46px);margin:6px 0 20px;text-transform:uppercase}
+.story{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.story div{padding:16px 18px;background:rgba(255,255,255,.04);border-left:3px solid var(--or)}.story em{display:block;font:700 11px 'Chakra Petch',sans-serif;letter-spacing:.2em;color:var(--cy);font-style:normal;text-transform:uppercase}
+.trailer{position:relative;aspect-ratio:16/9;width:100%;border:0;box-shadow:0 0 0 1px rgba(67,214,232,.35),0 30px 80px rgba(0,0,0,.6)}
+.gal{columns:3 260px;column-gap:12px}.gal a{display:block;margin-bottom:12px;break-inside:avoid;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px rgba(67,214,232,.2)}
+.gal img{display:block;width:100%;transition:.4s}.gal a:hover img{transform:scale(1.05)}
+.credits{text-align:center;padding-bottom:40px}
+.roll{position:relative;height:70vh;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
+.rollin{position:absolute;left:0;right:0;top:100%;animation:roll var(--dur,40s) linear infinite}
+.roll:hover .rollin{animation-play-state:paused}
+@keyframes roll{to{transform:translateY(calc(-100% - 70vh))}}
+.cr{margin:0 auto 42px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cr img{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:top;border:3px solid rgba(67,214,232,.6);box-shadow:0 0 30px rgba(67,214,232,.35);background:#0b1a26}
+.cr small{font:600 12px 'Chakra Petch',sans-serif;letter-spacing:.24em;color:var(--cy);text-transform:uppercase}.cr b{font:700 28px 'Chakra Petch',sans-serif;letter-spacing:.06em}.cr i{font-style:normal;color:var(--mut);font-size:13px;max-width:520px}
+.crew{margin:10px auto 0;color:#cfe3ea;font-size:15px}
+footer{text-align:center;padding:60px 20px 40px;color:var(--mut);font-size:13px}footer img{height:34px;opacity:.85;display:block;margin:0 auto 8px}
+.wait{min-height:100vh;display:grid;place-items:center;text-align:center;padding:20px}.wait p{color:var(--mut)}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:grid;place-items:center;z-index:20;cursor:zoom-out}.lb img{max-width:94vw;max-height:90vh}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div id="app" class="wait"><div><img class="logo" src="assets/nexus/portal_levelzero.webp" alt=""><p class="kick">Loading the showcase…</p></div></div>
+<script>
+(async () => {
+  const EVENT = 'EVT-LVLZERO1', URL0 = 'https://nyqqfzdxzelweyztqoad.supabase.co';
+  const sb = window.supabase.createClient(URL0, 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4', { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'zp-exams-auth' } });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const img = (p) => !p ? '' : p.startsWith('gh:') ? p.slice(3) : /^https?:/.test(p) ? p : URL0 + '/storage/v1/object/public/portal-media/' + p;
+  const yt = (u) => { const m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || ''); return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0' : null; };
+  const app = document.getElementById('app');
+  const { data: S, error } = await sb.rpc('prod_lz_showcase', { p_event: EVENT });
+  if (error || !S?.ok) { app.innerHTML = '<div><img class="logo" src="assets/nexus/portal_levelzero.webp" alt=""><h1>Level Zero</h1><p>' + esc(S?.error || 'The showcase opens soon.') + '</p><p class="kick">ZICA Pune · Unreal batch</p></div>'; return; }
+  document.title = (S.title || 'Level Zero') + ' · ZICA Pune showcase';
+  const st = S.story || {}, C = S.credits || [], G = (S.gallery || []).filter(Boolean), T = yt(S.trailer);
+  app.className = '';
+  app.innerHTML = (S.draft ? '<div class="draft">DRAFT · ONLY FACULTY CAN SEE THIS</div>' : '') +
+    '<header class="hero"><div class="bg"></div><div><img class="logo" src="assets/nexus/portal_levelzero.webp" alt=""><div class="kick">ZICA Pune · Unreal batch presents</div><h1>' + esc(S.title || 'Level Zero') + '</h1>' +
+    '<p class="tag">' + esc(S.tagline || '') + '</p>' + (S.pitch ? '<p class="pitch">' + esc(S.pitch) + '</p>' : '') +
+    '<div class="cta">' + (S.play ? '<a class="btn pri" href="' + esc(S.play) + '" target="_blank" rel="noopener">▶ Play the game</a>' : '') + (S.trailer ? '<a class="btn gh" href="' + (T ? '#trailer' : esc(S.trailer)) + '"' + (T ? '' : ' target="_blank" rel="noopener"') + '>Watch the trailer</a>' : '') + '<a class="btn gh" href="#credits">The team</a></div></div></header>' +
+    '<div class="stats">' + [['devs', 'Developers'], ['ideas', 'Ideas pitched'], ['builds', 'Playtest builds'], ['bugs', 'Bugs squashed'], ['hours', 'Hours of work']].filter(([k]) => +S.stats[k] > 0).map(([k, n]) => '<div class="stat"><b data-n="' + (+S.stats[k]) + '">0</b><span>' + n + '</span></div>').join('') + '</div>' +
+    (T ? '<section class="blk" id="trailer"><div class="eyebrow">Trailer</div><h2>See it move</h2><iframe class="trailer" src="' + T + '" title="Trailer" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></section>' : '') +
+    (st.title ? '<section class="blk"><div class="eyebrow">The story</div><h2>' + esc(st.title) + '</h2><div class="story">' + [['Hero', st.hero], ['World', st.world], ['Goal', st.goal], ['Genre', (st.genres || []).join(' · ')]].filter((r) => r[1]).map((r) => '<div><em>' + r[0] + '</em>' + esc(r[1]) + '</div>').join('') + '</div></section>' : '') +
+    (G.length ? '<section class="blk"><div class="eyebrow">From the production</div><h2>Made in Unreal</h2><div class="gal">' + G.map((p) => '<a href="' + esc(img(p)) + '"><img loading="lazy" src="' + esc(img(p)) + '" alt=""></a>').join('') + '</div></section>' : '') +
+    '<section class="blk credits" id="credits"><div class="eyebrow">Credits</div><h2>The team</h2>' + (S.crew ? '<p class="crew">' + esc(S.crew) + '</p>' : '') +
+    '<div class="roll" style="--dur:' + Math.max(20, C.length * 6) + 's"><div class="rollin">' + C.map((c) => '<div class="cr"><img src="assets/lz/avp' + (+c.hero || 0) + '.webp" alt="" onerror="this.style.visibility=\'hidden\'"><small>' + esc(c.role || 'Game developer') + '</small><b>' + esc(c.name) + '</b>' + ((c.built || []).length ? '<i>' + (c.built || []).map(esc).join(' · ') + '</i>' : '') + '</div>').join('') +
+    '<div class="cr"><small>Made at</small><b>ZICA Pune · Kothrud</b></div></div></div></section>' +
+    '<footer><img src="assets/nexus/portal_levelzero.webp" alt="">Level Zero · ZICA Pune Production Portal</footer>';
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const el = e.target, n = +el.dataset.n, t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); io.unobserve(el); }));
+  document.querySelectorAll('[data-n]').forEach((e) => io.observe(e));
+  document.querySelectorAll('.gal a').forEach((a) => a.onclick = (e) => { e.preventDefault(); const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = '<img src="' + a.href + '" alt="">'; d.onclick = () => d.remove(); document.body.appendChild(d); });
+})();
+</script>
+</body>
+</html>

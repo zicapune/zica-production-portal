@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=37';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=38';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -295,7 +295,7 @@ const LIVE = { t: [] };
 function stopLive() { if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } if (LIVE.lz) { LIVE.lz(); LIVE.lz = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
-const pubUrl = (path) => `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
+const pubUrl = (path) => /^gh:/.test(path) ? path.slice(3) : /^https?:/.test(path) ? path : `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
 
 let SRVOFF = 0;
 const firstName = (n) => String(n || '').split(/\s+/)[0] || '';
@@ -598,12 +598,21 @@ async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
 }
+const LZ_TABS = [['prod', '🎯 Milestones · builds · bugs'], ['gdd', '📜 Game Design Doc'], ['daily', '🗓 Daily wall'], ['show', '🎬 Credits & showcase']];
+const lzAgo = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : lzDay(t); };
+const lzAva = (h) => `<img class="lzava" src="assets/lz/avp${+h || 0}.webp" alt="" onerror="this.style.visibility='hidden'">`;
 async function lzP3Init(id, staff) {
-  const box = $('#lzP3'); if (!box) return;
+  const root = $('#lzP3'); if (!root) return;
+  let TAB = (() => { try { return sessionStorage.getItem('lz-tab') || 'prod'; } catch (e) { return 'prod'; } })();
+  root.innerHTML = `<nav class="lztabs">${LZ_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="lzPane"></div>`;
+  const box = $('#lzPane', root);
+  const tabs = { prod: () => load(), gdd: () => lzGdd(id, staff, box), daily: () => lzDaily(id, staff, box), show: () => lzShow(id, staff, box) };
+  root.querySelector('.lztabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; try { sessionStorage.setItem('lz-tab', TAB); } catch (er) { /* fine */ } root.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); box.innerHTML = '<p class="muted" style="padding:14px">Loading…</p>'; box.dataset.tab = TAB; tabs[TAB](); });
+  box.dataset.tab = TAB;
   let D = null, F = 'all';
   const ro = () => { if (PREVIEW) { toast('Preview only. Nothing is saved.'); return true; } return false; };
   const call = async (fn, a) => { if (ro()) return null; const { data, error } = await sb.rpc(fn, a); if (error || !data?.ok) { toast(data?.error || 'That did not work. Please try again.'); return null; } return data; };
-  const load = async () => { const { data, error } = await sb.rpc('prod_lz_p3', { p_event: id }); if (error || !data?.ok) { box.innerHTML = ''; return; } D = data; paint(); };
+  let load = async () => { const { data, error } = await sb.rpc('prod_lz_p3', { p_event: id }); if (error || !data?.ok) { box.innerHTML = ''; return; } D = data; paint(); };
   const admin = () => D.cap === 'admin', can = () => ['student', 'faculty', 'admin'].includes(D.cap);
   function paint() {
     const M = D.milestones.filter((m) => m.due), T = D.today, first = M[0]?.due || T, last = M[M.length - 1]?.due || T, span = Math.max(1, lzDiff(last, first));
@@ -700,13 +709,115 @@ async function lzP3Init(id, staff) {
     });
   }
   box.addEventListener('click', async (e) => {
+    if (box.dataset.tab !== 'prod') return;
     const t = e.target.closest('[data-ms-edit],[data-ms],[data-b-add],[data-b-del],[data-bug-for],[data-bug-add],[data-bug],[data-f]'); if (!t || !D) return;
     if (t.matches('[data-ms-edit]')) msEdit(); else if (t.matches('[data-ms]')) msOpen(t.dataset.ms); else if (t.matches('[data-b-add]')) buildAdd();
     else if (t.matches('[data-b-del]')) { if (confirm('Remove this build from the list? (The file stays in Drive.)') && await call('prod_lz_build_delete', { p_event: id, p_id: +t.dataset.bDel })) load(); }
     else if (t.matches('[data-bug-for]')) bugAdd(t.dataset.bugFor); else if (t.matches('[data-bug-add]')) bugAdd(''); else if (t.matches('[data-bug]')) bugOpen(t.dataset.bug);
     else if (t.matches('[data-f]')) { F = t.dataset.f; paint(); }
   });
-  load();
+  const _load = load; load = async () => { if (box.dataset.tab === 'prod') return _load(); };
+  tabs[TAB]();
+}
+/* Phase 4 · Game Design Doc */
+async function lzGdd(id, staff, box) {
+  const { data: G, error } = await sb.rpc('prod_lz_gdd', { p_event: id });
+  if (box.dataset.tab !== 'gdd') return;
+  if (error || !G?.ok) { box.innerHTML = '<p class="muted">The design doc could not load.</p>'; return; }
+  const can = ['student', 'faculty', 'admin'].includes(G.cap), done = G.sections.filter((x) => (x.body || '').trim()).length, locked = G.sections.filter((x) => x.locked).length;
+  const st = G.story, cats = { env: 'Environment', chr: 'Characters', prp: 'Props', bp: 'Blueprints', lfx: 'Lighting & VFX', ui: 'UI', sty: 'Style' };
+  box.innerHTML = `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
+    <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
+    <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
+    <div class="gddgrid">${G.sections.map((x) => `<section class="card gsec ${x.locked ? 'locked' : ''} ${(x.body || '').trim() ? '' : 'empty'}" data-k="${esc(x.key)}">
+      <div class="gst"><b>${esc(x.title)}</b>${x.locked ? '<span class="glk">🔒 AGREED</span>' : ''}</div>
+      ${(x.body || '').trim() ? `<div class="gbody">${esc(x.body)}</div>` : `<p class="ghint">${esc(x.hint || '')}</p>`}
+      ${x.key === 'story' ? (st ? `<div class="gstory"><span>${st.locked ? '🔥 LOCKED AT THE CAMPFIRE' : '🔥 MOST LOVED CAMPFIRE STORY'} · by ${esc(st.by || '')}</span><b>${esc(st.title || '')}</b><small>${[['Hero', st.hero], ['World', st.world], ['Goal', st.goal], ['Wall', st.wall], ['Twist', st.twist], ['Ending', st.ending]].filter((r) => r[1]).map((r) => `<em>${r[0]}</em> ${esc(r[1])}`).join('<br>')}</small></div>` : '<div class="gstory"><span>🔥 NO CAMPFIRE STORY YET</span><small>Tell one at the Story Campfire on the Idea Map.</small></div>') : ''}
+      <div class="gft"><small>${x.by ? `${esc(x.by)} · ${esc(lzAgo(x.at))}` : 'not written yet'}${x.edits ? ` · ${x.edits} earlier version${x.edits > 1 ? 's' : ''}` : ''}</small><span>
+        ${x.edits ? `<button class="btn sm ghost" data-gh="${esc(x.key)}">🕘</button>` : ''}${staff ? `<button class="btn sm ghost" data-gl="${esc(x.key)}">${x.locked ? '🔓 Unlock' : '🔒 Agree'}</button>` : ''}${can && (!x.locked || staff) ? `<button class="btn sm pri" data-ge="${esc(x.key)}">✎ ${(x.body || '').trim() ? 'Edit' : 'Write'}</button>` : ''}</span></div></section>`).join('')}
+    <section class="card gsec gauto"><div class="gst"><b>Asset list</b><span class="glk auto">AUTO</span></div>
+      <p class="ghint">Fills itself from greenlit ideas and production assets.</p>
+      ${G.assets.length ? `<div class="glist">${G.assets.map((a) => `<div><b>${esc(a.name)}</b><small>${esc(a.cat || '')} · ${esc(a.stage || a.status || '')}${a.crew ? ' · ' + esc(a.crew) : ''}${a.due ? ' · due ' + esc(lzDay(a.due)) : ''}</small></div>`).join('')}</div>` : ''}
+      ${G.ideas.length ? `<p class="gsub">Greenlit ideas</p><div class="glist">${G.ideas.map((i) => `<div><b>${esc(i.title)}</b><small>${esc(cats[i.cat] || i.cat || '')} · ${esc(i.by || '')}</small></div>`).join('')}</div>` : ''}
+      ${!G.assets.length && !G.ideas.length ? '<p class="muted">Nothing greenlit yet. Approve ideas on the Idea Map and they appear here.</p>' : ''}</section></div>`;
+  const sec = (k) => G.sections.find((x) => x.key === k);
+  const save = async (k, body) => { if (PREVIEW) return toast('Preview only. Nothing is saved.'); const { data } = await sb.rpc('prod_lz_gdd_save', { p_event: id, p_key: k, p_body: body }); if (!data?.ok) { toast(data?.error || 'Could not save.'); return false; } toast('Saved. Every earlier version is kept.'); lzGdd(id, staff, box); return true; };
+  box.onclick = async (e) => {
+    if (box.dataset.tab !== 'gdd') return;
+    const ed = e.target.closest('[data-ge]'), lk = e.target.closest('[data-gl]'), hi = e.target.closest('[data-gh]');
+    if (ed) { const x = sec(ed.dataset.ge); modal(`<span class="eyebrow">GAME DESIGN DOC</span><h3>${esc(x.title)}</h3><p class="muted" style="margin:0 0 8px">${esc(x.hint || '')}</p><textarea class="in gta" rows="12" maxlength="6000">${esc(x.body || '')}</textarea>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Save</button></div>`, (o, close) => { const ta = $('.gta', o); setTimeout(() => ta.focus(), 50); $('[data-go]', o).onclick = async () => { if (await save(x.key, ta.value)) close(); }; }); }
+    if (lk) { if (PREVIEW) return toast('Preview only. Nothing is saved.'); const x = sec(lk.dataset.gl); const { data } = await sb.rpc('prod_lz_gdd_lock', { p_event: id, p_key: x.key, p_on: !x.locked }); if (data?.ok) lzGdd(id, staff, box); else toast(data?.error || 'Could not change.'); }
+    if (hi) { const x = sec(hi.dataset.gh); const { data } = await sb.rpc('prod_lz_gdd_history', { p_event: id, p_key: x.key });
+      modal(`<span class="eyebrow">EARLIER VERSIONS</span><h3>${esc(x.title)}</h3><div class="ghist">${(data?.items || []).map((v, i) => `<div><small>${esc(v.by)} · ${esc(lzAgo(v.at))}</small><p>${esc(v.body || '(empty)')}</p>${(!x.locked || staff) && v.body ? `<button class="btn sm" data-r="${i}">↺ Bring this back</button>` : ''}</div>`).join('') || '<p class="muted">No earlier versions.</p>'}</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-x>Close</button></div>`,
+        (o, close) => o.addEventListener('click', async (ev) => { const r = ev.target.closest('[data-r]'); if (r && await save(x.key, data.items[+r.dataset.r].body)) close(); })); }
+  };
+}
+/* Phase 4 · Daily review wall */
+async function lzDaily(id, staff, box, days = 7) {
+  const { data: W, error } = await sb.rpc('prod_lz_daily', { p_event: id, p_days: days });
+  if (box.dataset.tab !== 'daily') return;
+  if (error || !W?.ok) { box.innerHTML = '<p class="muted">The daily wall could not load.</p>'; return; }
+  const mine = W.posts.find((p) => p.mine && p.day === W.today), canPost = ['student', 'faculty', 'admin'].includes(W.cap) && !staff;
+  const byDay = {}; W.posts.forEach((p) => (byDay[p.day] = byDay[p.day] || []).push(p));
+  const dayName = (d) => { const n = lzDiff(W.today, d); return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : lzDay(d); };
+  const RV = { good: ['✅', 'Good work'], redo: ['🔁', 'Redo'], seen: ['👁', 'Seen'] };
+  box.innerHTML = `${canPost ? `<section class="card dme ${mine ? 'posted' : ''}"><div class="lzh"><span class="eyebrow">MY DAILY · ${esc(lzDay(W.today).toUpperCase())}</span>${mine ? `<span class="dok">${mine.review ? RV[mine.review][0] + ' ' + RV[mine.review][1] : '✓ Posted'}</span>` : '<span class="dnew">NOT POSTED YET</span>'}</div>
+      ${mine?.review === 'redo' ? `<p class="dredo">🔁 ${esc(mine.rby || 'Faculty')}: ${esc(mine.note || 'Please redo and post again.')}</p>` : ''}
+      <div class="dform"><label class="fl">What I did today *<textarea class="in" id="dD" rows="2" maxlength="1500" placeholder="Modelled the cryo door, UVs half done">${esc(mine?.did || '')}</textarea></label>
+      <label class="fl">Next<input class="in" id="dN" maxlength="600" value="${esc(mine?.next || '')}" placeholder="Finish UVs, start texturing"></label>
+      <label class="fl">Anything stopping you?<input class="in" id="dB" maxlength="600" value="${esc(mine?.blocker || '')}" placeholder="Leave empty if nothing"></label>
+      <div class="row wrapx" style="gap:8px;align-items:center"><label class="btn upBtn">📸 ${mine?.shot ? 'Change the' : 'Add a'} screenshot from Unreal / Maya<input type="file" id="dF" accept="image/*" hidden></label><small class="muted" id="dFn">${mine?.shot ? 'picture attached' : ''}</small><span style="flex:1"></span><button class="btn pri" id="dGo">${mine ? 'Update my daily' : 'Post my daily'}</button></div></div></section>` : ''}
+    ${staff && W.missing ? `<section class="card dmiss"><span class="eyebrow">NOT POSTED TODAY · ${W.missing.length}</span><div>${W.missing.map((n) => `<span class="chip">${esc(n)}</span>`).join('') || '<b>Everyone posted. 🎉</b>'}</div></section>` : ''}
+    <section class="card dwall"><div class="lzh"><span class="eyebrow">DAILY WALL · LAST ${days} DAYS · ${W.posts.length} POSTS</span><span class="row" style="gap:6px"><button class="chip ${days === 7 ? 'on' : ''}" data-days="7">7 days</button><button class="chip ${days === 30 ? 'on' : ''}" data-days="30">30 days</button></span></div>
+      ${Object.keys(byDay).length ? Object.entries(byDay).map(([d, ps]) => `<p class="dday">${esc(dayName(d))} <small>${ps.length} post${ps.length > 1 ? 's' : ''}</small></p><div class="dgrid">${ps.map((p) => `<article class="dpost rv-${p.review || 'none'}" data-id="${p.id}">
+        <header>${lzAva(p.hero)}<div><b>${esc(p.name)}</b><small>${esc(lzAgo(p.at))}</small></div>${p.review ? `<span class="rvb" title="${esc(p.rby || '')}">${RV[p.review][0]}</span>` : ''}${p.showcase ? '<span class="rvb sc" title="In the showcase">⭐</span>' : ''}</header>
+        ${p.shot ? `<a class="dshot" href="${esc(pubUrl(p.shot))}" target="_blank" rel="noopener" style="background-image:url('${esc(pubUrl(p.shot))}')"></a>` : ''}
+        <p>${esc(p.did)}</p>${p.next ? `<p class="dnx"><em>Next</em> ${esc(p.next)}</p>` : ''}${p.blocker ? `<p class="dbl"><em>Stuck</em> ${esc(p.blocker)}</p>` : ''}${p.note ? `<p class="dnote"><em>${esc(p.rby || 'Faculty')}</em> ${esc(p.note)}</p>` : ''}
+        ${staff ? `<footer><button class="btn sm ${p.review === 'good' ? 'pri' : ''}" data-rv="good">✅ Good</button><button class="btn sm ${p.review === 'redo' ? 'pri' : ''}" data-rv="redo">🔁 Redo</button>${p.shot ? `<button class="btn sm ${p.showcase ? 'pri' : 'ghost'}" data-sc>⭐ Showcase</button>` : ''}</footer>` : ''}</article>`).join('')}</div>`).join('')
+        : '<p class="muted">Nobody has posted yet. One short post a day: what you did, a screenshot, what is next. Faculty review it here.</p>'}</section>`;
+  let shot = null; const fi = $('#dF', box); if (fi) fi.onchange = () => { shot = fi.files[0] || null; $('#dFn', box).textContent = shot ? shot.name : ''; };
+  const go = $('#dGo', box); if (go) go.onclick = async () => {
+    if (PREVIEW) return toast('Preview only. Nothing is saved.'); const did = $('#dD', box).value.trim(); if (!did) return toast('Write what you did today.'); go.disabled = true;
+    let path = null; if (shot) { try { const blob = await lzShrink(shot); path = `lz/${id}/day_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}.jpg`; const { error: er } = await sb.storage.from('portal-media').upload(path, blob, { contentType: 'image/jpeg' }); if (er) throw er; } catch (er) { path = null; toast('The picture did not upload; posting without it.'); } }
+    const { data } = await sb.rpc('prod_lz_daily_post', { p_event: id, p_post: { did, next: $('#dN', box).value, blocker: $('#dB', box).value, shot: path } });
+    if (!data?.ok) { go.disabled = false; return toast(data?.error || 'Could not post.'); } toast('Posted. Faculty will review it.'); lzDaily(id, staff, box, days);
+  };
+  box.onclick = async (e) => {
+    if (box.dataset.tab !== 'daily') return;
+    const dd = e.target.closest('[data-days]'); if (dd) return lzDaily(id, staff, box, +dd.dataset.days);
+    const rv = e.target.closest('[data-rv],[data-sc]'); if (!rv) return; if (PREVIEW) return toast('Preview only. Nothing is saved.');
+    const p = W.posts.find((x) => String(x.id) === rv.closest('[data-id]').dataset.id);
+    const send = async (a) => { const { data } = await sb.rpc('prod_lz_daily_review', a); if (!data?.ok) return toast(data?.error || 'Could not save.'); lzDaily(id, staff, box, days); };
+    if (rv.matches('[data-sc]')) return send({ p_event: id, p_id: p.id, p_review: null, p_note: null, p_showcase: !p.showcase });
+    if (rv.dataset.rv === 'good') return send({ p_event: id, p_id: p.id, p_review: p.review === 'good' ? '' : 'good', p_note: null });
+    modal(`<span class="eyebrow">DAILY WALL</span><h3>Ask ${esc(p.name)} to redo</h3><label class="fl">What should change? (they get an e-mail)<input class="in" id="rN" maxlength="400" placeholder="Show the door in Unreal with lighting, not only in Maya"></label>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" data-x>Cancel</button><button class="btn pri" data-go>Send</button></div>`, (o, close) => { $('[data-go]', o).onclick = async () => { close(); send({ p_event: id, p_id: p.id, p_review: 'redo', p_note: $('#rN', o).value }); }; });
+  };
+}
+/* Phase 4 · Credits and showcase */
+async function lzShow(id, staff, box) {
+  const { data: S, error } = await sb.rpc('prod_lz_show_get', { p_event: id });
+  if (box.dataset.tab !== 'show') return;
+  if (error || !S?.ok) { box.innerHTML = '<p class="muted">The showcase could not load.</p>'; return; }
+  const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'showcase.html', ad = S.admin;
+  box.innerHTML = `<section class="card shhead"><div class="lzh"><span class="eyebrow">SHOWCASE PAGE · ${S.published ? '<b class="pub">LIVE FOR EVERYONE</b>' : 'NOT PUBLISHED YET'}</span><a class="btn sm pri" href="showcase.html" target="_blank" rel="noopener">Open the showcase ↗</a></div>
+      <p class="muted">${S.published ? 'Anyone with the link can see it, no sign-in needed: ' + esc(url) : 'Only faculty can open it now (as a draft). When the game is ready, the Academic Head publishes it and you share the link.'} It shows names and roles only, never e-mail addresses.</p>
+      ${ad ? `<div class="shform"><label class="fl">Game title<input class="in" id="sT" maxlength="60" value="${esc(S.title || '')}"></label><label class="fl">Tagline<input class="in" id="sG" maxlength="140" value="${esc(S.tagline || '')}"></label>
+        <label class="fl">Trailer (YouTube or Drive link)<input class="in" id="sV" value="${esc(S.trailer || '')}" placeholder="https://"></label><label class="fl">Play / download link<input class="in" id="sP" value="${esc(S.play || '')}" placeholder="https://"></label>
+        <label class="fl" style="grid-column:1/-1">Crew line (mentors, thanks)<input class="in" id="sC" maxlength="300" value="${esc(S.crew || '')}" placeholder="Mentor: Mr. Chetan Nikam · Academic Head: Chaitanya Jadkar"></label></div>
+        <div class="row wrapx" style="gap:10px;align-items:center;justify-content:space-between"><label class="shpub"><input type="checkbox" id="sPub" ${S.published ? 'checked' : ''}> Published: anyone with the link can see it</label><button class="btn pri" id="sGo">Save showcase</button></div>` : ''}
+      <p class="muted" style="margin-top:8px">Gallery: greenlit idea art + daily-wall screenshots faculty marked ⭐ (${S.shots} so far).</p></section>
+    <section class="card roll"><span class="eyebrow">CREDITS · ${S.credits.filter((c) => !c.hidden).length} DEVELOPERS</span>
+      <div class="rgrid">${S.credits.map((c) => `<div class="rc ${c.hidden ? 'hid' : ''}" data-k="${esc(c.k)}">${lzAva(c.hero)}<div><b>${esc(c.name)}</b>${ad ? `<input class="in rrole" value="${esc(c.role || '')}" placeholder="${esc(c.auto || 'Game developer')}">` : `<small>${esc(c.role)}</small>`}
+        <small>${c.built.length ? 'Built: ' + c.built.map(esc).join(', ') : `${c.ideas} idea${c.ideas === 1 ? '' : 's'}${c.greenlit ? ' · ' + c.greenlit + ' greenlit' : ''}`}</small></div>${ad ? `<label class="rhide" title="Hide from the credits"><input type="checkbox" ${c.hidden ? 'checked' : ''}> hide</label>` : ''}</div>`).join('') || '<p class="muted">Credits fill in as students join Level Zero.</p>'}</div></section>`;
+  const go = $('#sGo', box); if (go) go.onclick = async () => {
+    if (PREVIEW) return toast('Preview only. Nothing is saved.');
+    const meta = { title: $('#sT', box).value, tagline: $('#sG', box).value, trailer: $('#sV', box).value.trim(), play: $('#sP', box).value.trim(), crew: $('#sC', box).value, published: $('#sPub', box).checked,
+      credits: [...box.querySelectorAll('.rc')].map((r) => ({ k: r.dataset.k, role: $('.rrole', r)?.value || '', hidden: !!$('.rhide input', r)?.checked })) };
+    if (meta.published && !S.published && !confirm('Publish the showcase? Anyone with the link will see the game, the names and roles of the students who are not hidden.')) return;
+    const { data } = await sb.rpc('prod_lz_show_save', { p_event: id, p_meta: meta }); if (!data?.ok) return toast(data?.error || 'Could not save.'); toast('Showcase saved.'); lzShow(id, staff, box);
+  };
 }
 function lzProof(id, asset, stage, go) {
   modal(`<div class="lzproof"><span class="eyebrow">UNREAL PROOF</span><h3>Show “${esc(stage)}” working in Unreal</h3>
@@ -1644,7 +1755,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=37'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=38'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop;
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
