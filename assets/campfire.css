@@ -224,3 +224,16 @@
 #cfo .fc em{position:absolute;left:8px;top:5px;font:800 10px Inter,sans-serif;font-style:normal;color:var(--mut)}#cfo .fc em.crown{color:#1a0b00;background:var(--gold);padding:1px 6px}
 #cfo .fc span{font-size:13.5px;line-height:1.4}#cfo .fc small{font-size:11px;color:var(--mut)}#cfo .fc b{font:600 11px Inter,sans-serif;color:var(--gold);display:flex;gap:6px;width:100%}#cfo .fc b u{margin-left:auto;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);padding:0 6px}
 @media (max-width:760px){#cfo .fslots{grid-template-columns:repeat(3,minmax(0,1fr))}#cfo .fc{width:190px}#cfo .cf-hb .forgeb{padding:0 8px}}
+/* v45: times, alternatives, edit, size control */
+#cfo time{font:500 11px Inter,sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0}
+#cfo .by time{align-self:center}
+#cfo .btw{display:grid;gap:4px}
+#cfo .alts{display:grid;gap:4px;margin-left:44px}
+#cfo .alt{display:flex;gap:8px;align-items:center;padding:6px 9px;background:rgba(255,207,90,.06);border-left:2px dashed var(--gold)}
+#cfo .alt>span{flex:1;min-width:0;font-size:13px}#cfo .alt b{font-weight:600;color:#fff}#cfo .alt small{display:block;font-size:11px;color:var(--mut)}
+#cfo .alt .pv{display:flex;gap:3px;flex:none}#cfo .alt .pv button{padding:3px 6px;font-size:12px;min-width:30px}
+#cfo .altin{display:flex;gap:6px;margin-left:44px}#cfo .altin input{flex:1}
+#cfo .cf-z{display:flex;gap:4px}#cfo .cf-z .cb{min-width:38px;padding:0 10px;font-size:18px}
+#cfo .cf-dw,#cfo .cf-bw,#cfo .cf-sw{zoom:var(--uz,1)}
+#cfo .cf-idea{width:clamp(150px,22vh,228px)}#cfo .cf-idea img{height:clamp(84px,12.5vh,128px)}
+@media (max-width:700px){#cfo .alts,#cfo .altin{margin-left:0}#cfo .alt{flex-wrap:wrap}#cfo .cf-z{display:none}}

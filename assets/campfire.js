@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=44';
+const V = 'v=45';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -17,6 +17,8 @@ const PNAME = { world: 'World', hero: 'The hero', goal: 'Wants', wall: 'In the w
 const TITLES = ['The Last Signal', 'Roots of the Machine', 'Floor Zero', 'The Quiet Reactor', 'Neon Tide', 'Echo Station', 'The Seed Vault', 'Lights Out'];
 const REACT = [[1, '💗', 'Love it', 'up'], [2, '〜', 'Maybe', 'may'], [-1, '✎', 'Change it', 'down'], [-2, '✕', 'Drop it', 'rej']];
 const score = (q) => (q ? 2 * (q.up || 0) + (q.may || 0) - (q.down || 0) - 2 * (q.rej || 0) : 0);
+const when = (t) => { if (!t) return ''; const d = new Date(t), n = new Date(), tm = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase(), y = new Date(n); y.setDate(n.getDate() - 1);
+  return d.toDateString() === n.toDateString() ? tm + ' · today' : d.toDateString() === y.toDateString() ? tm + ' · yesterday' : tm + ' · ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
 const NAMES = ['Mira', 'Arjun', 'Kavya', 'Rio', 'Zane', 'Isha', 'Kai', 'Noor'];
 // a free-text description, arranged into short points automatically
 const points = (t) => { const L = String(t || '').split(/\n+/).map((x) => x.replace(/^\s*[-•*\d.)]+\s*/, '').trim()).filter(Boolean);
@@ -63,7 +65,7 @@ export async function openCampfire(ctx) {
   <div class="cf-scene"><div class="cf-bg"></div><div class="cf-night"></div><div class="cf-warm"></div>
     <canvas class="cf-links"></canvas><img class="cf-pit" src="assets/lz/campfire_pit.webp" alt=""><canvas class="cf-fire"></canvas>
     <div class="cf-lans"></div><canvas class="cf-fx"></canvas><div class="cf-front"></div></div>
-  <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
+  <header class="cf-top"><button class="cb" data-back>‹ Level Zero</button><div class="cf-brand"><h1>STORY <b>CAMPFIRE</b></h1><p>Ideas feed the fire · the fire becomes our story</p></div><span class="cf-hb"><span class="cf-z"><button class="cb" data-z="-1" aria-label="Smaller">−</button><button class="cb" data-z="1" aria-label="Bigger">+</button></span><button class="cb forgeb" data-forge>⚗ Story Forge</button><button class="cb pri" data-tell>✦ Tell a story</button></span></header>
   <div class="cf-bw"><button class="cf-banner cp" data-banner></button></div>
   <div class="cf-dw"><div class="cf-dock cp"><div class="cf-meter"><b class="lvl"></b><div class="bar"></div><small></small></div><div class="cf-ideas"></div></div></div>
   <div class="cf-ov" data-ov="read"><div class="cf-sw"><article class="cf-sheet cp"></article></div></div>
@@ -152,27 +154,30 @@ export async function openCampfire(ctx) {
   $('.cf-ideas').addEventListener('pointerleave', () => { HOT = null; paintHot(); });
 
   /* ---------- reader ---------- */
-  let REP = null, PART = null;   // reply target / part the next comment is about
+  let REP = null, PART = null, ALT = null;   // reply target / part the next comment is about
   function openStory(s, quiet) {
-    if (!quiet || (cur && cur.id !== s.id)) { REP = null; PART = null; }
+    if (!quiet || (cur && cur.id !== s.id)) { REP = null; PART = null; ALT = null; }
     cur = s; if (!quiet) sfx.open(); const L = lead() === s, p = person(s.key), sh = $('[data-ov="read"] .cf-sheet');
     const can = CAP !== 'viewer', pr = s.parts || {};
+    const rbtn = (pk, q) => REACT.map(([v2, ic, t, key]) => `<button class="cp r${v2}" data-pv="${pk}" data-v="${v2}" aria-pressed="${q.my === v2}" title="${t}">${ic}<small>${q[key] || ''}</small></button>`).join('');
+    const alts = (k) => { const A = (s.alts || []).filter((a) => a.part === k); return (A.length ? `<div class="alts">${A.map((a) => `<div class="alt"><span>💡 <b>${esc(a.text)}</b><small>option by ${esc(a.name)} · ${esc(when(a.at))}</small></span>${can ? `<div class="pv">${rbtn('alt:' + a.id, pr['alt:' + a.id] || {})}${a.mine || staff() ? `<button class="cp" data-adel="${a.id}" title="Remove my option">🗑</button>` : ''}</div>` : ''}</div>`).join('')}</div>` : '')
+      + (can && ALT === k ? `<div class="altin"><input data-ain maxlength="160" placeholder="Your option for ${esc(PNAME[k])}…"><button class="cb pri" data-ago>Add option</button><button class="cb" data-acx>✕</button></div>` : ''); };
     const beat = (k, label, v) => { const q = pr[k] || {}, nc = s.comments.filter((c) => c.part === k).length;
-      if (!v) return `<div class="bt tbd" style="--h:${HUES[PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>❔ Not decided yet</span></div>${can ? `<div class="pv"><button class="cp sug" data-pc="${k}">💡 Suggest one <small>${nc || ''}</small></button></div>` : ''}</div>`;
-      return `<div class="bt" style="--h:${HUES[PARTS.indexOf(k) < 0 ? 6 : PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>${esc(v)}</span>${s.remix && s.remix[k] ? (() => { const o = ST.find((x) => x.id === s.remix[k]); return o ? `<em class="rmx">⚗ from “${esc(o.title)}” by ${esc(o.name)}</em>` : ''; })() : ''}</div>
-        ${can ? `<div class="pv">${REACT.map(([v2, ic, t, key]) => `<button class="cp r${v2}" data-pv="${k}" data-v="${v2}" aria-pressed="${q.my === v2}" title="${t}">${ic}<small>${q[key] || ''}</small></button>`).join('')}<button class="cp" data-pc="${k}" title="Talk about this part">💬<small>${nc || ''}</small></button></div>` : ''}</div>`; };
-    const cm = (c, r) => { const q = person(c.key); return `<div class="c${r ? ' rp' : ''}">${q.hero ? `<img src="assets/lz/avp${q.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(c.name)}</b>${c.part ? `<em class="on">${PICO[c.part]} on ${esc(PNAME[c.part])}</em>` : ''}
+      if (!v) return `<div class="btw"><div class="bt tbd" style="--h:${HUES[PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>❔ Not decided yet</span></div>${can ? `<div class="pv"><button class="cp sug" data-alt="${k}">💡 Suggest one</button><button class="cp" data-pc="${k}" title="Talk about this part">💬<small>${nc || ''}</small></button></div>` : ''}</div>${alts(k)}</div>`;
+      return `<div class="bt" style="--h:${HUES[PARTS.indexOf(k) < 0 ? 6 : PARTS.indexOf(k)]}"><i>${PICO[k]}</i><div class="bx"><b>${label}</b><span>${esc(v)}</span>${s.remix && s.remix[k] ? (() => { const rv = String(s.remix[k]); if (rv[0] === 'a') { const a = ST.flatMap((x) => (x.alts || []).map((y) => ({ ...y, st: x }))).find((y) => 'a' + y.id === rv); return a ? `<em class="rmx">⚗ option by ${esc(a.name)} for “${esc(a.st.title)}”</em>` : ''; } const o = ST.find((x) => x.id === +rv); return o ? `<em class="rmx">⚗ from “${esc(o.title)}” by ${esc(o.name)}</em>` : ''; })() : ''}</div>
+        ${can ? `<div class="pv">${rbtn(k, q)}<button class="cp" data-pc="${k}" title="Talk about this part">💬<small>${nc || ''}</small></button><button class="cp sug" data-alt="${k}" title="Suggest a better option for this part">💡</button></div>` : ''}</div>`.replace(/^/, '<div class="btw">') + alts(k) + '</div>'; };
+    const cm = (c, r) => { const q = person(c.key); return `<div class="c${r ? ' rp' : ''}">${q.hero ? `<img src="assets/lz/avp${q.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(c.name)}</b><time>${esc(when(c.at))}</time>${c.part ? `<em class="on">${PICO[c.part]} on ${esc(PNAME[c.part])}</em>` : ''}
       ${STK.some((x) => x[0] === c.body) ? `<span class="s">${c.body}</span>` : `<p>${esc(c.body)}</p>`}${!r && can ? `<button class="rpl" data-rp="${c.id}" data-who="${esc(c.name)}">↩ Reply</button>` : ''}</div></div>`; };
     const top = s.comments.filter((c) => !c.parent), pts = points(s.descr);
     sh.style.setProperty('--rim', hue(s));
     sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button>${s.sample ? '<p class="kick smp">SAMPLE STORY · ONLY FACULTY AND THE ACADEMIC HEAD SEE THIS · try every button</p>' : ''}${L && !s.sample ? `<p class="kick">${s.locked ? '★ LOCKED BY FACULTY · THE STORY WE ARE BUILDING' : '★ MOST LOVED RIGHT NOW'}</p>` : ''}<h2>${esc(s.title)}</h2>
-      <div class="by">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}<b>${esc(s.name)}</b>${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div>
+      <div class="by">${p.hero ? `<img src="assets/lz/avp${p.hero}.webp" alt="">` : ''}<b>${esc(s.name)}</b><time>${esc(when(s.at))}${s.edited ? ' · edited' : ''}</time>${s.gen.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</div>
       <p class="one">${esc(logline(s))}</p>
       ${pts.length ? `<p class="ah">About this story</p><ul class="dsc">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <p class="ah">The story, part by part · 💗 love · 〜 maybe · ✎ change · ✕ drop · 💬 talk</p><p class="mut sm">The most loved parts from every story go to the ⚗ Story Forge, where anyone can mix them into a new story.</p>
       <div class="beats2">${[['world', 'World', s.world], ['hero', 'The hero', s.hero ? (s.heroName ? `${s.heroName}, ${s.hero}` : cap(s.hero)) : ''], ['goal', 'Wants', s.goal], ['wall', 'In the way', s.wall], ['twist', 'The twist', s.twist], ['end', 'The ending', s.end]].map((x) => beat(...x)).join('')}</div>
       ${s.links.length ? `<p class="ah">Ideas this story grows from</p><div class="links">${s.links.map((id) => { const d = ideas[IDX.get(id)]; return d ? `<figure class="lk" data-ip="${IDX.get(id)}"><img src="${esc(d.thumb)}" alt=""><figcaption>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}<span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span></figcaption></figure>` : ''; }).join('')}</div>` : ''}
-      <p class="ah">The whole story · your reaction</p><div class="reacts">${can ? `<button class="cb l" data-r="1" aria-pressed="${s.my === 1}">♥ Love it <span>${s.love}</span></button><button class="cb" data-r="2" aria-pressed="${s.my === 2}">〜 Maybe <span>${s.may}</span></button><button class="cb" data-r="3" aria-pressed="${s.my === 3}">⊘ Not for us <span>${s.no}</span></button>` : ''}${staff() && !s.sample ? `<button class="cb pri lock" data-lock>${s.locked ? '★ Unlock' : '★ Lock as our story'}</button>` : ''}${s.mine || CAP === 'admin' ? '<button class="cb del" data-del>Remove</button>' : ''}</div>
+      <p class="ah">The whole story · your reaction</p><div class="reacts">${can ? `<button class="cb l" data-r="1" aria-pressed="${s.my === 1}">♥ Love it <span>${s.love}</span></button><button class="cb" data-r="2" aria-pressed="${s.my === 2}">〜 Maybe <span>${s.may}</span></button><button class="cb" data-r="3" aria-pressed="${s.my === 3}">⊘ Not for us <span>${s.no}</span></button>` : ''}${staff() && !s.sample ? `<button class="cb pri lock" data-lock>${s.locked ? '★ Unlock' : '★ Lock as our story'}</button>` : ''}${s.mine || CAP === 'admin' ? '<button class="cb" data-edit>✎ Edit</button><button class="cb del" data-del>Remove</button>' : ''}</div>
       <div class="stk">${STK.map(([e, m]) => `<button class="cp" data-st="${e}" aria-pressed="${s.mySt.includes(e)}" title="${esc(m)}" aria-label="${esc(m)}">${e}<small>${s.st[e] || ''}</small><em>${esc(m)}</em></button>`).join('')}</div>
       <p class="ah">Around the fire · ${s.comments.length} comment${s.comments.length === 1 ? '' : 's'}</p><div class="cm">${top.map((c) => cm(c) + s.comments.filter((r) => r.parent === c.id).map((r) => cm(r, 1)).join('')).join('') || '<p class="mut">Be the first: add a scene, a character or a question.</p>'}</div>
       ${can ? `<div class="ctx" ${REP || PART ? '' : 'hidden'}>${REP ? `↩ Replying to <b>${esc(REP.who)}</b>` : PART ? `${PICO[PART]} About <b>${esc(PNAME[PART])}</b>` : ''} <button class="cb" data-cx>✕</button></div>
@@ -196,13 +201,18 @@ export async function openCampfire(ctx) {
     const pc = e.target.closest('[data-pc]'); if (pc) { PART = pc.dataset.pc; REP = null; openStory(s, true); const i = $('[data-cin]'); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => i?.focus(), 250); return; }
     const rp = e.target.closest('[data-rp]'); if (rp) { REP = { id: +rp.dataset.rp, who: rp.dataset.who }; PART = null; openStory(s, true); const i = $('[data-cin]'); i?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => i?.focus(), 250); return; }
     if (e.target.closest('[data-cx]')) { REP = null; PART = null; openStory(s, true); return; }
+    const al = e.target.closest('[data-alt]'); if (al) { ALT = al.dataset.alt; openStory(s, true); setTimeout(() => $('[data-ain]')?.focus(), 60); return; }
+    if (e.target.closest('[data-acx]')) { ALT = null; openStory(s, true); return; }
+    if (e.target.closest('[data-ago]')) { const v = ($('[data-ain]')?.value || '').trim(); if (!v) return; const d = await rpc('prod_lz_story_alt', { p_event: event.id, p_story: s.id, p_part: ALT, p_body: v }); if (!d.ok) return toast(d.error || 'Not saved'); sfx.zap(); toast('Your option joins the ⚗ Story Forge. The batch can vote on it now.'); if (d.pv) { (s.alts = s.alts || []).push({ id: Date.now(), part: ALT, text: v, name: 'You', mine: true, at: new Date().toISOString() }); ALT = null; openStory(s, true); } else { ALT = null; reload(); } return; }
+    const ad = e.target.closest('[data-adel]'); if (ad) { const d = await rpc('prod_lz_story_alt_delete', { p_event: event.id, p_alt: +ad.dataset.adel }); if (!d.ok) return toast('Could not remove'); if (d.pv) { s.alts = s.alts.filter((a) => a.id !== +ad.dataset.adel); openStory(s, true); } else reload(); return; }
+    if (e.target.closest('[data-edit]')) { closeOv('read'); openComposer({ edit: s }); return; }
     const st = e.target.closest('[data-st]'); if (st) { const k = st.dataset.st, i = s.mySt.indexOf(k); if (i < 0) { s.mySt.push(k); s.st[k] = (s.st[k] || 0) + 1; } else { s.mySt.splice(i, 1); s.st[k]--; } sfx.soft(); openStory(s, true); const d = await rpc('prod_lz_story_sticker', { p_event: event.id, p_story: s.id, p_e: k }); if (!d.ok) toast(d.error || 'Not saved'); return; }
     const cs = e.target.closest('[data-cs]'); if (cs) { sfx.soft(); const d = await rpc('prod_lz_story_comment', { p_event: event.id, p_story: s.id, p_body: cs.dataset.cs, p_parent: REP?.id || null, p_part: PART }); if (!d.ok) return toast(d.error || 'Not saved'); if (d.pv) { s.comments.push({ id: Date.now(), key: ME, name: 'You', body: cs.dataset.cs, parent: REP?.id || null, part: REP ? null : PART }); REP = null; PART = null; openStory(s, true); } else { REP = null; PART = null; reload(); } return; }
     if (e.target.closest('[data-cgo]')) { const inp = $('[data-cin]'), v = inp.value.trim(); if (!v) return; inp.value = ''; sfx.soft(); const d = await rpc('prod_lz_story_comment', { p_event: event.id, p_story: s.id, p_body: v, p_parent: REP?.id || null, p_part: PART }); if (!d.ok) return toast(d.error || 'Not saved'); if (d.pv) { s.comments.push({ id: Date.now(), key: ME, name: 'You', body: v, parent: REP?.id || null, part: REP ? null : PART }); REP = null; PART = null; openStory(s, true); } else { REP = null; PART = null; reload(); } return; }
     if (e.target.closest('[data-lock]')) { const on = !s.locked, d = await rpc('prod_lz_story_lock', { p_event: event.id, p_story: s.id, p_on: on }); if (!d.ok) return toast(d.error || 'Not saved'); sfx.rise(); burst = 2; toast(on ? `"${s.title}" is locked: the whole game now follows it.` : 'Unlocked. The most loved story leads again.'); if (d.pv) { ST.forEach((x) => { x.locked = false; }); s.locked = on; paint(); openStory(s, true); } else reload(); return; }
     const del = e.target.closest('[data-del]'); if (del) { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Tap again to remove'; return; } const d = await rpc('prod_lz_story_delete', { p_event: event.id, p_story: s.id }); if (!d.ok) return toast(d.error || 'Could not remove'); closeOv('read'); toast('Removed.'); if (!d.pv) reload(); }
   });
-  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-cin]')) root.querySelector('[data-cgo]')?.click(); });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-cin]')) root.querySelector('[data-cgo]')?.click(); if (e.key === 'Enter' && e.target.matches('[data-ain]')) root.querySelector('[data-ago]')?.click(); });
 
   /* ---------- composer: dropdowns, genres, ideas ---------- */
   let gen = new Set(), links = new Set();
@@ -230,6 +240,16 @@ export async function openCampfire(ctx) {
       <p class="ah"><span class="sn">4</span> Ideas from the map this story uses <small class="mut">hover to see each idea big with its reactions</small></p><div class="pick">${ideas.map((d, i) => `<button type="button" class="cp" data-l="${i}" data-ip="${i}" aria-pressed="false" title="${esc(d.code || '')} ${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy"><span>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</span><span class="cnt">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}</span>${d.by ? `<span class="who">by ${esc(d.by)}</span>` : ''}</button>`).join('')}</div>
       <div class="live"></div><div class="power"><span>Story power</span><div class="bar">${PARTS.map(() => '<i></i>').join('')}</div><span class="pn"></span></div>
       <div class="foot"><button type="button" class="cb" data-dice title="Fills every empty card with a random choice you can change">🎲 Surprise me</button><button type="submit" class="cb pri">✦ Add to the campfire</button></div>`;
+    let EDIT = null;
+    if (pre && pre.edit) {   // edit my story: every field back in place
+      const st = pre.edit; EDIT = st.id; form.querySelector('h2').textContent = 'Edit your story'; form.querySelector('[type=submit]').textContent = '✦ Save my story';
+      root.querySelector('#cf_title').value = st.title || ''; root.querySelector('#cf_heroName').value = st.heroName || ''; root.querySelector('#cf_descr').value = st.descr || '';
+      PARTS.forEach((k) => { const v = st[k], sl = root.querySelector('#cf_' + k), own = root.querySelector(`[data-own="${k}"]`); if (!v) { sl.value = '__tbd'; return; } if (LISTS[k][2].includes(v)) sl.value = v; else { sl.value = '__own'; own.hidden = false; own.value = v; } });
+      (st.gen || []).forEach((g) => { gen.add(g); const b = form.querySelector(`[data-g="${g}"]`); if (b) b.setAttribute('aria-pressed', 'true'); });
+      (st.links || []).forEach((id) => { const i = IDX.get(id); if (i != null) { links.add(i); form.querySelector(`[data-l="${i}"]`)?.setAttribute('aria-pressed', 'true'); } });
+      pre = null;
+    }
+    form.dataset.edit = EDIT || '';
     if (pre) {   // from the Story Forge: fill the cards with the chosen parts
       PARTS.forEach((k) => { if (!pre.parts[k]) return; const sl = root.querySelector('#cf_' + k), own = root.querySelector(`[data-own="${k}"]`); sl.value = '__own'; own.hidden = false; own.value = pre.parts[k]; });
       if (pre.heroName) root.querySelector('#cf_heroName').value = pre.heroName;
@@ -255,6 +275,7 @@ export async function openCampfire(ctx) {
     e.preventDefault(); const d = draft(); if (!d.title) return toast('Give your story a title, even a working one.'); if (!PARTS.some((k) => d[k]) && !d.descr) return toast('Add at least one story card or a line of description.');
     const btn = form.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Lighting…';
     const payload = { ...d, gen: [...gen], links: [...links].map((i) => ideas[i].id).filter((x) => typeof x === 'number'), remix: REMIX }; REMIX = null;
+    if (form.dataset.edit) { const r2 = await rpc('prod_lz_story_edit', { p_event: event.id, p_id: +form.dataset.edit, p_story: payload }); btn.disabled = false; btn.textContent = '✦ Save my story'; if (!r2.ok) return toast(r2.error || 'Could not save'); closeOv('write'); sfx.rise(); toast('Story updated. The earlier version is kept.'); if (r2.pv) { const st = ST.find((x) => x.id === +form.dataset.edit); Object.assign(st, payload); paint(); } else { await load(); paint(); } return; }
     const r = await rpc('prod_lz_story_add', { p_event: event.id, p_story: payload }); btn.disabled = false; btn.textContent = '✦ Add to the campfire';
     if (!r.ok) return toast(r.error || 'Could not save');
     closeOv('write'); burst = 2.4; flash = 1; sfx.rise();
@@ -266,28 +287,29 @@ export async function openCampfire(ctx) {
 
   /* ---------- the Story Forge: the batch's best-loved parts from every story, mixed into a new one ---------- */
   let FG = {};
-  const fcards = (k) => ST.filter((x) => x[k] && !x.sample).map((x) => ({ id: x.id, title: x.title, name: x.name, text: k === 'hero' && x.heroName ? `${x.heroName}, ${x.hero}` : x[k], heroName: x.heroName, q: (x.parts || {})[k] || {}, sc: score((x.parts || {})[k]) })).sort((a, b) => b.sc - a.sc || a.id - b.id);
+  const fcards = (k) => [...ST.filter((x) => x[k] && !x.sample).map((x) => ({ u: x.id + '', id: x.id, title: x.title, name: x.name, text: k === 'hero' && x.heroName ? `${x.heroName}, ${x.hero}` : x[k], raw: x[k], heroName: x.heroName, q: (x.parts || {})[k] || {}, sc: score((x.parts || {})[k]) })),
+    ...ST.filter((x) => !x.sample).flatMap((x) => (x.alts || []).filter((a) => a.part === k).map((a) => ({ u: 'a' + a.id, id: x.id, alt: a.id, title: x.title, name: a.name, text: a.text, raw: a.text, q: (x.parts || {})['alt:' + a.id] || {}, sc: score((x.parts || {})['alt:' + a.id]) })))].sort((a, b) => b.sc - a.sc || (a.u > b.u ? 1 : -1));
   function forge(spin) {
-    const sh = $('[data-ov="forge"] .cf-sheet'), n = PARTS.filter((k) => FG[k]).length, mixed = new Set(PARTS.map((k) => FG[k]?.id).filter(Boolean)).size;
+    const sh = $('[data-ov="forge"] .cf-sheet'), n = PARTS.filter((k) => FG[k]).length, mixed = new Set(PARTS.map((k) => FG[k]?.u).filter(Boolean)).size;
     sh.innerHTML = `<button class="cb x" data-x aria-label="Close">✕</button><p class="kick">A GAME FOR THE WHOLE BATCH</p><h2>⚗ Story Forge</h2>
       <p class="mut">Every part of every story, ranked by the batch (💗 = 2 · 〜 = 1 · ✎ = −1 · ✕ = −2). Pick one card per row, or hit <b>🎰 Spin</b>, then forge a brand-new story. The original writers are credited on every part.</p>
       <div class="fbar"><div class="fslots">${PARTS.map((k) => `<button class="fs ${FG[k] ? 'on' : ''} ${spin && spin.includes(k) ? 'spin' : ''}" data-fk="${k}" style="--h:${HUES[PARTS.indexOf(k)]}"><i>${PICO[k]}</i><span>${FG[k] ? esc(FG[k].text) : esc(PNAME[k])}</span></button>`).join('')}</div>
         <div class="fmeta"><b>${n}/6 parts</b><span>${mixed > 1 ? `🔥 COMBO ×${mixed} · ${mixed} stories mixed` : 'mix parts from different stories for a combo'}</span></div>
         <div class="fgo"><button class="cb" data-spin>🎰 Spin</button><button class="cb" data-fclear>Clear</button><button class="cb pri" data-fgo ${n ? '' : 'disabled'}>🔥 Forge my story</button></div></div>
-      ${PARTS.map((k) => { const C = fcards(k); return `<div class="frow" style="--h:${HUES[PARTS.indexOf(k)]}"><p class="fh"><i>${PICO[k]}</i>${esc(PNAME[k])}<small>${C.length} option${C.length === 1 ? '' : 's'}</small></p><div class="fcards">${C.map((c, i) => `<button class="fc ${FG[k]?.id === c.id ? 'on' : ''}" data-fk="${k}" data-fid="${c.id}">${i === 0 && c.sc > 0 ? '<em class="crown">👑 #1</em>' : `<em>#${i + 1}</em>`}<span>${esc(c.text)}</span><small>from “${esc(c.title)}” · ${esc(c.name)}</small><b>💗 ${c.q.up || 0} · 〜 ${c.q.may || 0} · ✎ ${c.q.down || 0} · ✕ ${c.q.rej || 0}<u>${c.sc > 0 ? '+' : ''}${c.sc}</u></b></button>`).join('') || '<span class="mut">No one has written this part yet.</span>'}</div></div>`; }).join('')}`;
+      ${PARTS.map((k) => { const C = fcards(k); return `<div class="frow" style="--h:${HUES[PARTS.indexOf(k)]}"><p class="fh"><i>${PICO[k]}</i>${esc(PNAME[k])}<small>${C.length} option${C.length === 1 ? '' : 's'}</small></p><div class="fcards">${C.map((c, i) => `<button class="fc ${FG[k]?.u === c.u ? 'on' : ''}" data-fk="${k}" data-fid="${c.u}">${i === 0 && c.sc > 0 ? '<em class="crown">👑 #1</em>' : `<em>#${i + 1}</em>`}<span>${esc(c.text)}</span><small>${c.alt ? `💡 option for “${esc(c.title)}”` : `from “${esc(c.title)}”`} · ${esc(c.name)}</small><b>💗 ${c.q.up || 0} · 〜 ${c.q.may || 0} · ✎ ${c.q.down || 0} · ✕ ${c.q.rej || 0}<u>${c.sc > 0 ? '+' : ''}${c.sc}</u></b></button>`).join('') || '<span class="mut">No one has written this part yet.</span>'}</div></div>`; }).join('')}`;
     $('[data-ov="forge"]').classList.add('on');
   }
   $('[data-forge]').onclick = () => { if (!ST.filter((x) => !x.sample).length && !staff()) return toast('The Forge opens when the first stories are told.'); sfx.open(); forge(); };
   $('[data-ov="forge"]').addEventListener('click', (e) => {
     if (e.target.matches('.cf-ov,.cf-sw') || e.target.closest('[data-x]')) return closeOv('forge');
-    const c = e.target.closest('.fc'); if (c) { const k = c.dataset.fk, id = +c.dataset.fid; FG[k] = FG[k]?.id === id ? null : fcards(k).find((x) => x.id === id); sfx.zap(); return forge(); }
+    const c = e.target.closest('.fc'); if (c) { const k = c.dataset.fk, u = c.dataset.fid; FG[k] = FG[k]?.u === u ? null : fcards(k).find((x) => x.u === u); sfx.zap(); return forge(); }
     const sl = e.target.closest('.fs'); if (sl) { FG[sl.dataset.fk] = null; sfx.soft(); return forge(); }
     if (e.target.closest('[data-fclear]')) { FG = {}; return forge(); }
     if (e.target.closest('[data-spin]')) { const got = []; PARTS.forEach((k) => { if (FG[k]) return; const C = fcards(k).slice(0, 3); if (!C.length) return; const W = C.map((c) => Math.max(1, c.sc + 3)), t = W.reduce((a, b) => a + b, 0); let r = Math.random() * t; FG[k] = C.find((c, i) => (r -= W[i]) < 0) || C[0]; got.push(k); }); sfx.rise(); return forge(got); }
     if (e.target.closest('[data-fgo]')) {
       const src = PARTS.map((k) => FG[k]).filter(Boolean), stories = [...new Set(src.map((c) => c.id))].map((id) => ST.find((x) => x.id === id)).filter(Boolean);
-      const pre = { parts: Object.fromEntries(PARTS.map((k) => [k, FG[k] ? (k === 'hero' && FG[k].heroName ? ST.find((x) => x.id === FG[k].id)?.hero : FG[k].text) : ''])), heroName: FG.hero?.heroName || '',
-        gen: [...new Set(stories.flatMap((x) => x.gen || []))].slice(0, 4), links: [...new Set(stories.flatMap((x) => x.links || []))], remix: Object.fromEntries(PARTS.filter((k) => FG[k]).map((k) => [k, FG[k].id])) };
+      const pre = { parts: Object.fromEntries(PARTS.map((k) => [k, FG[k] ? FG[k].raw : ''])), heroName: FG.hero?.heroName || '',
+        gen: [...new Set(stories.flatMap((x) => x.gen || []))].slice(0, 4), links: [...new Set(stories.flatMap((x) => x.links || []))], remix: Object.fromEntries(PARTS.filter((k) => FG[k]).map((k) => [k, FG[k].u])) };
       closeOv('forge'); FG = {}; openComposer(pre); toast('Your remix is loaded. Give it a title, change anything, then add it to the campfire.');
     }
   });
@@ -370,6 +392,8 @@ void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/ma
   if (!(await load())) { root.remove(); return null; }
   initGL(); dock(); size(); paint(); lastLv = level(); raf = requestAnimationFrame(frame); sfx.open();
   poll = setInterval(() => { if (!$$('.cf-ov.on').length && !document.hidden) reload(); }, 30000);
-  if (ctx.compose) setTimeout(() => openComposer(), 600);
+  if (ctx.compose === 'forge') setTimeout(() => $('[data-forge]').click(), 600); else if (ctx.compose) setTimeout(() => openComposer(), 600);
+  let UZ = 1; try { UZ = +localStorage.getItem('lz-cfz') || 1; } catch (e) { /* ok */ } const setZ = () => { root.style.setProperty('--uz', UZ); try { localStorage.setItem('lz-cfz', UZ); } catch (e) { /* ok */ } }; setZ();
+  $('.cf-z').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (!b) return; UZ = Math.max(0.6, Math.min(1.4, Math.round((UZ + 0.1 * +b.dataset.z) * 10) / 10)); setZ(); toast('Size ' + Math.round(UZ * 100) + '%'); });
   return { close };
 }

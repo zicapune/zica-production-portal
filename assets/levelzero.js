@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=44';
+import { openCampfire, mountFlame } from './campfire.js?v=45';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=44').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=44">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=45').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=45">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
@@ -394,12 +394,19 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     R.appendChild(d); sfx.hover();
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
   }
-  const BADGES = [['spark', '⚡', 'First spark', 'Drop your first idea on the map'], ['loved', '💗', 'Most loved', 'Have the most loved ideas, or a batch favourite'], ['storyteller', '🔥', 'Storyteller', 'Tell your first story at the Story Campfire'], ['canon', '👑', 'Canon', 'Your story becomes the story of the game'], ['ontime', '⏱', 'On time', 'Deliver an asset before its deadline'], ['firsttry', '💎', 'First try', 'Get a step approved on the first try'], ['team', '🤝', 'Team player', 'Finish an asset together with teammates'], ['pathmaster', '🧭', 'Path master', 'Acknowledge every topic of one path'], ['bughunter', '🐞', 'Bug hunter', 'Report or fix 3 real bugs in the playtest builds']];
+  const BADGES = [['spark', '⚡', 'First spark', 'Drop your first idea on the map'], ['loved', '💗', 'Most loved', 'Have the most loved ideas, or a batch favourite'], ['storyteller', '🔥', 'Storyteller', 'Tell your first story at the Story Campfire'], ['canon', '👑', 'Canon', 'Your story becomes the story of the game'], ['ontime', '⏱', 'On time', 'Deliver an asset before its deadline'], ['firsttry', '💎', 'First try', 'Get a step approved on the first try'], ['team', '🤝', 'Team player', 'Finish an asset together with teammates'], ['pathmaster', '🧭', 'Path master', 'Acknowledge every topic of one path'], ['bughunter', '🐞', 'Bug hunter', 'Report or fix 3 real bugs in the playtest builds'],
+    ['explorer', '🗺️', 'Explorer', 'Join Level Zero: pick your hero and your paths'], ['prolific', '🌟', 'Idea machine', 'Drop 5 or more ideas on the map'], ['catstar', '🏆', 'Category star', 'Own the most loved idea of a category'],
+    ['voice', '💬', 'Campfire voice', 'Write 3 comments, replies or options at the Story Campfire'], ['forger', '⚗️', 'Story forger', 'Forge a remix story in the Story Forge']];
   function earned(c, mine) {
     const tp = ACK[c.id.slice(1)] || [], E = new Set();
     if (c.items.length) E.add('spark'); if (STORIES.some((x) => x.key === c.id)) E.add('storyteller'); if (STORIES.some((x) => x.key === c.id && x.locked)) E.add('canon'); if (c.star || c.items.some(isFav)) E.add('loved');
     if (mine.some((a) => (a.team || []).length > 1 && stepInfo(a).all.length && stepInfo(a).done === stepInfo(a).all.length)) E.add('team');
     if ((c.av.paths || []).some((k) => (TOPIC_PATHS[k] || []).length && TOPIC_PATHS[k].every((t) => tp.includes(t)))) E.add('pathmaster');
+    if (c.av.hero) E.add('explorer'); if (c.items.length >= 5) E.add('prolific');
+    if (CK.some((k) => { const top = S.ideas.filter((d) => d.cat === k).sort((a, b) => (b.love || 0) - (a.love || 0))[0]; return top && (top.love || 0) >= 2 && top.who === c.id; })) E.add('catstar');
+    if (STORIES.reduce((n, x) => n + (x.comments || []).filter((m) => m.key === c.id).length + (x.alts || []).filter((a) => a.key === c.id).length, 0) >= 3) E.add('voice');
+    if (STORIES.some((x) => x.key === c.id && x.remix && Object.keys(x.remix).length)) E.add('forger');
+    if (STORIES.some((x) => x.locked && x.remix && Object.values(x.remix).some((v) => { const r = String(v); return r[0] === 'a' ? STORIES.some((y) => (y.alts || []).some((a) => 'a' + a.id === r && a.key === c.id)) : STORIES.find((y) => y.id === +r)?.key === c.id; }))) E.add('canon');
     const BG = (HUDM?.bugs || []); if (BG.filter((g) => g.by_key === c.id && g.status !== 'wontfix').length + BG.filter((g) => g.to_key === c.id && ['fixed', 'closed'].includes(g.status)).length >= 3) E.add('bughunter');
     return E;
   }
@@ -409,7 +416,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button>
       <div class="pfh"><div class="pfst"><span class="pfaura"></span>${c.av.hero ? `<img class="pffig" src="assets/lz/av${c.av.hero}.webp" alt="">` : '<img class="pffig holo" src="assets/lz/av0.webp" alt="">'}<img class="pfisl" src="assets/lz/island_${isle}.webp" alt=""></div>
         <div class="pfi"><p class="pfk">${c.av.hero ? esc(hero[1]) : 'Hero not chosen yet'} · ${esc(ISL[isle][0])} island</p><h3>${esc(c.name)}</h3>${lv ? `<p class="pflv">Level ${lv}</p>` : ''}
-          <div class="pfs"><div><b>${c.items.length}</b>ideas</div><div><b>${c.loves}</b>♥ received</div><div><b>${c.items.filter((x) => x.ok).length}</b>approved</div><div><b>${mine.length}</b>assets</div><div><b>${STORIES.filter((x) => x.key === c.id).length}</b>stories</div><div><b>${E.size}/8</b>badges</div></div>
+          <div class="pfs"><div><b>${c.items.length}</b>ideas</div><div><b>${c.loves}</b>♥ received</div><div><b>${c.items.filter((x) => x.ok).length}</b>approved</div><div><b>${mine.length}</b>assets</div><div><b>${STORIES.filter((x) => x.key === c.id).length}</b>stories</div><div><b>${E.size}/${BADGES.length}</b>badges</div></div>
           <div class="row">${(c.av.paths || []).map((k) => TR[k] ? `<span class="pfp" style="--c:${TR[k].c}"><img src="assets/lz/g_${k}.webp" alt="">${esc(TR[k].n)} <em>Lv ${pathLv(tp, k)}</em></span>` : '').join('')}</div>
           <div class="row">${CLIPS[c.id] || c.av.hero ? '<button class="btn" data-hi>🔊 Hear hello</button>' : ''}${me ? '<button class="btn pri" data-ed>Edit my hero</button>' : ''}</div></div></div>
       <p class="ah">Working on now</p>${mine.length ? `<div class="alist">${mine.map((a) => { const { all, done, now } = stepInfo(a), m = a.team.find((x) => x.name === c.name), h = holds(m, all); return `<button class="arow" data-a="${esc(a.id)}"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span class="ainf"><b>${esc(a.id)} · ${esc(shortName(a))}</b><small>${h.length === all.length ? 'All steps' : esc(h.join(', '))}${now ? ' · now: ' + esc(now) : ''}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''}</small><i class="pbar"><b style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></b></i></span></button>`; }).join('')}</div>` : `<p class="hello-s pfnone">Not assigned to an asset yet. ${(c.av.paths || []).length ? 'Faculty match students to assets by their paths.' : 'Picking paths helps the faculty match them to assets.'}</p>`}
@@ -487,7 +494,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     try { const [m, d] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null; hud(); } catch (e) { /* optional */ }
   }
   function hud() {
-    if (!HUDM || !S) return;
+    if (!S) return; try { orbs(); } catch (er) { /* decoration only */ }
+    if (!HUDM) return;
     let h = $('#mhud'); if (!h) { h = document.createElement('div'); h.id = 'mhud'; h.className = 'hud mhud'; R.appendChild(h); h.addEventListener('click', hudClick); }
     const T = HUDM.today, M = (HUDM.milestones || []).filter((x) => x.due), next = M.find((x) => !x.done && x.due >= T), dd = next ? Math.round((Date.parse(next.due) - Date.parse(T)) / 864e5) : 0;
     const stu = CAP === 'student', posted = (HUDD?.posts || []).some((p) => p.mine && p.day === T), done = (HUDD?.posts || []).filter((p) => p.day === T).length, miss = (HUDD?.missing || []).length;
@@ -500,11 +508,20 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       ${stu ? `<button class="mh dl ${posted ? 'ok' : 'todo'}" data-h="daily"><span class="mk">DAILY WALL</span><b>${posted ? '✓' : '🗓'}<span class="lg"> ${posted ? 'Posted today' : 'Post today’s daily'}</span><span class="sh"> Daily</span></b></button>`
         : `<button class="mh dl" data-h="daily"><span class="mk">DAILY WALL</span><b>🗓 ${done}<span class="lg"> posted${miss ? ` · ${miss} missing` : ''}</span></b></button>`}
       ${stu ? `<button class="mh bd" data-h="badge"><span class="mk">ACHIEVEMENTS</span><b>🏆 ${nb}/${BADGES.length}<span class="lg"> badges</span></b></button>` : ''}
+      ${(() => { const P = STORIES.flatMap((x) => ['world', 'hero', 'goal', 'wall', 'twist', 'end'].map((k) => { const q = (x.parts || {})[k] || {}; return { k, sc: 2 * (q.up || 0) + (q.may || 0) - (q.down || 0) - 2 * (q.rej || 0) }; })).filter((x) => x.sc > 0), n = new Set(P.map((x) => x.k)).size;
+        return STORIES.length ? `<button class="mh fg" data-h="forge"><span class="mk">STORY FORGE</span><b>⚗ ${n ? `👑 ${n} top part${n > 1 ? 's' : ''}` : 'mix the stories'}<span class="lg"> · play</span></b></button>` : ''; })()}
       ${need.length ? `<button class="mh nb" data-h="need"><span class="mk">BUILDERS WANTED</span><b>🎨 ${need.length}<span class="lg"> ${stu ? 'to opt in' : 'unassigned'}</span></b></button>` : ''}
       ${myBugs || (!stu && openBugs.length) ? `<button class="mh bg" data-h="bugs"><span class="mk">BUG BOARD</span><b>🐞 ${stu ? myBugs : openBugs.length}<span class="lg"> ${stu ? 'for you' : 'open'}</span></b></button>` : ''}`;
   }
+  function orbs() {
+    CREATORS.forEach((c) => { if (!c.el) return; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.name === c.name)), E = [...earned(c, mine)], st = c.el.querySelector('.stand'); if (!st) return;
+      let o = c.el.querySelector('.orbs'); if (!o) { o = document.createElement('div'); o.className = 'orbs'; st.after(o); }
+      const key = E.join(','); if (o.dataset.k === key) return; o.dataset.k = key;
+      o.innerHTML = E.slice(0, 8).map((k, i) => { const b = BADGES.find((x) => x[0] === k); return b ? `<span class="orb" style="--i:${i};--n:${Math.min(E.length, 8)}" title="${esc(b[2])}"><img src="assets/lz/badge_${k}.webp" alt="" onerror="this.remove()"><i>${b[1]}</i></span>` : ''; }).join(''); });
+  }
   function hudClick(e) {
     const k = e.target.closest('[data-h]')?.dataset.h; if (!k) return;
+    if (k === 'forge') { openCF('forge'); return; }
     if (k === 'need') { const a = ASSETS.find((x) => x.id !== 'NEW' && !(x.team || []).length && !(CAP === 'student' && (x.interest || []).some((y) => y.me))); if (a) assetPanel(a); return; }
     if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
     try { sessionStorage.setItem('lz-tab', k === 'daily' ? 'daily' : 'prod'); } catch (er) { /* ok */ }
@@ -610,7 +627,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     const it = FOCUS; if (!it) return; $('#nlist').innerHTML = '<div style="color:var(--mut)">Loading…</div>';
     const { data } = await rpc('prod_lz_notes', { p_idea: it.id }); if (FOCUS !== it) return;
     const L = [...(data?.notes || []), ...((PV && PV.notes[it.id]) || []).map((t) => ({ by: PV.name, t }))];
-    const one = (n, r) => `<div class="nt${r ? ' rp' : ''}">${n.hero ? `<img src="assets/lz/avp${n.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(n.by)}</b><span>${esc(n.t)}</span>${!r && n.id && CAP !== 'viewer' ? `<button class="nrep" data-rep="${n.id}" data-who="${esc(n.by)}">↩ Reply</button>` : ''}</div></div>`;
+    const one = (n, r) => `<div class="nt${r ? ' rp' : ''}">${n.hero ? `<img src="assets/lz/avp${n.hero}.webp" alt="">` : '<i class="ini"></i>'}<div><b>${esc(n.by)}${n.at ? ` <time>${esc(new Date(n.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).toLowerCase())}</time>` : ''}</b><span>${esc(n.t)}</span>${!r && n.id && CAP !== 'viewer' ? `<button class="nrep" data-rep="${n.id}" data-who="${esc(n.by)}">↩ Reply</button>` : ''}</div></div>`;
     $('#nlist').innerHTML = L.filter((n) => !n.parent).map((n) => one(n) + L.filter((r) => r.parent === n.id).map((r) => one(r, 1)).join('')).join('') || '<div style="color:var(--mut)">No comments yet. Encourage, suggest, ask.</div>';
   }
   let NREP = null; const nrep = (id, who) => { NREP = id; const t = $('#nrepto'); t.hidden = !id; t.innerHTML = id ? `↩ Replying to <b>${esc(who)}</b> <button data-nrx>✕</button>` : ''; if (id) $('#nin').focus(); };
