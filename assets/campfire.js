@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=41';
+const V = 'v=42';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -95,9 +95,12 @@ export async function openCampfire(ctx) {
 
   /* ---------- scene ---------- */
   let FX = 0, FY = 0;
-  function layout() { const m = PORT(); FX = innerWidth / 2; FY = m ? innerHeight * 0.66 : innerHeight * 0.64; root.style.setProperty('--fy', FY + 'px'); root.style.setProperty('--pw', (m ? 220 : 340) + 'px'); }
+  function layout() { const m = PORT(); FX = innerWidth / 2; FY = m ? innerHeight * 0.6 : Math.min(innerHeight * 0.6, innerHeight - 290); root.style.setProperty('--fy', FY + 'px'); root.style.setProperty('--pw', (m ? 220 : 340) + 'px'); }
   function dock() {
-    $('.cf-ideas').innerHTML = `<p>IDEAS FROM THE MAP<br><span>hover one to see which stories it feeds</span></p>` + ideas.map((d, i) => `<button class="cf-idea cp" data-i="${i}" title="${esc(d.code ? d.code + ' · ' : '')}${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy">${d.kind === 'video' ? '<span class="vid">▶</span>' : ''}<span>${esc(d.code || '')} ${esc(d.t)}</span></button>`).join('');
+    const sc = (id) => ST.filter((x) => (x.links || []).includes(id)).length, sl = $('.cf-ideas').scrollLeft;
+    $('.cf-ideas').innerHTML = `<p>IDEAS FROM THE MAP<br><span>hover one: it opens big and lights the stories it feeds</span></p>` + ideas.map((d, i) => { const n = sc(d.id);
+      return `<button class="cf-idea cp" data-i="${i}" data-ip="${i}" aria-label="${esc(d.code ? d.code + ' · ' : '')}${esc(d.t)}"><img src="${esc(d.thumb)}" alt="" loading="lazy">${d.kind === 'video' ? '<span class="vid">▶</span>' : ''}${d.ok ? '<span class="gl">✓ GREENLIT</span>' : ''}<span class="t">${esc(d.code || '')} ${esc(d.t)}</span><span class="ct">♥ ${d.love} · 〜 ${d.may} · ⊘ ${d.no} · 💬 ${d.notes}${n ? ` · 🔥 ${n} stor${n > 1 ? 'ies' : 'y'}` : ''}</span>${d.by ? `<span class="by">${esc(d.by)}</span>` : ''}</button>`; }).join('');
+    $('.cf-ideas').scrollLeft = sl;
   }
   const LAN = [];
   function lanterns(bornId) {
@@ -138,7 +141,7 @@ export async function openCampfire(ctx) {
     $('.cf-meter small').textContent = next ? `${n} stor${n === 1 ? 'y' : 'ies'} told · ${next - n} more and the fire grows` : `${n} stories · full blaze`;
     if (lastLv && l > lastLv) { const d = document.createElement('div'); d.className = 'cf-lvup'; d.innerHTML = `<b>FIRE LV ${l}</b>`; root.appendChild(d); setTimeout(() => d.remove(), 2300); sfx.rise(); } lastLv = l;
   }
-  function paint(born) { lanterns(born); banner(); meter(); if (cur) { const c = ST.find((x) => x.id === cur.id); if (c && $('[data-ov="read"]').classList.contains('on')) openStory(c, true); } }
+  function paint(born) { lanterns(born); banner(); meter(); dock(); if (cur) { const c = ST.find((x) => x.id === cur.id); if (c && $('[data-ov="read"]').classList.contains('on')) openStory(c, true); } }
   $('[data-banner]').onclick = () => { const s = lead(); s ? openStory(s) : openComposer(); };
   $('.cf-lans').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openStory(ST.find((x) => x.id === +b.dataset.s)); });
   $('.cf-ideas').addEventListener('pointerover', (e) => { const b = e.target.closest('[data-i]'); if (b) { HOT = { idea: +b.dataset.i }; paintHot(); } });
@@ -177,6 +180,7 @@ export async function openCampfire(ctx) {
     ipop.innerHTML = `<img src="${esc(d.thumb)}" alt=""><b>${d.kind === 'video' ? '▶ ' : ''}${esc(d.code || '')} ${esc(d.t)}</b>${d.by ? `<small>by ${esc(d.by)}${d.ok ? ' · ✓ greenlit' : ''}</small>` : ''}<div class="ic"><span>♥ ${d.love} love</span><span>〜 ${d.may} maybe</span><span>⊘ ${d.no} not for us</span><span>💬 ${d.notes}</span></div>`;
     const r = t.getBoundingClientRect(), W = 300, H = 290; let x = r.left + r.width / 2 - W / 2, y = r.top - H - 10; if (y < 8) y = r.bottom + 10; x = Math.max(8, Math.min(innerWidth - W - 8, x));
     ipop.style.left = x + 'px'; ipop.style.top = Math.min(y, innerHeight - H - 8) + 'px'; ipop.classList.add('on'); });
+  root.addEventListener('click', (e) => { const t = e.target.closest('.cf-idea[data-ip]'); if (!t) return; t.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); clearTimeout(ipop._t); ipop._t = setTimeout(() => ipop.classList.remove('on'), 3500); });
   root.addEventListener('pointerout', (e) => { if (e.target.closest('[data-ip]') && !e.relatedTarget?.closest?.('[data-ip]')) ipop.classList.remove('on'); });
   const closeOv = (k) => { ipop.classList.remove('on'); $(`[data-ov="${k}"]`).classList.remove('on'); };
   $('[data-ov="read"]').addEventListener('click', async (e) => {
