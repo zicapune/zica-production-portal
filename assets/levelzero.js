@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=57';
+import { openCampfire, mountFlame } from './campfire.js?v=58';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,8 +49,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=57').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=57">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=58').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=58">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -147,12 +147,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     ? `<video src="${esc(url(it.path))}" poster="${esc(thumb(it))}" muted loop playsinline ${big ? 'controls autoplay' : (PORT ? '' : 'autoplay')} preload="${big ? 'auto' : 'metadata'}"></video>`
     : `<img src="${esc(big ? url(it.path) : thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy">`);
 
-  function clearWorld() { $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
+  let SEEN = new Set();
+  function clearWorld() { ITEMS.forEach((i) => SEEN.add(i.id)); $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
   function render(keepCam) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); quests();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(bounds(1));
   }
@@ -176,7 +177,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
     c.items.forEach((d, i) => {
       const it = { ...d, who: c }; [it.cw, it.ch] = SZ[i];
       it.bx = slots[i][0]; it.by = slots[i][1]; it.x = c.x; it.y = c.y;
-      Object.assign(it, { ph: Math.random() * 6.28, fq: 0.5 + Math.random() * 0.4, s: 1, sv: 0, ts: 1, dx: 0, dy: 0, vx: 0, vy: 0, iz: 1, born: performance.now() + 300 + ITEMS.length * 40 });
+      Object.assign(it, { ph: Math.random() * 6.28, fq: 0.5 + Math.random() * 0.4, s: 1, sv: 0, ts: 1, dx: 0, dy: 0, vx: 0, vy: 0, iz: 1, born: SEEN.has(it.id) ? 0 : performance.now() + 300 + ITEMS.length * 40 });
       const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.style.setProperty('--c', CATS[it.cat].c); b.setAttribute('aria-label', `${it.t} by ${c.name}`);
       b.innerHTML = `<span class="rip"></span><span class="card" style="width:${it.cw}px;height:${it.ch}px">${mediaHTML(it)}<span class="sh" style="animation-delay:${(-Math.random() * 8).toFixed(1)}s"></span><span class="bdg"></span><span class="qr"><i data-q="1" title="Love it">${ico('heart')}</i><i data-q="2" title="Maybe">${ico('wave')}</i><i data-q="3" title="Not for us">${ico('nope')}</i></span><span class="cap">${esc(it.t)}<small>${CODE[it.id] ? esc(CODE[it.id]) + ' · ' : ''}${esc(CATS[it.cat].n)} · ${esc(it.src)}</small></span></span>`;
       b.style.transform = `translate(${c.x}px,${c.y}px) scale(.01)`; it.el = b; world.appendChild(b); ITEMS.push(it); wireItem(it); paintCard(it);
@@ -728,10 +729,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
 
   /* ---------- living loop ---------- */
   let px = 0, py = 0; const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
-  const dust = Array.from({ length: PORT ? 24 : 46 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, s: 4 + Math.random() * 12, ph: Math.random() * 6.28, k: Math.random() < 0.6, v: 0.004 + Math.random() * 0.01 }));
+  const dust = Array.from({ length: LITE ? 14 : PORT ? 24 : 46 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, s: 4 + Math.random() * 12, ph: Math.random() * 6.28, k: Math.random() < 0.6, v: 0.004 + Math.random() * 0.01 }));
   const spr = (rgb) => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(0.35, `rgba(${rgb},.45)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return c; };
   const SP = [spr('255,170,90'), spr('110,225,245')];
-  const size = () => { const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); hcv.width = innerWidth; hcv.height = innerHeight; };
+  const size = () => { const d = LITE ? 1 : Math.min(devicePixelRatio || 1, 1.5); cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); hcv.width = innerWidth; hcv.height = innerHeight; };
   size(); addEventListener('resize', size);
   let t0 = performance.now(), lnk = null, orb = 0, lastF = 0, wT = '', LG = null, LS = null, LI = null, simK = '';
   function frame(now) {
@@ -756,14 +757,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
       let fx = 0, fy = 0; if (mouse.on && !RM && !it.hv) { const ddx = it.bx + it.dx - mwx, ddy = it.by + it.dy - mwy, dd = Math.hypot(ddx, ddy); if (dd < RR && dd > 1) { const f = (1 - dd / RR) * 800; fx = ddx / dd * f; fy = ddy / dd * f; } }
       it.vx += (fx - it.dx * 38 - it.vx * 5.5) * dt; it.vy += (fy - it.dy * 38 - it.vy * 5.5) * dt; it.dx += it.vx * dt; it.dy += it.vy * dt;
       it.sv += ((it.ts - it.s) * 160 - it.sv * 10) * dt; it.s += it.sv * dt;
-      const fl = RM || LITE || it.hv ? 0 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
+      const fl = RM || it.hv ? 0 : LITE ? 0.6 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
       const x = it.who.x + (it.bx + it.dx + ox - it.who.x) * e, y = it.who.y + (it.by + it.dy + oy - it.who.y) * e; it.x = x; it.y = y;
       const tr = `translate(${(x - it.cw / 2).toFixed(1)}px,${(y - it.ch / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(Math.max(0.01, e) * it.s).toFixed(3)})`; if (it._t !== tr) { it._t = tr; it.el.style.transform = tr; }
       const c = it.who; const sx0 = c.x + Math.sign(x - c.x || 1) * 62, sy0 = c.y + 78, d = `M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}|${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}`; if (it.pe && it._d !== d) { it._d = d; const k = d.indexOf('|'); it.pe.setAttribute('d', d.slice(0, k)); it.pe.setAttribute('opacity', d.slice(k + 1)); }
     });
     let L = ''; if (FOCUS && !FOCUS.dim) ITEMS.forEach((o) => { if (o !== FOCUS && o.cat === FOCUS.cat && !o.dim) L += `<path class="sim" d="M${FOCUS.x.toFixed(0)},${FOCUS.y.toFixed(0)} L${o.x.toFixed(0)},${o.y.toFixed(0)}" stroke="${CATS[o.cat].c}" opacity=".5"/>`; });
     if (LS && L !== simK) { simK = L; LS.innerHTML = L; }
-    if (!LITE) { cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
+    { cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
     dust.forEach((p) => { p.y -= p.v * dt * (0.6 + p.z); p.ph += dt * (0.6 + p.z); if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); } const X = p.x * innerWidth + Math.sin(p.ph) * 14 - px * 30 * p.z, Y = p.y * innerHeight - py * 18 * p.z, s = p.s * p.z; cx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(p.ph * 0.7)); cx.drawImage(SP[p.k ? 0 : 1], X - s / 2, Y - s / 2, s, s); });
     cx.globalAlpha = 1; }
     if ($('#avo').classList.contains('on')) {
@@ -935,7 +936,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   async function refresh(keepCam) {
     try { [S] = await Promise.all([fetchState(), fetchAcks(), fetchAssets()]); } catch (e) { return toast(e.message); }
     CAP = S.cap; $('#add').hidden = CAP === 'viewer'; paintMe();
-    const sig = JSON.stringify(ACK) + JSON.stringify(ASSETS.map((a) => [a.id, a.due, (a.team || []).map((m) => m.name + m.hero), (a.interest || []).length])) + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).join(',') + '#' + JSON.stringify(ISLE);
+    const so = (o) => Object.keys(o || {}).sort().map((k) => k + '=' + JSON.stringify(Array.isArray(o[k]) ? [...o[k]].sort() : o[k])).join(';');
+    const sig = so(ACK) + '#' + ASSETS.map((a) => [a.id, a.due, (a.team || []).map((m) => m.name + m.hero).sort().join('+'), (a.interest || []).length].join(':')).sort().join('|') + '#' + S.ideas.map((d) => [d.id, d.cat, d.who, d.ok ? 1 : 0].join(':')).sort().join('|') + '#' + S.roster.map((r) => r.id + ':' + (r.hero || 0)).sort().join(',') + '#' + S.others.map((o) => o.key + ':' + (o.hero || 0)).sort().join(',') + '#' + so(ISLE);
     if (sig !== render.sig) { render.sig = sig; render(keepCam && ITEMS.length > 0); return; }
     S.ideas.forEach((d) => { const it = ITEMS.find((x) => x.id === d.id); if (!it) return; Object.assign(it, { love: d.love, may: d.may, no: d.no, my: d.my, rx: d.rx, notes: d.notes }); paintCard(it); });
     if (FOCUS && !$('#notes').classList.contains('on')) paintBar();

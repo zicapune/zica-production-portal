@@ -323,3 +323,4 @@
 }
 @media (max-width:400px){#cfo .cf-hb .forgeb{font-size:0;padding:0 10px}#cfo .cf-hb .forgeb::before{content:'⚗';font-size:15px}}
 @media (hover:none){#cfo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+#cfo .cf-lan{will-change:translate}

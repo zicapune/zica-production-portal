@@ -1,7 +1,7 @@
 /* Story Campfire — the batch writes the story the game follows.
    Opens over Level Zero (same shadow root). Every story, reaction, sticker and comment is stored in Supabase
    (prod.lz_stories …) and copied to the Admin sheet tab "Level Zero Stories" by the bridge. */
-const V = 'v=57';
+const V = 'v=58';
 const STK = [['🔥', 'This is fire!'], ['😍', 'Love it'], ['🤯', 'Mind-blowing'], ['😱', 'Scary, in a good way'], ['😂', 'Made me laugh'], ['👏', 'Well written'], ['💡', 'Smart idea'], ['🎮', 'I want to play this!']];
 const GENRES = ['Mystery', 'Adventure', 'Horror', 'Sci-fi', 'Fantasy', 'Action', 'Comedy', 'Survival', 'Stealth', 'Puzzle', 'Drama', 'Hopeful', 'Post-apocalyptic', 'Romance'];
 const LISTS = {
@@ -134,11 +134,12 @@ export async function openCampfire(ctx) {
         col.forEach((c, ci) => { const H = c.map((l) => l.el.offsetHeight), need = H.reduce((a, h) => a + h + 10, -10), sq = need > dt - b0 ? (dt - b0 - H[H.length - 1]) / Math.max(1, H.length - 1) : 0; let y = b0 + (ci ? 18 : 0);
           c.forEach((l, r) => { SLOT.set(l.s.id, { x: W / 2 + (ci ? 1 : -1) * (W / 4 + 2), y: y + H[r] / 2 }); l.el.style.zIndex = String(20 + r); y += sq ? sq : H[r] + 10; }); });
       }
-      LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + Math.sin(T * 0.8 + l.ph) * 3 + 'px'; }); return;
+      LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; lpos(l, p, Math.sin(T * 0.8 + l.ph) * 3); }); return;
     }
     if (!SLOT.size || SLOT.get('n') !== n || SLOT.get('w') !== W || SLOT.get('h') !== innerHeight || SLOT.get('d') !== root.classList.contains('dkoff')) slots();
-    LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + Math.sin(T * 0.8 + l.ph) * 4 + 'px'; });
+    LAN.forEach((l) => { const p = SLOT.get(l.s.id); if (!p) return; lpos(l, p, Math.sin(T * 0.8 + l.ph) * 4); });
   }
+  function lpos(l, p, dy) { const k = p.x + ',' + p.y; if (l._k !== k) { l._k = k; l.el.style.left = p.x + 'px'; l.el.style.top = p.y + 'px'; } l.el.style.translate = `-50% calc(-50% + ${dy.toFixed(1)}px)`; }
   function slots() {
     const n = LAN.length, W = innerWidth, bw = $('.cf-bw')?.getBoundingClientRect(), bn = $('.cf-banner')?.getBoundingClientRect();
     const hb = (bw ? bw.top : 70) + 4, bb = (bn ? bn.bottom : 200) + 16, dt = ($('.cf-dw')?.getBoundingClientRect().top || innerHeight - 150) - 14;
@@ -351,7 +352,7 @@ export async function openCampfire(ctx) {
 
   /* ---------- the fire: a flame shader (WebGL) over the stone pit, with embers ---------- */
   const fc = $('.cf-fire'), lc = $('.cf-links'), ec = $('.cf-fx'), lx = lc.getContext('2d'), ex = ec.getContext('2d');
-  const DPR = Math.min(devicePixelRatio || 1, 1.5); let FW = 0, FH = 0, gl = null, prog = null, uT, uR, uS;
+  const DPR = matchMedia('(hover:none)').matches || innerWidth < 760 ? 1 : Math.min(devicePixelRatio || 1, 1.5); let FW = 0, FH = 0, gl = null, prog = null, uT, uR, uS;
   function initGL() {
     gl = fc.getContext('webgl', { premultipliedAlpha: true, alpha: true }); if (!gl) return;
     const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
@@ -403,22 +404,24 @@ void main(){vec2 uv=gl_FragCoord.xy/r;float y=uv.y*1.05;float x=(uv.x-.5)*1.6/ma
   }
 
   /* ---------- loop ---------- */
-  let mx = 0, my = 0, px = 0, py = 0, t0 = performance.now(), nextPop = 0, raf = 0;
+  let mx = 0, my = 0, px = 0, py = 0, t0 = performance.now(), nextPop = 0, raf = 0, lastF = 0, lastFl = 0;
+  const LITE = matchMedia('(hover:none)').matches || innerWidth < 760, FLK = [$('.cf-warm'), $('.cf-pit')].filter(Boolean);
+  const EMB = (() => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'), r = g.createRadialGradient(24, 24, 0, 24, 24, 24); r.addColorStop(0, 'rgba(255,235,170,1)'); r.addColorStop(0.4, 'rgba(255,140,40,.6)'); r.addColorStop(1, 'rgba(255,80,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 48, 48); return c; })();
   const onMove = (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; };
   function size() { layout(); [lc, ec].forEach((c) => { c.width = innerWidth * DPR; c.height = innerHeight * DPR; c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0); }); sizeFire(); }
   function frame(now) {
-    if (!alive) return; raf = requestAnimationFrame(frame); if (document.hidden) return;
+    if (!alive) return; raf = requestAnimationFrame(frame); if (document.hidden || (LITE && now - lastF < 32)) return; lastF = now;
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; const T = now / 1000;
-    px += (mx - px) * 0.06; py += (my - py) * 0.06; $('.cf-bg').style.transform = `translate(${-px * 26}px,${-py * 14}px) scale(1.07)`; $('.cf-front').style.transform = `translate(${-px * 60}px,${-py * 30}px) scale(1.1)`;
+    if (!LITE) { px += (mx - px) * 0.06; py += (my - py) * 0.06; } $('.cf-bg').style.transform = `translate(${-px * 26}px,${-py * 14}px) scale(1.07)`; $('.cf-front').style.transform = `translate(${-px * 60}px,${-py * 30}px) scale(1.1)`;
     if (burst > 0) burst -= dt; if (flash > 0) flash -= dt * 1.2;
-    root.style.setProperty('--fl', (0.72 + Math.sin(T * 7.3) * 0.06 + Math.sin(T * 13.1) * 0.05 + Math.sin(T * 2.1) * 0.06 + (burst > 0 ? 0.25 : 0) + Math.max(0, flash) * 0.5).toFixed(3));
+    if (!LITE || now - lastFl > 110) { lastFl = now; const fv = (0.72 + Math.sin(T * 7.3) * 0.06 + Math.sin(T * 13.1) * 0.05 + Math.sin(T * 2.1) * 0.06 + (burst > 0 ? 0.25 : 0) + Math.max(0, flash) * 0.5).toFixed(3); FLK.forEach((e) => e.style.setProperty('--fl', fv)); }
     place(T); drawFire(T); drawLinks(T, dt);
     if (T > nextPop) { pop(); nextPop = T + 0.25 + Math.random() * 1.6; }
     ex.clearRect(0, 0, innerWidth, innerHeight); ex.globalCompositeOperation = 'lighter';
-    const want = (PORT() ? 30 : 60) * (burst > 0 ? 2.5 : 1); while (E.length < want) E.push(ember());
+    const want = (LITE ? 18 : PORT() ? 30 : 60) * (burst > 0 ? 2.5 : 1); while (E.length < want) E.push(ember());
     for (let i = E.length - 1; i >= 0; i--) { const p = E[i]; p.life += dt; p.x += (p.vx + Math.sin(T * 2 + p.ph) * 16) * dt; p.y += p.vy * dt; if (p.life > p.max || p.y < -10) { E.splice(i, 1); continue; }
-      const a = 1 - p.life / p.max, r = p.s * (1 + a), g = ex.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3); g.addColorStop(0, `rgba(255,235,170,${a})`); g.addColorStop(0.4, `rgba(255,140,40,${a * 0.6})`); g.addColorStop(1, 'rgba(255,80,0,0)'); ex.fillStyle = g; ex.beginPath(); ex.arc(p.x, p.y, r * 3, 0, 6.283); ex.fill(); }
-    ex.globalCompositeOperation = 'source-over';
+      const a = 1 - p.life / p.max, r = p.s * (1 + a) * 3; ex.globalAlpha = a; ex.drawImage(EMB, p.x - r, p.y - r, r * 2, r * 2); }
+    ex.globalAlpha = 1; ex.globalCompositeOperation = 'source-over';
   }
   const onKey = (e) => { if (e.key !== 'Escape') return; const o = $$('.cf-ov.on'); if (o.length) o.forEach((x) => x.classList.remove('on')); else close(); };
   function close() { alive = false; cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('resize', size); removeEventListener('pointermove', onMove); removeEventListener('keydown', onKey); root.classList.add('out'); setTimeout(() => root.remove(), 380); if (onClose) onClose(ST); }
