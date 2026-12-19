@@ -805,3 +805,14 @@ a.btn{text-decoration:none}
 /* round portraits stay round everywhere */
 img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 @media (min-width:761px) and (max-width:1100px){.mhud{right:70px}.quest{top:calc(var(--th,72px) + var(--chh,38px) + 64px)!important}}
+/* ---- v57: light engine for phones/tablets/low-power laptops (host gets .lite) ---- */
+:host(.lite) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:host(.lite) #top .tools,:host(.lite) #chips,:host(.lite) #rail{background:rgba(3,12,18,.88)}
+:host(.lite) .dots,:host(.lite) .sim{animation:none;stroke-dasharray:0 14}
+:host(.lite) .islw .isle,:host(.lite) .cr .cr-in,:host(.lite) .stand .fig,:host(.lite) .orb,:host(.lite) .aura,:host(.lite) .aring,:host(.lite) .brand img,:host(.lite) .tsp,:host(.lite) .treeglow{animation:none!important}
+:host(.lite) .orb{filter:none}
+:host(.lite) .orb::before{box-shadow:0 0 0 1.5px rgba(255,205,120,.85),0 0 8px rgba(255,180,80,.45)}
+:host(.lite) #water{display:none}
+:host(.lite) #sky .dawn{animation:none;opacity:.35}
+:host(.lite) #fx{display:none}
+:host(.lite) .it{will-change:transform}

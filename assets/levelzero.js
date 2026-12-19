@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=56';
+import { openCampfire, mountFlame } from './campfire.js?v=57';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -49,13 +49,15 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=56').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=56">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=57').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=57">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
   const $ = (s) => R.querySelector(s), $$ = (s, r = R) => [...r.querySelectorAll(s)];
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
+  // phones, tablets and small laptops get the light engine: same look, far less work per frame
+  const LITE = TOUCH || PORT || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4; host.classList.toggle('lite', LITE);
   const url = (p) => (!p ? '' : p.startsWith('gh:') ? p.slice(3) : p.startsWith('blob:') ? p : pubUrl(p));
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
@@ -472,7 +474,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function heroCheck() {
     if (CAP !== 'student' || PV || !S.me || !S.me.hero || S.me.check || $('#hcheck')) return; let seen = false; try { seen = sessionStorage.getItem('lz-hc') === '1'; sessionStorage.setItem('lz-hc', '1'); } catch (e) { /* ok */ } if (seen) return;   // once per visit, until answered
     const h = HEROES[S.me.hero - 1], d = document.createElement('div'); d.id = 'hcheck'; d.className = 'hud hcheck';
-    d.innerHTML = `<img src="assets/lz/avp${S.me.hero}.webp" alt=""><div><b>Quick check: is ${esc(h[1])} really you?</b><span>Your hero stands on your island, speaks your hello and represents you to the whole batch. Every student picks the one that feels most like them. Here are all eight:</span>
+    d.innerHTML = `<img src="assets/lz/avp${S.me.hero}.webp" alt=""><div><b>Quick check: is ${esc(h[1])} really you?</b><span>Your hero stands on your island, speaks your hello and represents you to the whole batch. Every student picks the one that feels most like them. Here are all ${HEROES.length}:</span>
       <div class="hpick">${HEROES.map(([k, n]) => `<button data-h="${k}" title="${esc(n)}" aria-pressed="${k === S.me.hero}"><img src="assets/lz/avp${k}.webp" alt=""><small>${esc(n)}</small></button>`).join('')}</div>
       <div class="row"><button class="btn" data-k>Yes, keep ${esc(h[1])}</button><button class="btn pri" data-c>Change my hero</button></div></div>`;
     R.appendChild(d); const done = (ch) => { S.me.check = ch; rpc('prod_lz_herocheck', { p_event: event.id, p_choice: ch }); d.remove(); };
@@ -731,38 +733,39 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const SP = [spr('255,170,90'), spr('110,225,245')];
   const size = () => { const d = Math.min(devicePixelRatio || 1, 1.5); cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); hcv.width = innerWidth; hcv.height = innerHeight; };
   size(); addEventListener('resize', size);
-  let t0 = performance.now(), lnk = null, orb = 0;
+  let t0 = performance.now(), lnk = null, orb = 0, lastF = 0, wT = '', LG = null, LS = null, LI = null, simK = '';
   function frame(now) {
     if (!alive) return; raf = requestAnimationFrame(frame);
+    if (document.hidden || (LITE && now - lastF < 32)) return; lastF = now;
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; const T = now / 1000;
-    if (document.hidden) return;
     cam.x += (tgt.x - cam.x) * 0.1; cam.y += (tgt.y - cam.y) * 0.1; cam.z += (tgt.z - cam.z) * 0.1;
-    world.style.transform = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.z.toFixed(4)})`;
+    const wt = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.z.toFixed(4)})`; if (wt !== wT) { world.style.transform = wt; wT = wt; }
     if (FLAMEDRAW) FLAMEDRAW(T, 0.62 + Math.min(5, STORIES.length) * 0.06 + Math.sin(T * 7) * 0.015);
     world.classList.toggle('far', cam.z < 0.38);
-    const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; });
+    const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; if (c._t !== tr) { c._t = tr; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; } });
     if (CFCALL) CFCALL.el.style.transform = `translate(${CFCALL.x}px,${CFCALL.y}px) translate(-50%,-100%) scale(${Math.min(1.7, Math.max(0.5, 0.7 / cam.z)).toFixed(3)})`;
     const linv = Math.min(2.2, Math.max(0.3, 0.9 / cam.z)); BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y + RGR + 6}px) translate(-50%,0) scale(${linv.toFixed(3)})`; });
-    const nx = (mouse.x / innerWidth - 0.5) * 2, ny = (mouse.y / innerHeight - 0.5) * 2; px += (nx + Math.sin(T * 0.17) * 0.4 - px) * 0.08; py += (ny + Math.cos(T * 0.12) * 0.25 - py) * 0.08;
+    const nx = LITE ? 0 : (mouse.x / innerWidth - 0.5) * 2, ny = LITE ? 0 : (mouse.y / innerHeight - 0.5) * 2; if (!LITE) { px += (nx + Math.sin(T * 0.17) * 0.4 - px) * 0.08; py += (ny + Math.cos(T * 0.12) * 0.25 - py) * 0.08; }
     bg.style.transform = `translate3d(${(-px * 22 + cam.x * 0.02).toFixed(1)}px,${(-py * 12 + cam.y * 0.02).toFixed(1)}px,0) scale(1.08)`;
     fr.style.transform = `translate3d(${(-px * 58).toFixed(1)}px,${(-py * 30).toFixed(1)}px,0) scale(1.1)`;
     const mwx = (mouse.x - innerWidth / 2 - cam.x) / cam.z, mwy = (mouse.y - innerHeight / 2 - cam.y) / cam.z, RR = 230 / Math.max(cam.z, 0.5);
-    let L = '';
+    if (!LG || !LG.isConnected) { lnk = R.getElementById('lnk'); if (lnk) { lnk.innerHTML = '<g></g><g></g>'; LG = lnk.firstChild; LS = lnk.lastChild; LI = null; } }
+    if (LG && LI !== ITEMS) { LG.textContent = ''; ITEMS.forEach((it) => { it.pe = document.createElementNS('http://www.w3.org/2000/svg', 'path'); it.pe.setAttribute('class', 'dots'); it.pe.setAttribute('stroke', CATS[it.cat].c); LG.appendChild(it.pe); it._d = ''; }); LI = ITEMS; }
     ITEMS.forEach((it) => {
       const age = Math.min(1, Math.max(0, (now - it.born) / 900)), e = 1 - Math.pow(1 - age, 3);
       let fx = 0, fy = 0; if (mouse.on && !RM && !it.hv) { const ddx = it.bx + it.dx - mwx, ddy = it.by + it.dy - mwy, dd = Math.hypot(ddx, ddy); if (dd < RR && dd > 1) { const f = (1 - dd / RR) * 800; fx = ddx / dd * f; fy = ddy / dd * f; } }
       it.vx += (fx - it.dx * 38 - it.vx * 5.5) * dt; it.vy += (fy - it.dy * 38 - it.vy * 5.5) * dt; it.dx += it.vx * dt; it.dy += it.vy * dt;
       it.sv += ((it.ts - it.s) * 160 - it.sv * 10) * dt; it.s += it.sv * dt;
-      const fl = RM || it.hv ? 0 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
+      const fl = RM || LITE || it.hv ? 0 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
       const x = it.who.x + (it.bx + it.dx + ox - it.who.x) * e, y = it.who.y + (it.by + it.dy + oy - it.who.y) * e; it.x = x; it.y = y;
-      it.el.style.transform = `translate(${(x - it.cw / 2).toFixed(1)}px,${(y - it.ch / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(Math.max(0.01, e) * it.s).toFixed(3)})`;
-      const c = it.who; const sx0 = c.x + Math.sign(x - c.x || 1) * 62, sy0 = c.y + 78; L += `<path class="dots" d="M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}" stroke="${CATS[it.cat].c}" opacity="${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}"/>`;
+      const tr = `translate(${(x - it.cw / 2).toFixed(1)}px,${(y - it.ch / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(Math.max(0.01, e) * it.s).toFixed(3)})`; if (it._t !== tr) { it._t = tr; it.el.style.transform = tr; }
+      const c = it.who; const sx0 = c.x + Math.sign(x - c.x || 1) * 62, sy0 = c.y + 78, d = `M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}|${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}`; if (it.pe && it._d !== d) { it._d = d; const k = d.indexOf('|'); it.pe.setAttribute('d', d.slice(0, k)); it.pe.setAttribute('opacity', d.slice(k + 1)); }
     });
-    if (FOCUS && !FOCUS.dim) ITEMS.forEach((o) => { if (o !== FOCUS && o.cat === FOCUS.cat && !o.dim) L += `<path class="sim" d="M${FOCUS.x.toFixed(0)},${FOCUS.y.toFixed(0)} L${o.x.toFixed(0)},${o.y.toFixed(0)}" stroke="${CATS[o.cat].c}" opacity=".5"/>`; });
-    (lnk = lnk || R.getElementById('lnk')).innerHTML = L;
-    cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
+    let L = ''; if (FOCUS && !FOCUS.dim) ITEMS.forEach((o) => { if (o !== FOCUS && o.cat === FOCUS.cat && !o.dim) L += `<path class="sim" d="M${FOCUS.x.toFixed(0)},${FOCUS.y.toFixed(0)} L${o.x.toFixed(0)},${o.y.toFixed(0)}" stroke="${CATS[o.cat].c}" opacity=".5"/>`; });
+    if (LS && L !== simK) { simK = L; LS.innerHTML = L; }
+    if (!LITE) { cx.clearRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
     dust.forEach((p) => { p.y -= p.v * dt * (0.6 + p.z); p.ph += dt * (0.6 + p.z); if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); } const X = p.x * innerWidth + Math.sin(p.ph) * 14 - px * 30 * p.z, Y = p.y * innerHeight - py * 18 * p.z, s = p.s * p.z; cx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(p.ph * 0.7)); cx.drawImage(SP[p.k ? 0 : 1], X - s / 2, Y - s / 2, s, s); });
-    cx.globalAlpha = 1;
+    cx.globalAlpha = 1; }
     if ($('#avo').classList.contains('on')) {
       orb += dt * 0.45; const Gs = $$('.gad', $('#hsc')), F = $('#hsfig'), W = $('#hsc').clientWidth, Rr = Math.min(260, Math.max(F.clientWidth * 0.95, W * 0.28)), Hy = F.clientHeight * 0.42;
       Gs.forEach((g, i) => { const a = orb + i * Math.PI * 2 / Gs.length, sn = Math.sin(a), k = (sn + 1) / 2; g.style.transform = `translate(${(Math.cos(a) * Rr).toFixed(1)}px,${(sn * Rr * 0.2 - Hy).toFixed(1)}px) scale(${(0.62 + 0.42 * k).toFixed(3)})`; g.style.zIndex = sn > 0 ? 3 : 1; g.style.opacity = (0.35 + 0.65 * k).toFixed(2); g.style.filter = sn > 0 ? '' : `blur(${(1.6 * (1 - k)).toFixed(1)}px)`; });

@@ -1055,3 +1055,5 @@ body.lz-cf #chatRoot.lz .cfab{width:56px;height:56px}
   body.w-lz .banner .lzback{position:static;display:inline-flex;margin:0 0 10px;align-self:flex-start;order:-1}
   body.w-lz .banner .mascotrow .mascot{max-width:150px}
 }
+/* v57: touch devices skip the costly glass blur (it was blanking the bar on some Android phones) */
+@media (hover:none){*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
