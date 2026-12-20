@@ -145,7 +145,11 @@ input{font:16px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.0
 .ov{position:fixed;inset:0;z-index:40;display:none;background:rgba(2,8,14,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .ov.on{display:block;animation:fade .3s both}
 @keyframes fade{from{opacity:0}}
-#view{position:absolute;inset:70px 12px 112px;overflow:hidden;cursor:grab;touch-action:none}
+#view{position:absolute;inset:70px 12px 112px;overflow:hidden;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+/* drag-to-pan was selecting the artwork, which painted it with the blue
+   text-selection highlight. Images are never meant to be selected. */
+#view *,#vm,#vm *{-webkit-user-select:none;user-select:none}
+#vm img,#vm video{-webkit-user-drag:none;user-drag:none}
 #vm{position:absolute;left:50%;top:50%;transform-origin:0 0}
 #vm img,#vm video{display:block;max-width:none;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
 .vtop{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;justify-content:space-between;align-items:center}
