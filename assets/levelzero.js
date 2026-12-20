@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=58';
+import { openCampfire, mountFlame } from './campfire.js?v=59';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -46,11 +46,11 @@ function avaHTML(a) {
   return `<span class="ava pend"><svg viewBox="0 0 200 200"><defs><radialGradient id="g${Math.random().toString(36).slice(2, 7)}" cx=".35" cy=".3"></radialGradient></defs><circle cx="100" cy="100" r="100" fill="${st ? '#3a2208' : '#0b2a38'}"/><text x="100" y="121" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="64" fill="${st ? '#ffe2a6' : '#dff8ff'}">${esc(initials(a && a.name))}</text></svg></span>`;
 }
 
-export async function mount({ sb, event, pubUrl, onExit, sound }) {
+export async function mount({ sb, event, pubUrl, onExit, sound, driveUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=58').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=58">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=59').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=59">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -58,7 +58,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, PORT = innerWidth < 760, TOUCH = matchMedia('(hover:none)').matches;
   // phones, tablets and small laptops get the light engine: same look, far less work per frame
   const LITE = TOUCH || PORT || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4; host.classList.toggle('lite', LITE);
-  const url = (p) => (!p ? '' : p.startsWith('gh:') ? p.slice(3) : p.startsWith('blob:') ? p : pubUrl(p));
+  const url = (p) => (!p ? '' : p.startsWith('gh:') ? p.slice(3) : p.startsWith('gd:') ? `https://drive.google.com/file/d/${p.slice(3)}/preview` : p.startsWith('blob:') ? p : pubUrl(p));
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
   let PV = null, pvToast = 0;
@@ -143,7 +143,9 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   }
   function cardSize(it) { const a = (it.w || 4) / (it.h || 3), w = a > 1.25 ? 170 : a > 0.9 ? 132 : 108; const h = Math.min(170, Math.round(w / a)); return [Math.round(h * a), h]; }
   const thumb = (it) => url(it.thumb || it.path);
-  const mediaHTML = (it, big) => (it.kind === 'video'
+  const mediaHTML = (it, big) => (it.kind === 'video' && String(it.path).startsWith('gd:')
+    ? (big ? `<iframe class="gdv" src="${esc(url(it.path))}" allow="autoplay; fullscreen" allowfullscreen title="${esc(it.t)}"></iframe>` : `<img src="${esc(thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy"><i class="gdplay">▶</i>`)
+    : it.kind === 'video'
     ? `<video src="${esc(url(it.path))}" poster="${esc(thumb(it))}" muted loop playsinline ${big ? 'controls autoplay' : (PORT ? '' : 'autoplay')} preload="${big ? 'auto' : 'metadata'}"></video>`
     : `<img src="${esc(big ? url(it.path) : thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy">`);
 
@@ -780,7 +782,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   function openView(it) {
     cur = it; setFocus(it); sfx.open(); const vm = $('#vm'); vm.innerHTML = mediaHTML(it, true); $('#vbg').style.backgroundImage = `url('${thumb(it)}')`;
     $('#vt').innerHTML = `${CODE[it.id] ? `<i class="icode">${esc(CODE[it.id])}</i> ` : ''}${esc(it.t)}<small><span class="chip">${esc(it.who.name)}</span><span class="chip" style="--c:${CATS[it.cat].c}"><i></i>${esc(CATS[it.cat].n)}</span><span class="chip">${esc(it.src)}</span></small>`;
-    $('#vmute').hidden = it.kind !== 'video'; $('#vmute').textContent = 'Sound off';
+    $('#vmute').hidden = it.kind !== 'video' || String(it.path).startsWith('gd:'); $('#vmute').textContent = 'Sound off';
     $('#ov').classList.add('on'); $('#bar').style.zIndex = 45;
     const m = vm.firstElementChild, fit = () => { const V = $('#view').getBoundingClientRect(), w = m.naturalWidth || m.videoWidth || it.w || 1600, h = m.naturalHeight || m.videoHeight || it.h || 900, z = Math.min(V.width / w, V.height / h); m.style.width = w + 'px'; m.style.height = h + 'px'; vz = { x: -w * z / 2, y: -h * z / 2, z, w, h, z0: z }; paintVZ(); };
     if (m.tagName === 'IMG') { if (m.complete && m.naturalWidth) fit(); else m.onload = fit; } else { m.onloadedmetadata = fit; fit(); }
@@ -889,7 +891,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   const chk = () => { $('#ugo').disabled = !picked.length; const k = guessCat($('#utitle').value + ' ' + picked.map((p) => p.f.name).join(' ')), sl = $('#ucat'); if (!sl.options.length) sl.innerHTML = `<option value=""></option>${CK.map((x) => `<option value="${x}">${esc(CATS[x].n)}</option>`).join('')}`; sl.options[0].textContent = `✨ Auto: ${CATS[k].n} (guessed from your words)`; sl.style.borderColor = CATS[sl.value || k].c; };
   $('#ucat').addEventListener('change', () => chk()); chk();
   const take = (files) => {
-    [...files].forEach((f) => { if (!/^(image|video)\//.test(f.type)) return; if (f.type.startsWith('video') && f.size > 40 * 1024 * 1024) { toast(`${f.name} is over 40 MB. Trim or compress it first.`); return; } if (f.size > 30 * 1024 * 1024 && f.type.startsWith('image')) { toast(`${f.name} is too large.`); return; } picked.push({ f, url: URL.createObjectURL(f) }); });
+    [...files].forEach((f) => { if (!/^(image|video)\//.test(f.type)) return; if (f.type.startsWith('video') && f.size > 1024 * 1024 * 1024) { toast(`${f.name} is over 1 GB. Trim or compress it first.`); return; } if (f.size > 30 * 1024 * 1024 && f.type.startsWith('image')) { toast(`${f.name} is too large.`); return; } picked.push({ f, url: URL.createObjectURL(f) }); });
     if (picked.length > 40) { picked = picked.slice(0, 40); toast('Up to 40 files at a time.'); }
     $('#th').innerHTML = picked.map((p) => `<div>${p.f.type.startsWith('video') ? `<video src="${p.url}" muted></video>` : `<img src="${p.url}" alt="">`}</div>`).join(''); chk();
   };
@@ -906,7 +908,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
   async function put(path, blob, ct) { const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: ct, upsert: false }); if (error) throw error; }
   $('#ugo').onclick = async () => {
     const btn = $('#ugo'), src = $('#usrc [aria-pressed=true]').dataset.v, project = $('#utitle').value.trim().slice(0, 120), base = guessCat(project + ' ' + picked.map((p) => p.f.name).join(' '));
-    btn.disabled = true; const items = [], dir = `lz/${event.id}/`;
+    btn.disabled = true; const items = [], dir = `lz/${event.id}/`; let driveN = 0;
     try {
       for (let i = 0; i < picked.length; i++) {
         const p = picked[i], id = rid(); btn.textContent = `Uploading ${i + 1} of ${picked.length}…`;
@@ -914,16 +916,19 @@ export async function mount({ sb, event, pubUrl, onExit, sound }) {
         if (PV) { const im = p.f.type.startsWith('video') ? null : await loadImg(p.url); items.push({ t, cat, src, kind: p.f.type.startsWith('video') ? 'video' : 'image', path: p.url, thumb: p.f.type.startsWith('video') ? null : p.url, w: im ? im.naturalWidth : 16, h: im ? im.naturalHeight : 9 }); continue; }
         if (p.f.type.startsWith('video')) {
           const v = await loadVid(p.url), th = await shrink(v, 520, 0.8), ext = (p.f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'mp4';
-          await put(dir + id + '.' + ext, p.f, p.f.type); await put(dir + id + '_t.webp', th.blob, 'image/webp');
-          items.push({ t, cat, src, kind: 'video', path: dir + id + '.' + ext, thumb: dir + id + '_t.webp', w: th.w, h: th.h });
+          await put(dir + id + '_t.webp', th.blob, 'image/webp');
+          const mb = (b) => (b / 1048576).toFixed(b > 104857600 ? 0 : 1), lab = `Video ${i + 1} of ${picked.length}`;
+          let viaDrive = false;
+          if (driveUp) { try { const r = await driveUp(p.f, { t, cat, src, thumb: dir + id + '_t.webp', w: th.w, h: th.h }, (done, tot) => { btn.textContent = `${lab} → Drive · ${Math.floor(done / tot * 100)}% (${mb(done)} of ${mb(tot)} MB)`; }); if (r && r.ok === false) throw new Error(r.error || 'Drive said no'); viaDrive = true; driveN++; } catch (e) { if (p.f.size > 40 * 1024 * 1024) throw new Error(`${p.f.name}: ${e.message || e}`); } }
+          if (!viaDrive) { await put(dir + id + '.' + ext, p.f, p.f.type); items.push({ t, cat, src, kind: 'video', path: dir + id + '.' + ext, thumb: dir + id + '_t.webp', w: th.w, h: th.h }); }
         } else {
           const im = await loadImg(p.url), full = await shrink(im, 1800, 0.86), th = await shrink(im, 520, 0.8);
           await put(dir + id + '.webp', full.blob, 'image/webp'); await put(dir + id + '_t.webp', th.blob, 'image/webp');
           items.push({ t, cat, src, kind: 'image', path: dir + id + '.webp', thumb: dir + id + '_t.webp', w: full.w, h: full.h });
         }
       }
-      const { data, error } = await rpc('prod_lz_idea_add', { p_event: event.id, p_items: items });
-      if (error || !data?.ok) throw new Error(data?.error || error.message);
+      let data = { ok: true, added: 0 }; if (items.length) { const r = await rpc('prod_lz_idea_add', { p_event: event.id, p_items: items }); if (r.error || !r.data?.ok) throw new Error(r.data?.error || r.error.message); data = r.data; }
+      data.added = (data.added || 0) + driveN;
       if (project && S.me && !PV) await rpc('prod_lz_profile_save', { p_event: event.id, p_hero: S.me.hero, p_paths: S.me.paths || [], p_roster: null, p_project: project });
       upv.classList.remove('on'); sfx.rise(); toast(`${data.added} idea${data.added > 1 ? 's' : ''} launched. Next: the batch reacts, and the faculty greenlight the best ones.`);
       picked = []; $('#th').innerHTML = ''; chk(); await refresh(true); if (DROPCB) { const cb = DROPCB; DROPCB = null; upv.classList.remove('on', 'above'); cb(); }

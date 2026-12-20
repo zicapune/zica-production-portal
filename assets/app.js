@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=58';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=59';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -321,7 +321,7 @@ const LIVE = { t: [] };
 function stopLive() { creditMini(false); if (LIVE.fx) { LIVE.fx(); LIVE.fx = null; } if (LIVE.lz) { LIVE.lz(); LIVE.lz = null; } LIVE.t.forEach(clearInterval); LIVE.t = []; if (LIVE.vis) { document.removeEventListener('visibilitychange', LIVE.vis); LIVE.vis = null; } }
 const fmtMin = (m) => { m = +m || 0; const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${mm}m` : `${mm}m`; };
 const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map((x) => String(x).padStart(2, '0')).join(':'); };
-const pubUrl = (path) => /^gh:/.test(path) ? path.slice(3) : /^https?:/.test(path) ? path : `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
+const pubUrl = (path) => /^gd:/.test(path) ? `https://drive.google.com/file/d/${path.slice(3)}/preview` : /^gh:/.test(path) ? path.slice(3) : /^https?:/.test(path) ? path : `${CFG.url}/storage/v1/object/public/portal-media/${path}`;
 
 let SRVOFF = 0;
 const firstName = (n) => String(n || '').split(/\s+/)[0] || '';
@@ -584,6 +584,28 @@ function putDirect(session, file, onP) {
   return new Promise((resolve, reject) => { const x = new XMLHttpRequest(); x.open('PUT', session); x.upload.onprogress = (e) => { if (e.lengthComputable) onP(e.loaded, e.total); };
     x.onload = () => (x.status >= 200 && x.status < 300 ? resolve(true) : reject(new Error('direct ' + x.status))); x.onerror = () => reject(new Error('direct blocked')); x.send(file); });
 }
+// resumable: 8 MB pieces; if the network drops, ask Drive how much arrived and carry on from there (up to 6 retries per piece)
+function xput(session, body, range) {
+  return new Promise((resolve, reject) => { const x = new XMLHttpRequest(); x.open('PUT', session); x.setRequestHeader('Content-Range', range);
+    x.onload = () => resolve({ code: x.status, range: x.getResponseHeader('Range') }); x.onerror = () => reject(new Error('network')); x.send(body); });
+}
+async function putChunked(session, file, onP) {
+  const STEP = 8 * 1024 * 1024, total = file.size; let pos = 0, tries = 0;
+  while (pos < total) {
+    const end = Math.min(total, pos + STEP);
+    try {
+      const r = await xput(session, file.slice(pos, end), `bytes ${pos}-${end - 1}/${total}`);
+      if (r.code === 200 || r.code === 201) { onP(total, total); return true; }
+      if (r.code !== 308) throw new Error('drive ' + r.code);
+      const m = /bytes=0-(\d+)/.exec(r.range || ''); pos = m ? +m[1] + 1 : end; tries = 0; onP(pos, total);
+    } catch (e) {
+      if (++tries > 6) throw new Error('The connection kept dropping. Try again on better Wi-Fi.');
+      await new Promise((ok) => setTimeout(ok, 1500 * tries));
+      try { const q = await xput(session, null, `bytes */${total}`); if (q.code === 200 || q.code === 201) { onP(total, total); return true; } const m = /bytes=0-(\d+)/.exec(q.range || ''); if (q.code === 308) pos = m ? +m[1] + 1 : (q.range ? pos : 0); } catch (e2) { /* still offline: retry the same piece */ }
+    }
+  }
+  return true;
+}
 async function putProxy(session, file, onP) {
   const STEP = 2 * 1024 * 1024; let pos = 0;
   while (pos < file.size) {
@@ -639,6 +661,15 @@ async function lzBuildUpload(id, file, meta, onP) {
   const fin = (x) => bridge('finish', { ...base, name: x.name, startedAt: x.startedAt, meta });
   try { await putDirect(st.session, file, onP); }
   catch (e) { try { return await fin(st); } catch (e2) { /* not there: slower route */ } st = await bridge('start', base); await putProxy(st.session, file, onP); }
+  onP(file.size, file.size); return fin(st);
+}
+// Level Zero idea videos go straight from the browser to Google Drive (up to 1 GB), the bridge files them and records the idea
+async function lzIdeaVideo(id, file, meta, onP) {
+  const base = { kind: 'ideavid', event: id, fileName: file.name, mime: file.type || 'video/mp4', size: file.size };
+  let st = await bridge('start', base);
+  const fin = (x) => bridge('finish', { ...base, name: x.name, startedAt: x.startedAt, meta });
+  try { await putChunked(st.session, file, onP); }
+  catch (e) { if (/kept dropping/.test(e.message)) throw e; try { return await fin(st); } catch (e2) { /* not there: slower route */ } st = await bridge('start', base); await putProxy(st.session, file, onP); }
   onP(file.size, file.size); return fin(st);
 }
 async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
@@ -1858,8 +1889,8 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=58'); if (ep !== EPOCH) return;
-    const stop = await m.mount({ sb, event: ev, pubUrl, onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
+    const m = await import('./levelzero.js?v=59'); if (ep !== EPOCH) return;
+    const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
 }
