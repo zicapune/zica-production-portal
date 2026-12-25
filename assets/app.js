@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=59';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=60';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -672,6 +672,14 @@ async function lzIdeaVideo(id, file, meta, onP) {
   catch (e) { if (/kept dropping/.test(e.message)) throw e; try { return await fin(st); } catch (e2) { /* not there: slower route */ } st = await bridge('start', base); await putProxy(st.session, file, onP); }
   onP(file.size, file.size); return fin(st);
 }
+// Academic Head / faculty: reference sheet image (full quality) or brief PDF for a Level Zero asset, straight to Drive
+async function lzRefUp(id, asset, refKind, file, onP) {
+  const base = { kind: 'lzref', event: id, asset, refKind, fileName: file.name, mime: file.type || (refKind === 'pdf' ? 'application/pdf' : 'image/png'), size: file.size };
+  const st = await bridge('start', base);
+  await putChunked(st.session, file, onP); onP(file.size, file.size);
+  return bridge('finish', { ...base, name: st.name, startedAt: st.startedAt });
+}
+const gdDown = (id) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
 async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
   const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -1031,7 +1039,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
         <div class="row" style="gap:8px"><input type="range" class="prog" min="0" max="100" value="${Math.round(c.progress || 0)}" aria-label="Your own estimate"><button class="btn sm ghost" data-prog>Update</button></div>
         <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(c.category)) : 'Uploads switch on soon'}</span>
           <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div></details>`}
-      <div class="alinks">${c.ref ? `<button class="lnk" data-dlref="${esc(c.ref)}" data-nm="${esc(c.asset_id + '_' + nice(c.name, c.asset_id).replace(/\s+/g, '_') + '_reference')}">⬇ Reference sheet</button>` : ''}
+      <div class="alinks">${c.lzrefs?.image ? `<a class="lnk" href="${esc(gdDown(c.lzrefs.image.id))}" target="_blank" rel="noopener">⬇ Reference sheet (full quality${c.lzrefs.image.v > 1 ? ', v' + c.lzrefs.image.v : ''})</a> <a class="lnk" href="${esc(driveView(c.lzrefs.image.id))}" target="_blank" rel="noopener">View ↗</a>` : ''}${c.lzrefs?.pdf ? ` <a class="lnk" href="${esc(gdDown(c.lzrefs.pdf.id))}" target="_blank" rel="noopener">⬇ Brief PDF${c.lzrefs.pdf.v > 1 ? ' v' + c.lzrefs.pdf.v : ''}</a>` : ''}${c.ref && !c.lzrefs?.image ? `<button class="lnk" data-dlref="${esc(c.ref)}" data-nm="${esc(c.asset_id + '_' + nice(c.name, c.asset_id).replace(/\s+/g, '_') + '_reference')}">⬇ Reference sheet</button>` : ''}
         ${subs.length ? `<details class="subs"><summary>📁 My uploads (${subs.length})</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Download ↗</a></span></div>`).join('')}</details>` : ''}</div>
     </div>`; }).join('');
 }
@@ -1889,8 +1897,8 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=59'); if (ep !== EPOCH) return;
-    const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
+    const m = await import('./levelzero.js?v=60'); if (ep !== EPOCH) return;
+    const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
 }

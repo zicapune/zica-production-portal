@@ -824,3 +824,53 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 /* v59: idea videos stored on Google Drive */
 #vm iframe.gdv{display:block;border:0;border-radius:14px;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 90px rgba(0,0,0,.75),0 0 60px rgba(67,214,232,.18)}
 .it .gdplay{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:15px;color:#fff;background:rgba(3,14,22,.72);box-shadow:0 0 0 1.5px rgba(67,214,232,.8),0 0 16px rgba(67,214,232,.45);pointer-events:none;padding-left:3px}
+/* ---- v60: readability shade from all four edges (strongest behind the top HUD), cheap: one static gradient layer ---- */
+#vig{position:absolute;inset:0;z-index:7;pointer-events:none;background:
+  linear-gradient(180deg,rgba(2,8,13,.86) 0,rgba(2,8,13,.62) 90px,rgba(2,8,13,.28) 170px,transparent 250px),
+  linear-gradient(0deg,rgba(2,8,13,.7) 0,rgba(2,8,13,.3) 90px,transparent 170px),
+  linear-gradient(90deg,rgba(2,8,13,.6) 0,transparent 150px),
+  linear-gradient(270deg,rgba(2,8,13,.55) 0,transparent 140px)}
+@media (max-width:760px){#vig{background:linear-gradient(180deg,rgba(2,8,13,.9) 0,rgba(2,8,13,.6) 150px,transparent 300px),linear-gradient(0deg,rgba(2,8,13,.75) 0,transparent 160px)}}
+.brand h1,.brand p{text-shadow:0 2px 10px rgba(0,0,0,.9)}
+/* production room button always says what it is; icon buttons open their label on hover */
+#top .tools #prodB{box-shadow:inset 0 0 0 1px rgba(255,154,60,.6);color:#ffd8ad}
+#top .tools #prodB .lbl{display:inline!important}
+@media (max-width:1500px){#top .tools .btn:hover .lbl,#top .tools .btn:focus-visible .lbl{display:inline}}
+@media (max-width:760px){#top .tools #prodB .lbl{font-size:11.5px}}
+/* live activity: bigger tile + history list */
+.mh.lv{min-width:300px;max-width:380px;cursor:pointer}
+.mh.lv b{max-width:340px}
+.mh.lv .mk::after{content:'▾ history';margin-left:auto;color:rgba(255,190,200,.75);font-weight:700;letter-spacing:.08em}
+#lvl{z-index:46;display:none;flex-direction:column;background:linear-gradient(165deg,rgba(10,26,36,.98),rgba(4,11,17,.98));box-shadow:inset 0 0 0 1px rgba(255,90,110,.45),0 0 26px rgba(255,90,110,.18),0 24px 50px rgba(0,0,0,.6);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+#lvl.on{display:flex;animation:tkin .2s both}
+.lvh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+.lvh b{display:flex;align-items:center;gap:7px;font:700 14px 'Chakra Petch',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffc2cb}
+.lvh span{font-size:11px;color:var(--mut);margin-left:auto}.lvh .btn{min-height:28px;padding:0 9px}
+.lvs{overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
+.lvd{margin:8px 6px 2px;font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#7fe6f2}
+.lvr{display:flex;gap:9px;align-items:flex-start;width:100%;padding:7px 8px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.lvr:hover{background:rgba(67,214,232,.1)}
+.lvi{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.06);font-size:13px}
+.lvt b{display:block;font:600 12.5px/1.35 Inter,system-ui,sans-serif;color:#eaf6f8}
+.lvt small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mut)}
+.lvt small i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+/* reference sheet box on the asset panel */
+.refbox{margin:10px 0 4px;display:grid;grid-template-columns:minmax(140px,230px) 1fr;gap:12px;align-items:start}
+.refprev{display:block;position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(67,214,232,.35);background:#06131d;aspect-ratio:16/10}
+.refprev img{width:100%;height:100%;object-fit:cover;display:block}
+.refprev span{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;font-weight:700;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent);color:#fff}
+.refprev.none{display:grid;place-items:center;text-align:center;padding:10px;color:var(--mut);font-size:12px}
+.refprev.none b{font-size:26px;display:block}
+.refbtns{display:flex;flex-wrap:wrap;gap:6px}.refbtns .btn{min-height:36px;font-size:12.5px}
+.rupp{margin:6px 0 0;font-size:12.5px;font-weight:700;color:#7fe6f2}
+@media (max-width:760px){.refbox{grid-template-columns:1fr}.mh.lv{min-width:240px}}
+/* batch board rankings */
+.ranks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}
+.rk{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;margin:3px 0;border:0;border-radius:10px;background:rgba(255,255,255,.04);color:inherit;text-align:left;cursor:pointer}
+.rk:hover{background:rgba(67,214,232,.12)}
+.rk em,.brow .bk{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font:700 12px 'Chakra Petch',sans-serif;font-style:normal;background:rgba(255,198,92,.16);color:#ffd27a}
+.rk:nth-child(2) em{background:linear-gradient(135deg,#ffe08a,#ffb347);color:#2a1600}
+.rk .ainf{flex:1;min-width:0}.rk .ainf b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk i{font-style:normal;font-weight:700;font-size:12px;white-space:nowrap}
+@media (max-width:760px){.ranks{grid-template-columns:1fr}}
+.brow{grid-template-columns:24px 40px minmax(0,1fr) auto auto auto}@media (max-width:760px){.brow{grid-template-columns:22px 36px minmax(0,1fr) auto auto}}
