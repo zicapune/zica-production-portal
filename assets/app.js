@@ -118,6 +118,7 @@ function topbar(active) {
   return `<header class="top"><div class="in">
       <a href="#/" aria-label="Home" class="brand"><img src="assets/brand/zica-mark-clean.png" alt="ZICA"><b>Production Portal</b></a>
       <nav class="nav" aria-label="Main">${links}</nav><div class="sp"></div>
+      <span id="zsw"></span>
       <button class="ic tbtn" id="themeBtn" aria-label="Switch between bright and dark" title="Bright / dark">${themeIco()}</button>
       <button class="av" id="avBtn" aria-label="Account menu">${av}</button></div></header>
     <div class="menu" id="menu"><div class="who"><b>${esc(ME.name)}</b><span>${esc(ME.email)}</span><div style="margin-top:8px"><span class="chip br">${esc(roleLabel())}</span></div></div>
@@ -125,6 +126,11 @@ function topbar(active) {
     ${admin ? `<nav class="tabbar" aria-label="Main">${links}</nav>` : ''}`;
 }
 function wireTop() {
+  // the way back to the rest of ZICA: dashboard, notes, exams, syllabus
+  if (window.ZicaSwitch && $('#zsw')) {
+    const role = ({ admin: 'admin', viewer: 'management', faculty: 'faculty', student: 'student' })[ME?.role] || 'student';
+    ZicaSwitch.mount({ here: 'production', role, into: $('#zsw') });
+  }
   $('#themeBtn')?.addEventListener('click', toggleTheme);
   $('#avBtn')?.addEventListener('click', (e) => { e.stopPropagation(); $('#menu').classList.toggle('open'); });
   document.addEventListener('click', () => $('#menu')?.classList.remove('open'), { once: true });
