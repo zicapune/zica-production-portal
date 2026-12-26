@@ -116,7 +116,7 @@ function topbar(active) {
   const av = ME.avatar ? `<img src="${esc(ME.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initials(ME.name));
   const links = `<a href="#/" class="${active === 'home' ? 'on' : ''}">Home</a>${admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${ME.role === 'viewer' ? 'Overview' : 'Admin'}</a>` : ''}`;
   return `<header class="top"><div class="in">
-      <a href="https://zicapune.github.io/zica-pune-portal/exams/dashboard.html" aria-label="Back to your ZICA dashboard" title="Back to your ZICA dashboard" class="brand"><img src="assets/brand/zica-mark-clean.png" alt="ZICA"></a><a href="#/" class="ztag" aria-label="Production Portal home">Production<b>Portal</b></a>
+      <a href="https://zicapune.github.io/zica-pune-portal/exams/dashboard.html" aria-label="Back to your ZICA dashboard" title="Back to your ZICA dashboard" class="zbrand"><img class="zb-d" src="assets/brand/zica-horizontal-dark.png" alt="ZICA"><img class="zb-b" src="assets/brand/zica-lockup-dark.png" alt="ZICA"></a><a href="#/" class="ztag" aria-label="Production Portal home">Production<b>Portal</b></a>
       <nav class="nav" aria-label="Main">${links}</nav><div class="sp"></div>
       <span id="zsw"></span>
       <button class="ic tbtn" id="themeBtn" aria-label="Switch between bright and dark" title="Bright / dark">${themeIco()}</button>
