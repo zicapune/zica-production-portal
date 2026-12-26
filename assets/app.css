@@ -1057,3 +1057,9 @@ body.lz-cf #chatRoot.lz .cfab{width:56px;height:56px}
 }
 /* v57: touch devices skip the costly glass blur (it was blanking the bar on some Android phones) */
 @media (hover:none){*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+/* The mark goes home to the ZICA dashboard; the wordmark stays on this
+   portal. Chaitanya asked that the logo mean the same thing everywhere. */
+.brand.bsub{margin-left:-4px}
+.brand:hover img{filter:brightness(1.12)}
+.brand.bsub:hover b{color:#FF6A00}
