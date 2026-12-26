@@ -116,7 +116,7 @@ function topbar(active) {
   const av = ME.avatar ? `<img src="${esc(ME.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(initials(ME.name));
   const links = `<a href="#/" class="${active === 'home' ? 'on' : ''}">Home</a>${admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${ME.role === 'viewer' ? 'Overview' : 'Admin'}</a>` : ''}`;
   return `<header class="top"><div class="in">
-      <a href="https://zicapune.github.io/zica-pune-portal/exams/dashboard.html" aria-label="ZICA dashboard" title="Back to your ZICA dashboard" class="brand"><img src="assets/brand/zica-mark-clean.png" alt="ZICA"></a><a href="#/" class="brand bsub" aria-label="Production Portal home"><b>Production Portal</b></a>
+      <a href="https://zicapune.github.io/zica-pune-portal/exams/dashboard.html" aria-label="Back to your ZICA dashboard" title="Back to your ZICA dashboard" class="brand"><img src="assets/brand/zica-mark-clean.png" alt="ZICA"></a><a href="#/" class="ztag" aria-label="Production Portal home">Production<b>Portal</b></a>
       <nav class="nav" aria-label="Main">${links}</nav><div class="sp"></div>
       <span id="zsw"></span>
       <button class="ic tbtn" id="themeBtn" aria-label="Switch between bright and dark" title="Bright / dark">${themeIco()}</button>
@@ -126,6 +126,14 @@ function topbar(active) {
     ${admin ? `<nav class="tabbar" aria-label="Main">${links}</nav>` : ''}`;
 }
 function wireTop() {
+  // Same backend as the rest of ZICA, so a preview started on the dashboard
+  // is still running here. Without this bar a student-view session had no
+  // way back from the Production Portal at all.
+  if (window.ZicaPreview) {
+    sb.rpc('acad_whoami').then(({ data }) => {
+      try { ZicaPreview.show(data || {}, sb); } catch (e) {}
+    }).catch(() => {});
+  }
   // the way back to the rest of ZICA: dashboard, notes, exams, syllabus
   if (window.ZicaSwitch && $('#zsw')) {
     const role = ({ admin: 'admin', viewer: 'management', faculty: 'faculty', student: 'student' })[ME?.role] || 'student';
