@@ -901,3 +901,53 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .lvp img{width:20px;height:20px;border-radius:50%}
 .lvon em{font-size:12px;color:var(--mut)}
 .refby{margin:10px 0 0;font-size:12.5px;color:#cfe3e8}.refby b{color:#fff}
+
+/* v62 · staff: add an asset straight into a branch; friendly empty state */
+.catp .addas{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 12px;padding:12px;border-radius:12px;background:rgba(255,154,60,.08);border:1px dashed rgba(255,154,60,.45)}
+.catp .addas input{min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(4,14,20,.7);color:#eaf6f8;font:inherit;font-size:14px}
+.catp .addas small{grid-column:1/-1;opacity:.72;font-size:12px}
+.catp .cpempty{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;background:rgba(25,211,230,.06);border:1px solid rgba(25,211,230,.18)}
+.catp .cpempty img{width:64px;height:auto;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.catp .cpempty p{margin:0;font-size:13.5px;line-height:1.5}
+
+/* v62 · NEXT STEP: from story to game */
+.mh.nx{box-shadow:inset 0 0 0 1px rgba(255,170,80,.75),inset 0 0 18px rgba(255,140,40,.18),0 10px 26px rgba(0,0,0,.4)}
+@media (max-width:1400px){.mh.nx b{max-width:190px}}
+.mh.nx b{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.mh.nx b img{width:22px;height:auto;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+@media (max-width:760px){.mh.nx b{max-width:150px;font-size:12px}}
+.nxp>div{max-width:560px}
+.nxp h3{margin:2px 0 10px}
+.nxs{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nxs li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);opacity:.7}
+.nxs li img{width:44px;height:auto;flex:none}
+.nxs li div{flex:1;min-width:0}
+.nxs li b{display:block;font-size:14px}
+.nxs li small{display:block;opacity:.75;font-size:12px;line-height:1.4}
+.nxs li em{display:inline-block;margin-top:4px;font-style:normal;font-size:12px;font-weight:700;color:#ffb46a}
+.nxs li i{font-style:normal;color:#46e08a;font-weight:800}
+.nxs li.d{opacity:.85}
+.nxs li.n{opacity:1;border-color:rgba(255,154,60,.65);background:rgba(255,140,40,.09);box-shadow:0 0 22px rgba(255,140,40,.15) inset}
+.nxgo{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.nxc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.nxc button{display:grid;grid-template-columns:34px 1fr;gap:2px 8px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 9%,rgba(6,16,22,.6));color:inherit;cursor:pointer;font:inherit}
+.nxc button img{grid-row:span 2;width:34px;height:auto}
+.nxc button b{font-size:13px}
+.nxc button small{font-size:11px;opacity:.75;line-height:1.3}
+.nxc button:hover{border-color:var(--c)}
+.nxe{margin-top:12px}
+
+/* ---------- v62 · living 2.5D world (world.js) ---------- */
+#zgl{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1.4s ease;pointer-events:none;display:block}
+#zgl.on{opacity:1}
+:host(.gl) #bg,:host(.gl) #sky,:host(.gl) #water{visibility:hidden}
+/* moving light on islands and heroes */
+.lit{display:block;background:var(--li) 0 0/200% 100% no-repeat;pointer-events:none;filter:none!important;opacity:var(--lL,.5);transition:opacity .6s linear}
+.lit.r{background-position:100% 0;opacity:var(--lR,.5)}
+.stand .fig.lit,.stand:hover .fig.lit{filter:none!important;width:auto}
+.islw .isle.lit{height:auto}
+.cr.onisle .stand::before,.stand::before{translate:calc(-50% + var(--shx,0px)) 0;transition:translate .6s linear}
+/* the spotlight on the most-loved creator: a real volumetric beam with drifting dust */
+.cr.star .stand:after{width:230px;height:470px;bottom:-14px;background:url('lz/fx_beam.webp?v=61') center bottom/100% 100% no-repeat;clip-path:none;filter:none;opacity:.85;animation:beamb 6s ease-in-out infinite}
+@keyframes beamb{0%,100%{opacity:.72}50%{opacity:.95}}
+:host(.lite) .cr.star .stand:after{animation:none;opacity:.8}

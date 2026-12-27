@@ -1,10 +1,15 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=61';
+import { openCampfire, mountFlame } from './campfire.js?v=62';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
+/* hidden test switch for the living 3D world: ?world=1 turns it on (remembered on this device), ?world=0 turns it off. Students never load it. */
+const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
+const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
+const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=62`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -49,8 +54,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=61').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=61">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=62').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=62">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -62,7 +67,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   let alive = true, raf = 0, poll = 0;
   /* ---------- preview ("view as") for the Academic Head: the real map, seen through someone else's eyes. Nothing is saved. ---------- */
   let PV = null, pvToast = 0;
-  const WR = new Set(['prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_idea_cat', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra', 'prod_lz_herocheck']);
+  const WR = new Set(['prod_lz_asset_add', 'prod_lz_promote', 'prod_lz_demote', 'prod_lz_assign', 'prod_interest', 'prod_unassign', 'prod_lz_voice', 'prod_lz_profile_save', 'prod_lz_idea_add', 'prod_lz_vote', 'prod_lz_note_add', 'prod_lz_idea_cat', 'prod_lz_approve', 'prod_lz_idea_edit', 'prod_lz_idea_delete', 'prod_lz_admin_link', 'prod_admin_decide', 'prod_lz_profile_extra', 'prod_lz_herocheck']);
   const rpc = (fn, a) => (PV && WR.has(fn) ? Promise.resolve({ data: fake(fn, a), error: null }) : sb.rpc(fn, a));
   function fake(fn, a) {
     if (!pvToast++) toast('Preview: this works exactly like the real thing, but nothing is saved.');
@@ -136,10 +141,16 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const L = [...by.values()].map((c) => { const p = profileFor(c.id), st = c.name === SPOTLIGHT; return { ...c, star: st, loves: loves(c), av: { hero: p.hero, paths: p.paths, name: c.name, star: st, isle: ISLE[c.id] }, title: p.project || (c.items[0] && CATS[c.items[0].cat].n + ' ideas') }; });
     L.sort((a, b) => b.items.length - a.items.length);
     const si = L.findIndex((c) => c.star); if (si > 0) { const [s] = L.splice(si, 1); L.splice(Math.min(1, L.length), 0, s); }
-    { const ak = (S.others.find((o) => /Academic Head/.test(o.name || '')) || {}).key, a = L.find((c) => c.id === ak), b = L.find((c) => /^Srija\b/i.test(c.name || '')); if (a && b) { L.splice(L.indexOf(a), 1); L.splice(L.indexOf(b), 1); L.unshift(b, a); } }
+    /* design rule: Srija's island on the far left, the Academic Head's right beside it, alone on the first row */
+    let PAIR = 0;
+    { const ak = (S.others.find((o) => /Academic Head/.test(o.name || '')) || {}).key, a = L.find((c) => c.id === ak) || L.find((c) => /Academic Head|^Chaitanya Jadkar/i.test(c.name || '')), b = L.find((c) => /^Srija\b/i.test(c.name || ''));
+      if (b) { L.splice(L.indexOf(b), 1); if (a) L.splice(L.indexOf(a), 1); L.unshift(...(a ? [b, a] : [b])); PAIR = a ? 2 : 0; } }
     const per = PORT ? 5 : 4, hw = (c) => (PORT ? 118 : 146) + Math.max(1, Math.ceil(Math.ceil(c.items.length / 2) / per)) * (170 + 44) + 40;
     if (PORT) L.forEach((c, i) => { c.x = i % 2 ? 300 : -300; c.y = 360 + Math.floor(i / 2) * 800; });
-    else for (let r = 0; r * 3 < L.length; r++) { const row = L.slice(r * 3, r * 3 + 3), H = row.map(hw), tot = H.reduce((a, h) => a + 2 * h, 0) + (row.length - 1) * 90; let x = -tot / 2; row.forEach((c, k) => { x += H[k]; c.x = Math.round(x); c.y = 420 + r * 880; x += H[k] + 90; }); }
+    else { const rows = []; let i = 0; if (PAIR) { rows.push(L.slice(0, PAIR)); i = PAIR; } for (; i < L.length; i += 3) rows.push(L.slice(i, i + 3));
+      const W0 = rows.map((row) => row.map(hw).reduce((a, h) => a + 2 * h, 0) + (row.length - 1) * 90), Wmax = Math.max(...W0);
+      rows.forEach((row, r) => { const H = row.map(hw); let x = PAIR && r === 0 ? -Wmax / 2 : -W0[r] / 2;   // the first pair starts at the far left edge of the map
+        row.forEach((c, k) => { x += H[k]; c.x = Math.round(x); c.y = 420 + r * 880; x += H[k] + 90; }); }); }
     return L;
   }
   function cardSize(it) { const a = (it.w || 4) / (it.h || 3), w = a > 1.25 ? 170 : a > 0.9 ? 132 : 108; const h = Math.min(170, Math.round(w / a)); return [Math.round(h * a), h]; }
@@ -147,8 +158,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   const mediaHTML = (it, big) => (it.kind === 'video' && String(it.path).startsWith('gd:')
     ? (big ? `<iframe class="gdv" src="${esc(url(it.path))}" allow="autoplay; fullscreen" allowfullscreen title="${esc(it.t)}"></iframe>` : `<img src="${esc(thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy"><i class="gdplay">▶</i>`)
     : it.kind === 'video'
-    ? `<video src="${esc(url(it.path))}" poster="${esc(thumb(it))}" muted loop playsinline ${big ? 'controls autoplay' : (PORT ? '' : 'autoplay')} preload="${big ? 'auto' : 'metadata'}"></video>`
-    : `<img src="${esc(big ? url(it.path) : thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy">`);
+    ? (big ? `<video src="${esc(url(it.path))}" poster="${esc(thumb(it))}" muted loop playsinline controls autoplay preload="auto"></video>` : `<img src="${esc(thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy" decoding="async"><i class="gdplay">▶</i>`)   // cards show the poster: no video downloads until it is opened
+    : `<img src="${esc(big ? url(it.path) : thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy" decoding="async">`);
 
   let SEEN = new Set();
   function clearWorld() { ITEMS.forEach((i) => SEEN.add(i.id)); $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
@@ -164,10 +175,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
     if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
-    const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw; const ph = (-Math.random() * 7).toFixed(2) + 's'; iw.style.setProperty('--ph', ph); el.style.setProperty('--ph', ph); if (c.av.isle) el.classList.add('onisle');
+    const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">${litHTML('isle', c.av.isle ? 'island_' + c.av.isle : 'island')}`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw; const ph = (-Math.random() * 7).toFixed(2) + 's'; iw.style.setProperty('--ph', ph); el.style.setProperty('--ph', ph); if (c.av.isle) el.classList.add('onisle');
     const lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0;
     el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>
-      <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
+      <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">${litHTML('fig', 'av' + c.av.hero)}` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
     el.querySelector('.stand').addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { greet(c); heroCard(c, el.querySelector('.stand')); } });
     el.querySelector('.stand').addEventListener('pointerleave', () => heroCardOff());
     world.appendChild(el);
@@ -448,10 +459,20 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const row = (a) => { const { all, done, now } = stepInfo(a); return `<button class="arow" data-a="${esc(a.id)}"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span class="ainf"><b>${esc(a.id)} · ${esc(shortName(a))}</b><small>${done === all.length && all.length ? '✓ Complete' : now ? 'Now: ' + esc(now) : 'Waiting'}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''} · ${done}/${all.length} steps</small><i class="pbar"><b style="width:${all.length ? Math.round(done / all.length * 100) : 0}%"></b></i></span><span class="ateam">${(a.team || []).map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="" title="${esc(m.name)}">`).join('') || `<em>${(a.interest || []).length ? (a.interest || []).length + ' asked' : 'Open'}</em>`}</span></button>`; };
     d.innerHTML = `<div style="--c:${CATS[k].c}"><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/g_${CAT_ICON[k]}.webp" alt=""><div><h3>${esc(CATS[k].n)}</h3><p class="hello-s">${L.length} asset${L.length === 1 ? '' : 's'} · ${L.filter((a) => (a.team || []).length).length} with a team · ${wait} idea${wait === 1 ? '' : 's'} waiting for approval</p></div></div>
       <details class="cpg"${L.length ? '' : ' open'}><summary>What happens in ${esc(CATS[k].n)}</summary><p><b>What it is:</b> ${esc(BGUIDE[k][0])}</p><p><b>The ${k === 'sty' ? 'brief' : k === 'bp' ? 'spec' : 'reference sheet'} from the Academic Head holds:</b> ${esc(BGUIDE[k][1])}</p><div class="cpst">${STEPS[k].map((st, i) => `<span><em>${i + 1}</em>${esc(st)}</span>`).join('<i>›</i>')}</div></details>
-      ${(() => { const W = (FEED.working || []).filter((w) => L.some((a) => a.id === w.asset)); return W.length ? `<p class="cpw">▶ Working now: ${W.map((w) => `<b>${esc(first(w.n))}</b> · ${esc(w.stage || '')} ${esc(w.asset)}`).join(' &nbsp;·&nbsp; ')}</p>` : ''; })()}${L.length ? `<div class="alist">${L.map(row).join('')}</div>` : '<p class="hello-s">Nothing approved here yet. When faculty approve an idea of this kind, it appears here as an asset with its steps.</p>'}</div>`;
+      ${(() => { const W = (FEED.working || []).filter((w) => L.some((a) => a.id === w.asset)); return W.length ? `<p class="cpw">▶ Working now: ${W.map((w) => `<b>${esc(first(w.n))}</b> · ${esc(w.stage || '')} ${esc(w.asset)}`).join(' &nbsp;·&nbsp; ')}</p>` : ''; })()}${['faculty', 'admin'].includes(CAP) && !PV ? `<form class="addas"><input name="n" maxlength="80" placeholder="New ${esc(CATS[k].n)} asset, e.g. ${esc(ADDEX[k] || 'Rusted cryo pod')}" aria-label="New asset name"><button class="btn primary" type="submit">＋ Add asset</button><small>Then upload its reference sheet (image + PDF). Students in this branch can opt in straight away.</small></form>` : ''}
+      ${L.length ? `<div class="alist">${L.map(row).join('')}</div>` : `<div class="cpempty"><img src="assets/lz/step_assets.webp" alt=""><p><b>No ${esc(CATS[k].n.toLowerCase())} assets yet.</b> ${CAP === 'student' ? 'The Academic Head is preparing the reference sheets from the approved story. When one lands here, open it and press <b>I want to build this</b>.' : 'Add the first one above, or approve an idea of this kind.'}</p></div>`}</div>`;
     R.appendChild(d); sfx.hover();
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
+    const fm = d.querySelector('.addas'); if (fm) fm.onsubmit = async (e) => {
+      e.preventDefault(); const nm = fm.n.value.trim(), bt = fm.querySelector('button'); if (nm.length < 3) return toast('Give the asset a name first.');
+      bt.disabled = true; bt.textContent = 'Adding…';
+      const { data } = await rpc('prod_lz_asset_add', { p_event: event.id, p_cat: k, p_name: nm });
+      if (!data?.ok) { bt.disabled = false; bt.textContent = '＋ Add asset'; return toast(data?.error || 'Could not add the asset.'); }
+      await fetchAssets(); podsFromAssets(); d.remove(); sfx.rise(); toast(`${data.asset} added. Now upload its reference sheet.`);
+      const na = ASSETS.find((x) => x.id === data.asset); if (na) assetPanel(na);
+    };
   }
+  const ADDEX = { env: 'Cryo hall corridor', chr: 'Lab guard robot', prp: 'Power cell', bp: 'Door keypad logic', lfx: 'Emergency red alarm light', ui: 'Pause menu', sty: 'Opening cutscene' };
   const BADGES = [['spark', '⚡', 'First spark', 'Drop your first idea on the map'], ['loved', '💗', 'Most loved', 'Have the most loved ideas, or a batch favourite'], ['storyteller', '🔥', 'Storyteller', 'Tell your first story at the Story Campfire'], ['canon', '👑', 'Canon', 'Your story becomes the story of the game'], ['ontime', '⏱', 'On time', 'Deliver an asset before its deadline'], ['firsttry', '💎', 'First try', 'Get a step approved on the first try'], ['team', '🤝', 'Team player', 'Finish an asset together with teammates'], ['pathmaster', '🧭', 'Path master', 'Acknowledge every topic of one path'], ['bughunter', '🐞', 'Bug hunter', 'Report or fix 3 real bugs in the playtest builds'],
     ['explorer', '🗺️', 'Explorer', 'Join Level Zero: pick your hero and your paths'], ['prolific', '🌟', 'Idea machine', 'Drop 5 or more ideas on the map'], ['catstar', '🏆', 'Category star', 'Own the most loved idea of a category'],
     ['voice', '💬', 'Campfire voice', 'Write 3 comments, replies or options at the Story Campfire'], ['forger', '⚗️', 'Story forger', 'Forge a remix story in the Story Forge']];
@@ -557,12 +578,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   $('#boardB').onclick = boardPanel;
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
   // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
-  let HUDM = null, HUDD = null;
+  let HUDM = null, HUDD = null, HUDG = null;
   liveSpin();
   async function feedLoad() { if (!alive || document.hidden || PV) return; try { if (beatN++ % 2 === 0) rpc('prod_lz_beat', { p_event: event.id }); const { data } = await rpc('prod_lz_feed', { p_event: event.id }); if (data?.ok) FEED = data; } catch (e) { /* the feed is a bonus */ } }
   feedLoad(); const feedT = setInterval(() => { if (!alive) return clearInterval(feedT); feedLoad(); }, 30000);
   async function hudLoad() {
-    try { const [m, d] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null; hud(); } catch (e) { /* optional */ }
+    try { const [m, d, g] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 }), sb.rpc('prod_lz_gdd', { p_event: event.id })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null;
+      const G = g.data?.sections || []; HUDG = { total: G.length, written: G.filter((x) => (x.body || '').trim()).length, locked: G.filter((x) => x.locked).length }; hud(); } catch (e) { /* optional */ }
   }
   function hud() {
     if (!S) return; try { orbs(); } catch (er) { /* decoration only */ }
@@ -574,7 +596,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const openBugs = (HUDM.bugs || []).filter((g) => ['open', 'fixing'].includes(g.status)), myBugs = openBugs.filter((g) => g.for_me).length;
     const need = ASSETS.filter((a) => a.id !== 'NEW' && !(a.team || []).length && !(stu && (a.interest || []).some((x) => x.me)));
     const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-    h.innerHTML = `${next ? `<button class="mh ms ${dd <= 3 ? 'hot' : ''}" data-h="ms" title="${esc(next.about || '')}"><span class="mk">NEXT MILESTONE</span><b>${esc(next.title)}</b><em>${dd === 0 ? 'TODAY' : dd === 1 ? 'tomorrow' : `<span class="lg">in </span>${dd}<span class="lg"> days</span><span class="sh">d</span>`}</em>
+    const NS = nextStep();
+    h.innerHTML = `<button class="mh nx" data-h="next" title="${esc(NS.tip)}"><span class="mk">NEXT STEP · ${NS.n} OF 5</span><b><img src="assets/lz/${NS.img}.webp" alt="">${esc(NS.t)}</b></button>${next ? `<button class="mh ms ${dd <= 3 ? 'hot' : ''}" data-h="ms" title="${esc(next.about || '')}"><span class="mk">NEXT MILESTONE</span><b>${esc(next.title)}</b><em>${dd === 0 ? 'TODAY' : dd === 1 ? 'tomorrow' : `<span class="lg">in </span>${dd}<span class="lg"> days</span><span class="sh">d</span>`}</em>
         <span class="mtr">${M.map((x) => `<i class="${x.done ? 'd' : x === next ? 'n' : ''}" title="${esc(x.title)} · ${esc(fmt(x.due))}"></i>`).join('<u></u>')}</span></button>` : ''}
       ${stu ? `<button class="mh dl ${posted ? 'ok' : 'todo'}" data-h="daily"><span class="mk">DAILY WALL</span><b>${posted ? '✓' : '🗓'}<span class="lg"> ${posted ? 'Posted today' : 'Post today’s daily'}</span><span class="sh"> Daily</span></b></button>`
         : `<button class="mh dl" data-h="daily"><span class="mk">DAILY WALL</span><b>🗓 ${done}<span class="lg"> posted${miss ? ` · ${miss} missing` : ''}</span></b></button>`}
@@ -585,6 +608,39 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       ${need.length ? `<button class="mh nb" data-h="need"><span class="mk">BUILDERS WANTED</span><b>🎨 ${need.length}<span class="lg"> ${stu ? 'to opt in' : 'unassigned'}</span></b></button>` : ''}
       ${myBugs || (!stu && openBugs.length) ? `<button class="mh bg" data-h="bugs"><span class="mk">BUG BOARD</span><b>🐞 ${stu ? myBugs : openBugs.length}<span class="lg"> ${stu ? 'for you' : 'open'}</span></b></button>` : ''}`;
   }
+  /* ---------- the five steps from story to game, and where everyone is right now ---------- */
+  const PHASES = [['step_story', 'Story', 'One story is approved at the Story Campfire.'], ['step_gdd', 'Game Design Doc', 'The approved story becomes the plan everyone follows.'],
+    ['step_assets', 'Reference sheets', 'The Academic Head publishes a reference sheet for every asset.'], ['badge_explorer', 'Pick your asset', 'Students opt in; faculty assign the teams.'], ['step_build', 'Build', 'Start your timer, work step by step, submit for review.']];
+  function nextStep() {
+    const stu = CAP === 'student', locked = STORIES.some((x) => x.locked), G = HUDG || { total: 0, written: 0, locked: 0 }, gddOk = G.total && G.locked >= Math.min(3, G.total);
+    const real = ASSETS.filter((a) => a.id !== 'NEW'), withRef = real.filter((a) => Object.keys(a.refs || {}).length), mine = real.filter((a) => (a.team || []).some((m) => m.me)), asked = real.filter((a) => (a.interest || []).some((x) => x.me));
+    const ph = (n, t, tip) => ({ n, t, tip, img: PHASES[n - 1][0], go: n });
+    if (!locked) return ph(1, stu ? 'Story lock · waiting for the final story' : 'Approve the final story', 'Production waits for one approved story.');
+    if (!gddOk) return ph(2, stu ? 'Read the Game Design Doc' : 'Approve the Game Design Doc', 'The GDD is filled from the approved story. Everyone follows it.');
+    if (!withRef.length) return ph(3, stu ? 'Reference sheets are on the way' : 'Upload the reference sheets', 'Each asset gets a front, side, back and top reference sheet.');
+    if (stu && !mine.length) return ph(4, asked.length ? `You asked for ${asked.length} · waiting for faculty` : `${withRef.length} asset${withRef.length > 1 ? 's' : ''} ready · pick yours`, 'Open an asset and press “I want to build this”.');
+    if (!stu && real.some((a) => !(a.team || []).length)) return ph(4, `${real.filter((a) => !(a.team || []).length).length} to assign`, 'Assign teams; students who opted in appear first.');
+    return ph(5, stu ? `Build · ${mine.length} asset${mine.length > 1 ? 's' : ''} on you` : 'Production running', 'Start your timer on the step you are working on.');
+  }
+  function nextPanel() {
+    const NS = nextStep(), stu = CAP === 'student', real = ASSETS.filter((a) => a.id !== 'NEW'), d = document.createElement('div'); d.className = 'rqp apn nxp';
+    const cnt = (k) => { const L = real.filter((a) => a.cat === k); return { n: L.length, ref: L.filter((a) => Object.keys(a.refs || {}).length).length, team: L.filter((a) => (a.team || []).length).length }; };
+    d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button>
+      <p class="eyebrow">FROM STORY TO GAME</p><h3>Where we are</h3>
+      <ol class="nxs">${PHASES.map(([img, t, about], i) => `<li class="${i + 1 < NS.n ? 'd' : i + 1 === NS.n ? 'n' : ''}"><img src="assets/lz/${img}.webp" alt=""><div><b>${i + 1}. ${esc(t)}</b><small>${esc(about)}</small>${i + 1 === NS.n ? `<em>Now: ${esc(NS.t)}</em>` : ''}</div>${i + 1 < NS.n ? '<i>✓</i>' : ''}</li>`).join('')}</ol>
+      <div class="nxgo">${NS.n === 1 ? '<button class="btn primary" data-go="story">🔥 Open the Story Campfire</button>' : ''}${NS.n <= 2 ? '<button class="btn" data-go="gdd">📜 Open the Game Design Doc</button>' : ''}<a class="btn" href="assets/lz/Level_Zero_GDD_Guide.pdf" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a></div>
+      <p class="eyebrow" style="margin-top:16px">ASSETS BY BRANCH</p>
+      <div class="nxc">${CK.map((k) => { const c = cnt(k); return `<button data-c="${k}" style="--c:${CATS[k].c}"><img src="assets/lz/g_${CAT_ICON[k]}.webp" alt=""><b>${esc(CATS[k].n)}</b><small>${c.n ? `${c.n} asset${c.n > 1 ? 's' : ''} · ${c.ref} with a sheet · ${c.team} with a team` : stu ? 'Nothing yet · coming soon' : 'Empty · add the first asset'}</small></button>`; }).join('')}</div>
+      ${real.length ? '' : `<p class="hello-s nxe">${stu ? 'Nothing is ready to build yet, and that is on purpose: every asset will come with a reference sheet made from the approved story, so you build the right thing the first time. You will get an email when your branch has one.' : 'No assets yet. Open a branch and use “＋ Add asset” to publish one with its reference sheet.'}</p>`}</div>`;
+    R.appendChild(d); sfx.hover();
+    d.addEventListener('click', (e) => {
+      if (e.target === d || e.target.closest('[data-x]')) return d.remove();
+      const c = e.target.closest('[data-c]'); if (c) { d.remove(); catPanel(c.dataset.c); return; }
+      const g = e.target.closest('[data-go]'); if (!g) return; d.remove();
+      if (g.dataset.go === 'story') openCF(); else { try { sessionStorage.setItem('lz-tab', 'gdd'); } catch (er) { /* ok */ } warpExit('#/lz-work'); }
+    });
+  }
+  const warpExit = (h) => { exit(); location.hash = h; };
   function orbs() {
     CREATORS.forEach((c) => { if (!c.el) return; const mine = ASSETS.filter((a) => (a.team || []).some((m) => m.name === c.name)), E = [...earned(c, mine)], st = c.el.querySelector('.stand'); if (!st) return;
       let o = c.el.querySelector('.orbs'); if (!o) { o = document.createElement('div'); o.className = 'orbs'; st.after(o); }
@@ -626,6 +682,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const k = e.target.closest('[data-h]')?.dataset.h; if (!k) return;
     if (k === 'live') { if (TOUCH || !LVL?.classList.contains('on')) liveList(true); else LVL.classList.remove('on'); return; }
     if (k === 'forge') { openCF('forge'); return; }
+    if (k === 'next') { nextPanel(); return; }
     if (k === 'need') { const a = ASSETS.find((x) => x.id !== 'NEW' && !(x.team || []).length && !(CAP === 'student' && (x.interest || []).some((y) => y.me))); if (a) assetPanel(a); return; }
     if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
     try { sessionStorage.setItem('lz-tab', k === 'daily' ? 'daily' : 'prod'); } catch (er) { /* ok */ }
@@ -796,7 +853,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   $('#zin').onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2); $('#zout').onclick = () => zoomAt(0.77, innerWidth / 2, innerHeight / 2); $('#zfit').onclick = () => fitTo(bounds()); $('#ztree').onclick = () => flyTo(0, TREE_CY - 60, Math.min(0.6, (innerWidth / 2 - (PORT ? 10 : 40)) / (PORT ? 520 : 1080), (innerHeight - 300) / (TB + 380 - TREE_TOP)));
 
   /* ---------- living loop ---------- */
-  let px = 0, py = 0; const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
+  let px = 0, py = 0;
+  let WORLD = null, WORLD_SUN = 9;
+  if (WORLD_ON) import('./world.js?v=62').then(({ createWorld, PLACES }) => {
+    if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
+    WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
+      onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
+      onSun: (sn) => { const k = Math.round(sn * 50) / 50; if (k === WORLD_SUN) return; WORLD_SUN = k; const st = world.style; st.setProperty('--lL', (0.58 - k * 0.42).toFixed(2)); st.setProperty('--lR', (0.5 + k * 0.42).toFixed(2)); st.setProperty('--shx', (k * 12).toFixed(1) + 'px'); } });
+  }).catch(() => { /* the painted map stays */ }); const bg = $('#bg'), fr = $('#front'), cv = $('#fx'), cx = cv.getContext('2d'), hcv = $('#hsfx'), hx = hcv.getContext('2d');
   const dust = Array.from({ length: LITE ? 14 : PORT ? 24 : 46 }, () => ({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.7, s: 4 + Math.random() * 12, ph: Math.random() * 6.28, k: Math.random() < 0.6, v: 0.004 + Math.random() * 0.01 }));
   const spr = (rgb) => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(0.35, `rgba(${rgb},.45)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return c; };
   const SP = [spr('255,170,90'), spr('110,225,245')];
@@ -1069,7 +1133,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     render.sig = ''; await refresh(false); $('#lzReq').hidden = !!PV || !RQ.length;
     if (!S.me && CAP === 'student') openAvatar();
   }
-  const exit = () => { if (!alive) return; alive = false; hudRO.disconnect(); document.body.classList.remove('lz-cf'); cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', size); host.remove(); document.documentElement.style.overflow = ''; };
+  const exit = () => { if (!alive) return; alive = false; WORLD?.stop(); hudRO.disconnect(); document.body.classList.remove('lz-cf'); cancelAnimationFrame(raf); clearInterval(poll); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('keydown', onKey); removeEventListener('resize', size); host.remove(); document.documentElement.style.overflow = ''; };
   $('#lzBack').onclick = () => { exit(); onExit(); };
 
   drawTree();

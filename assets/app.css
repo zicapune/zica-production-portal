@@ -1086,3 +1086,27 @@ body.w-nx .zb-b,body.w-lz .zb-b,body.w-3d .zb-b{display:none}
 .ztag b{display:block;font-weight:700;opacity:1}
 .ztag:hover{opacity:1;color:var(--accent)}
 @media (max-width:760px){.ztag{display:none}.zbrand img{height:30px}}
+
+/* v62 · GDD: why it matters, the approved seal, the first-visit note */
+.gwhy{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin-bottom:12px;border:1px solid rgba(255,154,60,.35);background:linear-gradient(135deg,rgba(255,140,40,.10),rgba(25,211,230,.06))}
+.gwhy h3{margin:4px 0 6px;font-size:18px}
+.gwhy p{margin:0 0 10px;line-height:1.55}
+.gwf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gwf span{display:grid;grid-template-columns:30px auto;gap:0 7px;align-items:center}
+.gwf img{grid-row:span 2;width:30px;height:auto}
+.gwf b{font-size:13px}
+.gwf small{font-size:11px;opacity:.7}
+.gwf>i{font-style:normal;opacity:.5;font-weight:800}
+.gwr{display:grid;gap:6px;justify-items:end;text-align:right;max-width:210px}
+.gwr small{opacity:.7;font-size:11.5px;line-height:1.4}
+@media (max-width:760px){.gwhy{grid-template-columns:1fr}.gwr{justify-items:start;text-align:left;max-width:none}}
+.gseal{display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding:6px 10px;border-radius:10px;background:rgba(255,190,80,.10);border:1px solid rgba(255,190,80,.38)}
+.gseal img{width:36px;height:auto}
+.gseal b{display:block;font-size:13px;color:#ffc46b}
+.gseal span{font-size:12px;opacity:.85;line-height:1.3}
+.gwmodal{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:18px;background:rgba(2,8,12,.62);backdrop-filter:blur(3px)}
+.gwbox{max-width:440px;text-align:center;padding:26px 24px 22px;border-radius:18px;background:linear-gradient(160deg,#0f2630,#0a1a22);border:1px solid rgba(255,154,60,.45);box-shadow:0 24px 60px rgba(0,0,0,.55);color:#eaf4f6}
+.gwbox img{width:86px;height:auto;margin:-58px auto 6px;display:block;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.gwbox h3{margin:6px 0 8px;font-size:20px}
+.gwbox p{margin:0 0 16px;line-height:1.55;opacity:.9}
+.gwbox .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}

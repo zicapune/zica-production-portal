@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=61';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=62';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -107,6 +107,8 @@ function creditHTML(mini) {
 function paintCredit() { $$('.zcred').forEach((f) => { f.innerHTML = creditHTML(false); }); const m = $('#zcmini'); if (m) m.innerHTML = creditHTML(true); }
 async function loadCredit(force) { if (CREDIT && !force) return CREDIT; try { const { data } = await sb.rpc('prod_site_credit'); CREDIT = data || {}; } catch (e) { CREDIT = CREDIT || {}; } paintCredit(); return CREDIT; }
 function creditMini(on) { let m = $('#zcmini'); if (!on) { m?.remove(); return; } if (!m) { m = document.createElement('div'); m.id = 'zcmini'; m.tabIndex = 0; m.setAttribute('aria-label', 'Credits'); document.body.appendChild(m); } m.innerHTML = creditHTML(true); loadCredit(); }
+/* keep the portal's pictures on the device after the first visit (pictures only; code always loads fresh) */
+try { if ('serviceWorker' in navigator && location.protocol === 'https:') { const reg = () => navigator.serviceWorker.register('sw.js').catch(() => {}); if (document.readyState === 'complete') setTimeout(reg, 1500); else addEventListener('load', () => setTimeout(reg, 1500)); } } catch (e) { /* optional */ }
 function show(html, after) { app.innerHTML = `<div class="cut">${html}<footer class="zcred">${CREDIT ? creditHTML(false) : ''}</footer></div>`; if (!CREDIT) loadCredit(); window.scrollTo(0, 0); if (after) after(); countUps(app); }
 
 /* ---------- shell ---------- */
@@ -860,11 +862,15 @@ async function lzGdd(id, staff, box) {
   if (error || !G?.ok) { box.innerHTML = '<p class="muted">The design doc could not load.</p>'; return; }
   const can = ['student', 'faculty', 'admin'].includes(G.cap), done = G.sections.filter((x) => (x.body || '').trim()).length, locked = G.sections.filter((x) => x.locked).length;
   const st = G.story, cats = { env: 'Environment', chr: 'Characters', prp: 'Props', bp: 'Blueprints', lfx: 'Lighting & VFX', ui: 'UI', sty: 'Style' };
-  box.innerHTML = lzHelp('gdd') + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
+  const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
+      <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
+      <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=62" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+  box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
     <div class="gddgrid">${G.sections.map((x) => `<section class="card gsec ${x.locked ? 'locked' : ''} ${(x.body || '').trim() ? '' : 'empty'}" data-k="${esc(x.key)}">
-      <div class="gst"><b>${esc(x.title)}</b>${x.locked ? '<span class="glk">🔒 AGREED</span>' : ''}</div>
+      <div class="gst"><b>${esc(x.title)}</b>${x.locked ? '<span class="glk">🔒 AGREED</span>' : ''}</div>${x.locked ? '<div class="gseal"><img src="assets/lz/seal_approved.webp" alt=""><span><b>Approved</b>Follow this section as written</span></div>' : ''}
       ${(x.body || '').trim() ? `<div class="gbody">${gddShow(x.key, x.body)}</div>` : `<p class="ghint">${esc(x.hint || '')}</p>`}
       ${x.key === 'story' ? (st ? `<div class="gstory"><span>${st.locked ? '🔥 LOCKED AT THE CAMPFIRE' : '🔥 MOST LOVED CAMPFIRE STORY'} · by ${esc(st.by || '')}</span><b>${esc(st.title || '')}</b><small>${[['Hero', st.hero], ['World', st.world], ['Goal', st.goal], ['Wall', st.wall], ['Twist', st.twist], ['Ending', st.ending]].filter((r) => r[1]).map((r) => `<em>${r[0]}</em> ${esc(r[1])}`).join('<br>')}</small></div>` : '<div class="gstory"><span>🔥 NO CAMPFIRE STORY YET</span><small>Tell one at the Story Campfire on the Idea Map.</small></div>') : ''}
       <div class="gft"><small>${x.by ? `${esc(x.by)} · ${esc(lzAgo(x.at))}` : 'not written yet'}${x.edits ? ` · ${x.edits} earlier version${x.edits > 1 ? 's' : ''}` : ''}</small><span>
@@ -876,6 +882,11 @@ async function lzGdd(id, staff, box) {
       ${!G.assets.length && !G.ideas.length ? '<p class="muted">Nothing greenlit yet. Approve ideas on the Idea Map and they appear here.</p>' : ''}</section></div>`;
   const sec = (k) => G.sections.find((x) => x.key === k);
   const save = async (k, body) => { if (PREVIEW) return toast('Preview only. Nothing is saved.'); const { data } = await sb.rpc('prod_lz_gdd_save', { p_event: id, p_key: k, p_body: body }); if (!data?.ok) { toast(data?.error || 'Could not save.'); return false; } toast('Saved. Every earlier version is kept.'); lzGdd(id, staff, box); return true; };
+  try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
+    const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
+      <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=62" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+    document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
     const ed = e.target.closest('[data-ge]'), lk = e.target.closest('[data-gl]'), hi = e.target.closest('[data-gh]');
@@ -1911,7 +1922,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=61'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=62'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
