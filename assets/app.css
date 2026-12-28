@@ -1117,3 +1117,26 @@ body.w-nx .zb-b,body.w-lz .zb-b,body.w-3d .zb-b{display:none}
 .lgf label{display:grid;gap:4px;font-size:12.5px;font-weight:600}
 .lgf select,.lgf input{width:100%}
 @media (max-width:560px){.lgf{grid-template-columns:1fr}}
+
+/* ---------- v65 · 2D War Room: the page plays the film ---------- */
+#film2d{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#0b1630}
+#film2d i{position:absolute;inset:-8vh -3vw;background:center/cover no-repeat;opacity:0;will-change:opacity,transform;transform:scale(1.08);transition:opacity .25s linear}
+#film2d::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(250,246,238,.30),rgba(250,246,238,.55) 38%,rgba(250,246,238,.62));pointer-events:none}
+body.dark #film2d::after{background:linear-gradient(180deg,rgba(6,12,26,.38),rgba(6,12,26,.62) 38%,rgba(6,12,26,.72))}
+#film2d .f2cap{position:fixed;left:18px;bottom:16px;z-index:2;padding:7px 14px;border-radius:999px;background:rgba(11,22,48,.78);color:#fff;font:700 12.5px var(--body,Inter,sans-serif);letter-spacing:.02em;box-shadow:0 8px 22px rgba(0,0,0,.25);opacity:0;transform:translateY(6px);transition:.35s}
+#film2d .f2cap.on{opacity:.92;transform:none}
+@media (max-width:760px){#film2d .f2cap{left:10px;bottom:10px;font-size:11.5px;padding:6px 11px}}
+@media (prefers-reduced-motion:reduce){#film2d i{transition:none}}
+body.w-2d{background-color:transparent}
+body.w-2d .wrap{position:relative}
+.banner .mascot.mithu{height:auto;max-height:230px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));animation:mithuBob 4.5s ease-in-out infinite}
+@keyframes mithuBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.banner .mascot.mithu{animation:none}}
+.acard.a2d{position:relative}
+.stamp2d{position:absolute;top:8px;right:10px;width:64px;height:auto;transform:rotate(-12deg);opacity:.9;pointer-events:none;z-index:2;mix-blend-mode:multiply}
+body.dark .stamp2d{mix-blend-mode:normal;opacity:.85}
+.thumb.sc2d{position:relative;background:url('w2d/scene_frame.webp?v=65') center/100% 100% no-repeat,linear-gradient(160deg,#16305f,#0b1630);border:0;color:#fff;display:grid;place-items:center;align-content:center;gap:2px;padding:10% 8%}
+.thumb.sc2d .em{width:34%;max-width:56px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.thumb.sc2d b{font:800 14px var(--body,Inter,sans-serif);letter-spacing:.08em}
+.thumb.sc2d small{font:600 10px var(--body,Inter,sans-serif);opacity:.8;letter-spacing:.06em;text-transform:uppercase}
+.acat h4 .em2d{width:26px;height:auto;vertical-align:-7px;margin-right:8px}

@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=64';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=65';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -8,6 +8,9 @@ const CFG = {
 const sb = window.supabase.createClient(CFG.url, CFG.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'zp-exams-auth' },
 });
+/* Shot thumbnails that live on Google Drive are stored as "gd!<fileId>"; turn them into Drive's light thumbnail picture. */
+{ const GDR = /https:\/\/[^"']*?\/portal-media\/f\/gd!([\w-]+)/g, _rpc = sb.rpc.bind(sb);
+  sb.rpc = (fn, a, o) => _rpc(fn, a, o).then((r) => { if (r && r.data != null) { const s = JSON.stringify(r.data); if (s.indexOf('/f/gd!') > -1) r.data = JSON.parse(s.replace(GDR, 'https://drive.google.com/thumbnail?id=$1&sz=w640')); } return r; }); }
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -80,7 +83,37 @@ const cssUrl = (u) => (u ? `background-image:url('${esc(u)}')` : '');
 const GLOGO = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica-lockup-white.png" alt="ZICA Pune"><img class="lk-b" src="assets/brand/zica-lockup-dark.png" alt="ZICA Pune"></div>';
 
-function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); }
+function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); filmWorld(kind === '2d'); }
+/* ---------- 2D War Room: the page plays the film. Eight story chapters behind the page, one fading into the next as you scroll ---------- */
+const W2D = 'assets/w2d/', W2V = 'v=65';
+const CH2D = [['dawn', 'SH010 · The village wakes'], ['home', 'SH100 · Night at the gate'], ['bonfire', 'SH130 · A light in the house, a watcher in the dark'], ['jeep', 'SH240 · Morning at the gate'],
+  ['morning', 'SH300 · The quiet courtyard'], ['run', 'SH400 · Mithu’s warning reaches school'], ['brave', 'SH500 · The run home'], ['together', 'SH720 · Together again']];
+const EM2D = { 'Storyboard': 'storyboard', 'Character Design': 'character', 'Background Design': 'background', 'Staging': 'staging', 'Animation': 'animation', 'Rigging': 'rigging', 'Lip Sync & Facial Expression': 'lipsync', 'Prop Design': 'props', 'Camera & Compositing': 'camera', 'Sound / SFX': 'sound', 'VFX': 'vfx', 'Expression Sheet': 'expressions' };
+const em2d = (cat, cls = 'em2d') => EM2D[cat] ? `<img class="${cls}" src="${W2D}em_${EM2D[cat]}.webp?${W2V}" alt="" loading="lazy">` : '';
+const is2d = () => { const ev = ME?.events?.find((e) => e.id === CUR_EV); return !!ev && kindOf(ev) === '2d'; };
+let FILM = null;
+function filmWorld(want) {
+  if (!want) { if (FILM) { removeEventListener('scroll', FILM.on); removeEventListener('resize', FILM.on); removeEventListener('pointermove', FILM.mv); FILM.el.remove(); FILM = null; } return; }
+  if (FILM) return;
+  const el = document.createElement('div'); el.id = 'film2d'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = CH2D.map((x, i) => `<i data-i="${i}"></i>`).join('') + '<b class="f2cap"></b>';
+  document.body.prepend(el);
+  const L = [...el.querySelectorAll('i')], cap = el.querySelector('.f2cap'), RMo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let mx = 0, raf = 0, lastC = -1;
+  const load = (i) => { const d = L[i]; if (d && !d.dataset.ok) { d.dataset.ok = 1; d.style.backgroundImage = `url('${W2D}ch_${CH2D[i][0]}.webp?${W2V}'), url('${W2D}ch_${CH2D[i][0]}_s.webp?${W2V}')`; } };
+  const paint = () => {
+    raf = 0; const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, Math.max(0, scrollY / max)), c = p * (L.length - 1);
+    L.forEach((d, i) => { const k = Math.max(0, 1 - Math.abs(c - i)); if (Math.abs(c - i) < 1.6) load(i);
+      d.style.opacity = k.toFixed(3); d.style.visibility = k > 0.001 ? 'visible' : 'hidden';
+      if (!RMo && k > 0) d.style.transform = `translate3d(${(mx * -12).toFixed(1)}px, ${((i - c) * 7).toFixed(2)}vh, 0) scale(${(1.1 - k * 0.03).toFixed(3)})`; });
+    const ci = Math.round(c); if (ci !== lastC) { lastC = ci; cap.classList.remove('on'); setTimeout(() => { cap.textContent = '🎬 ' + CH2D[ci][1] + ' · painted by our students'; cap.classList.add('on'); }, 180); }
+  };
+  const on = () => { if (!raf) raf = requestAnimationFrame(paint); };
+  const mv = (e) => { mx = e.clientX / innerWidth - 0.5; on(); };
+  addEventListener('scroll', on, { passive: true }); addEventListener('resize', on, { passive: true });
+  if (!matchMedia('(hover:none)').matches && !RMo) addEventListener('pointermove', mv, { passive: true });
+  FILM = { el, on, mv }; load(0); load(1); paint(); setTimeout(on, 800); setTimeout(on, 2500);
+}
 /* ---------- credit footer: made for ZICA Pune Kothrud, links editable by the Academic Head ---------- */
 let CREDIT = null;
 const CRI = {
@@ -865,7 +898,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=64" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=65" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -885,7 +918,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=64" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=65" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1043,15 +1076,16 @@ function stageHtml(c, s, locked) {
 }
 function cardsHtml(cards, work, k, canUp, dt) {
   if (!cards.length && k === 'lz') return `<div class="card lzempty" style="grid-column:1/-1"><img src="assets/nexus/portal_levelzero.webp" alt="" width="96"><div><h3>No missions yet. Your first one is coming.</h3><p class="muted">Missions arrive here when the faculty approve the most loved ideas and assign them. Help that happen: drop ideas, react to every idea from the batch, tell your story at the campfire, then ask for the approved asset you want to build.</p><div class="row wrapx" style="gap:8px;margin-top:10px"><a class="btn" href="#/e/${esc(CUR_EV)}">‹ Back to the Idea Map</a></div></div></div>`;
-  if (!cards.length) return `<div class="card" style="grid-column:1/-1;text-align:center;padding:30px 20px"><img src="assets/art/${k === '2d' ? 'wave' : 'vr3d'}.webp" alt="" width="100" style="margin-bottom:8px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
+  if (!cards.length) return `<div class="card" style="grid-column:1/-1;text-align:center;padding:30px 20px"><img src="${k === '2d' ? `${W2D}mithu_sleep.webp?${W2V}` : 'assets/art/vr3d.webp'}" alt="" width="100" style="margin-bottom:8px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
   return cards.map((c, i) => {
     const st = STATUS_UI[c.status] || ['', c.status], w = work[c.asset_id] || { subs: [] }, subs = w.subs || [];
     const locked = c.status === 'Submitted' || c.status === 'Complete', total = c.stages.length, done = c.stages.filter((s) => s.status === 'done' && !s.reopened).length, auto = total ? Math.round(done / total * 100) : 0;
     const sumMin = c.stages.reduce((a, s) => a + (+s.minutes || 0), 0);
     const due = c.due ? new Date(c.due) : null, dl = due && !isNaN(due) ? Math.ceil((due - Date.now()) / 86400000) : null;
     const dueHtml = dl === null ? '' : `<span class="chip ${dl < 0 ? 'bad' : dl <= 2 ? 'warn' : ''}">📅 ${dl < 0 ? 'Overdue since ' : dl === 0 ? 'Due today ' : dl === 1 ? 'Due tomorrow ' : 'Due '}${esc(dt(c.due))}</span>`;
-    return `<div class="card stripe pop acard" data-asset="${esc(c.asset_id)}" data-cat="${esc(c.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms">
-      <div class="ahead"><div class="thumb" style="${c.thumb ? `background-image:url('${esc(c.thumb)}')` : ''}">${c.thumb ? '' : esc(c.asset_id)}</div>
+    const shot = k === '2d' ? ((c.name || '').match(/SH\d{3}/) || [])[0] : null, stp = k === '2d' ? { Complete: 'approved', Approved: 'approved', Submitted: 'in_review', 'Send Back': 'revisions', Rejected: 'revisions' }[c.status] : null;
+    return `<div class="card stripe pop acard${k === '2d' ? ' a2d' : ''}" data-asset="${esc(c.asset_id)}" data-cat="${esc(c.category || '')}" style="--tc:var(--c${(i % 6) + 1});animation-delay:${i * 40}ms">${stp ? `<img class="stamp2d" src="${W2D}stamp_${stp}.webp?${W2V}" alt="">` : ''}
+      <div class="ahead">${k === '2d' && !c.thumb ? `<div class="thumb sc2d">${em2d(c.category, 'em')}<b>${esc(shot || c.asset_id)}</b><small>${esc((c.category || '').replace(' Design', ''))}</small></div>` : `<div class="thumb" style="${c.thumb ? `background-image:url('${esc(c.thumb)}')` : ''}">${c.thumb ? '' : esc(c.asset_id)}</div>`}
         <div style="min-width:0"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="flex:1">${esc(nice(c.name, c.asset_id))}</h3><span class="chip ${st[0]}">${esc(st[1])}</span></div>
           <div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">${esc(c.asset_id)} · ${esc(c.category || '')}</div>
           <div class="row wrapx" style="gap:6px;margin-top:8px">${dueHtml}${sumMin > 0 ? `<span class="chip">⏱ ${fmtMin(sumMin)} so far</span>` : ''}</div></div></div>
@@ -1241,7 +1275,7 @@ async function amInit(id, k, staff) {
     const cnt = (st) => list.filter((x) => { const lb = stageOf(x)[1]; return st === 'all' || (st === 'open' && lb === 'Open') || (st === 'work' && ['In progress', 'Assigned', 'Sent back'].includes(lb)) || (st === 'review' && lb === 'In review') || (st === 'done' && lb === 'Approved'); }).length;
     const chips = [['all', 'All'], ['open', 'Open'], ['work', 'In progress'], ['review', 'In review'], ['done', 'Approved']].map(([v, l]) => `<button class="fchip${f.st === v ? ' on' : ''}" data-fs="${v}">${l} <b>${cnt(v)}</b></button>`).join('');
     const sc = $('#amSearch')?.value; const focus = document.activeElement?.id === 'amSearch';
-    $('#amList').innerHTML = vis.length ? cats.map((c) => `<div class="acat"><h4>${esc(c)} <span class="muted">${vis.filter((x) => x.category === c).length}</span></h4><div class="agrid">${vis.filter((x) => x.category === c).map(rowHtml).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing matches. Try another filter.</p></div>';
+    $('#amList').innerHTML = vis.length ? cats.map((c) => `<div class="acat"><h4>${is2d() ? em2d(c) : ''}${esc(c)} <span class="muted">${vis.filter((x) => x.category === c).length}</span></h4><div class="agrid">${vis.filter((x) => x.category === c).map(rowHtml).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing matches. Try another filter.</p></div>';
     $('#amChips').innerHTML = chips;
     const bar = $('#amBulk'); bar.hidden = !(ad && f.sel.size);
     if (ad && f.sel.size) bar.querySelector('b').textContent = f.sel.size + ' selected';
@@ -1346,7 +1380,7 @@ async function boardInit(id, k) {
     const open = A.list.filter((x) => !x.approved && !x.holders.length).length;
     $('#abHead').innerHTML = `<input id="abSearch" placeholder="Search assets…" aria-label="Search assets" value="${esc(f.q)}"><div class="fchips"><button class="fchip${f.all ? '' : ' on'}" data-ab="open">Open <b>${open}</b></button><button class="fchip${f.all ? ' on' : ''}" data-ab="all">Everything</button></div>`;
     const cats = [...new Set(list.map((x) => x.category))];
-    $('#abList').innerHTML = list.length ? cats.map((c) => `<div class="acat"><h4>${esc(c)} <span class="muted">${list.filter((x) => x.category === c).length}</span></h4><div class="agrid">${list.filter((x) => x.category === c).map((x) => { const [cl, lb] = stageOf(x), mine = x.interest && x.interest.skills; return `<div class="arowc" data-id="${esc(x.id)}"><div class="athumb" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : esc(x.id)}</div><div class="ainfo"><div class="at1"><b>${esc(x.id)}</b> · ${esc(nice(x.name, x.id))}</div><div class="at2"><span class="chip ${cl}">${lb}</span>${x.holders.map((h) => `<span class="chip">${h.collab ? '🤝 ' : ''}${esc(h.mine ? 'You' : h.name)}</span>`).join('')}${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}</div></div>${!x.holders.length ? `<div class="aact"><button class="btn sm${mine ? ' ghost' : ''}" data-int="${esc(x.id)}">${mine ? '💡 Interested ✓' : '💡 I’m interested'}</button></div>` : ''}</div>`; }).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing open right now. New assets show up here the moment they are added.</p></div>';
+    $('#abList').innerHTML = list.length ? cats.map((c) => `<div class="acat"><h4>${is2d() ? em2d(c) : ''}${esc(c)} <span class="muted">${list.filter((x) => x.category === c).length}</span></h4><div class="agrid">${list.filter((x) => x.category === c).map((x) => { const [cl, lb] = stageOf(x), mine = x.interest && x.interest.skills; return `<div class="arowc" data-id="${esc(x.id)}"><div class="athumb" style="${x.th ? `background-image:url('${esc(x.th)}')` : ''}">${x.th ? '' : esc(x.id)}</div><div class="ainfo"><div class="at1"><b>${esc(x.id)}</b> · ${esc(nice(x.name, x.id))}</div><div class="at2"><span class="chip ${cl}">${lb}</span>${x.holders.map((h) => `<span class="chip">${h.collab ? '🤝 ' : ''}${esc(h.mine ? 'You' : h.name)}</span>`).join('')}${x.due ? `<span class="chip">📅 ${esc(dueTxt(x.due))}</span>` : ''}</div></div>${!x.holders.length ? `<div class="aact"><button class="btn sm${mine ? ' ghost' : ''}" data-int="${esc(x.id)}">${mine ? '💡 Interested ✓' : '💡 I’m interested'}</button></div>` : ''}</div>`; }).join('')}</div></div>`).join('') : '<div class="card" style="text-align:center;padding:20px"><p class="muted" style="margin:0;font-weight:700">Nothing open right now. New assets show up here the moment they are added.</p></div>';
   };
   box.innerHTML = '<div id="abHead" class="amtools"></div><div id="abList"><div class="muted" style="font-weight:700;padding:8px">Loading…</div></div>';
   box.addEventListener('input', (e) => { if (e.target.id === 'abSearch') { f.q = e.target.value; const pos = e.target.selectionStart; paint(); const i = $('#abSearch'); i.focus(); i.setSelectionRange(pos, pos); } });
@@ -1739,13 +1773,13 @@ async function viewEvent(id, keepY) {
   const ended = ev.end && new Date(ev.end) < new Date();
   const endChip = ev.end ? `<span class="chip glass">${ended ? 'Ended' : 'Ends'} ${esc(fmtDate(ev.end))}</span>` : '';
   show(`${topbar('home')}${pvBar(id)}<div class="wrap">
-    <section class="banner pop"><div class="bg" style="${k === 'lz' ? "background-image:url('assets/lz/lz_room.webp')" : cssUrl(imgBanner(ev))}"></div><div class="shade"></div>
+    <section class="banner pop"><div class="bg" style="${k === 'lz' ? "background-image:url('assets/lz/lz_room.webp')" : k === '2d' ? `background-image:url('${W2D}ch_dawn.webp?${W2V}')` : cssUrl(imgBanner(ev))}"></div><div class="shade"></div>
       ${k === '2d' ? '<div class="film t"></div><div class="film b"></div>' : ''}${k === 'lz' ? '<a class="btn lzback" href="#/e/' + esc(id) + '">‹ Back to the Idea Map</a>' : ''}
       <span class="claq">${k === '2d' ? 'SCENE 01 · TAKE 01' : k === 'lz' ? 'PRODUCTION BAY · LIVE' : 'MISSION BRIEF · LIVE'}</span>
       <div class="bcopy"><span class="eyebrow">${k === '2d' ? 'Movie Fiesta' : k === 'lz' ? 'Level Zero · production room' : 'War Room'}</span>
         <h1>${esc(ev.name)}</h1><div class="desc">${esc(ev.description || (k === '2d' ? 'From storyboard to screen. Make the film together.' : k === 'lz' ? 'Your missions, timers, uploads and reviews. Build the game together, one step at a time.' : 'Build a brand from scratch, asset by asset.'))}</div>
         <div class="row wrapx" style="margin-top:6px;gap:8px"><span class="chip glass">${esc(h.cap === 'student' ? 'Student' : h.cap === 'viewer' ? 'View only' : h.cap === 'faculty' ? 'Faculty' : 'Academic Head')}</span>${endChip}<span id="online"></span><span id="pvHost"></span></div></div>
-      <div class="mascotrow"><img class="mascot" src="${k === 'lz' ? 'assets/nexus/portal_levelzero.webp' : `assets/art/${k === '2d' ? 'hero-login' : 'vr3d'}.webp`}" alt="">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
+      <div class="mascotrow"><img class="mascot${k === '2d' ? ' mithu' : ''}" src="${k === 'lz' ? 'assets/nexus/portal_levelzero.webp' : k === '2d' ? `${W2D}mithu_wave.webp?${W2V}` : 'assets/art/vr3d.webp'}" alt="${k === '2d' ? 'Mithu the parrot' : ''}">${k === '2d' ? '<i class="shad"></i>' : ''}</div>
     </section>
     ${k === 'lz' ? lzRoad(h, cards, staff) + '<div id="lzP3"></div>' : ''}<div id="liveBox"></div>
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
@@ -1946,7 +1980,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=64'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=65'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
