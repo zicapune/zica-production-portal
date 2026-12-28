@@ -947,7 +947,3 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .stand .fig.lit,.stand:hover .fig.lit{filter:none!important;width:auto}
 .islw .isle.lit{height:auto}
 .cr.onisle .stand::before,.stand::before{translate:calc(-50% + var(--shx,0px)) 0;transition:translate .6s linear}
-/* the spotlight on the most-loved creator: a real volumetric beam with drifting dust */
-.cr.star .stand:after{width:230px;height:470px;bottom:-14px;background:url('lz/fx_beam.webp?v=61') center bottom/100% 100% no-repeat;clip-path:none;filter:none;opacity:.85;animation:beamb 6s ease-in-out infinite}
-@keyframes beamb{0%,100%{opacity:.72}50%{opacity:.95}}
-:host(.lite) .cr.star .stand:after{animation:none;opacity:.8}
