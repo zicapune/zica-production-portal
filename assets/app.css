@@ -1110,3 +1110,10 @@ body.w-nx .zb-b,body.w-lz .zb-b,body.w-3d .zb-b{display:none}
 .gwbox h3{margin:6px 0 8px;font-size:20px}
 .gwbox p{margin:0 0 16px;line-height:1.55;opacity:.9}
 .gwbox .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* v64 · log time already spent */
+.logt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px}
+.logt .muted{font-size:12.5px}
+.lgf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lgf label{display:grid;gap:4px;font-size:12.5px;font-weight:600}
+.lgf select,.lgf input{width:100%}
+@media (max-width:560px){.lgf{grid-template-columns:1fr}}

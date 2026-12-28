@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=63';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=64';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -865,7 +865,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=63" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=64" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -885,7 +885,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=63" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=64" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1381,6 +1381,30 @@ function nudgeModal(id, p, kind) {
     $('#ngItems', o).innerHTML = items.map((i) => `<button type="button" class="ngc" aria-pressed="false" data-id="${esc(i.assetId)}"><b>${esc(i.assetName)}</b><span class="muted">${i.stepsDone}/${i.stepsTotal} steps${i.stage ? ' · now: ' + esc(i.stage) : ''} · ${esc(i.state)}</span></button>`).join(''); });
 }
 
+/* students add time they already spent before starting the timer (marked self-reported) */
+document.addEventListener('click', (e) => { if (e.target.closest('[data-logt]') && CUR_EV) logTimeModal(CUR_EV); });
+async function logTimeModal(id) {
+  const o = modal('<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="font-size:13px;margin:0">Loading your assets…</p>');
+  const { data } = await sb.rpc('prod_my_time_detail', { p_event: id }); const box = $('.mbox', o), as = data?.ok ? data.assets : [];
+  const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), min = new Date(Date.now() + 5.5 * 3600e3 - 45 * 864e5).toISOString().slice(0, 10);
+  if (!as.length) { box.innerHTML = '<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="margin:0">Nothing is assigned to you yet. When faculty assign you an asset or a scene, you can log the time you already spent on it here.</p>'; return; }
+  box.innerHTML = `<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div>
+    <p class="muted" style="font-size:13px;margin:0 0 12px">Worked on it before you started the timer? Add that time here, one day at a time. It counts on the hours board and is marked <b>self-reported</b> so faculty can see it. From now on, press <b>▶ Start</b> while you work.</p>
+    <div class="lgf"><label>Asset or scene<select id="lgA">${as.map((a) => `<option value="${esc(a.assetId)}">${esc(a.name)}</option>`).join('')}</select></label>
+    <label>Step<select id="lgS"></select></label>
+    <label>Day<input id="lgD" type="date" value="${today}" min="${min}" max="${today}"></label>
+    <label>Time spent<input id="lgT" placeholder="h:mm, e.g. 2:30" inputmode="numeric"></label></div>
+    <textarea id="lgN" rows="2" maxlength="200" placeholder="What did you do? (required) e.g. cleaned up the key poses" style="width:100%;margin:10px 0"></textarea>
+    <button class="btn" id="lgGo">Add this time</button><p class="muted" id="lgOk" style="font-size:12.5px;margin:10px 0 0"></p>`;
+  const fill = () => { const a = as.find((x) => x.assetId === $('#lgA', o).value); $('#lgS', o).innerHTML = (a?.stages || []).map((st) => `<option>${esc(st.name)}</option>`).join(''); };
+  fill(); $('#lgA', o).addEventListener('change', fill);
+  $('#lgGo', o).addEventListener('click', async () => {
+    const v = String($('#lgT', o).value || '').trim(), m = /^(\d{1,2}):(\d{1,2})$/.exec(v), mins = m ? +m[1] * 60 + +m[2] : (/^\d+(\.\d+)?$/.test(v) ? Math.round(+v * 60) : NaN);
+    if (!(mins >= 5)) { toast('Type the time as h:mm, for example 2:30.'); return; }
+    const r = await rpcDo('prod_log_past_time', { p_event: id, p_asset: $('#lgA', o).value, p_stage: $('#lgS', o).value, p_minutes: mins, p_day: $('#lgD', o).value, p_note: $('#lgN', o).value });
+    if (r) { $('#lgOk', o).textContent = `✓ Added ${Math.floor(mins / 60)}h ${mins % 60}m on ${$('#lgS', o).value}. Add another day if you like.`; $('#lgT', o).value = ''; $('#lgN', o).value = ''; mineRefresh(id); }
+  });
+}
 async function hoursModal(id) {
   const o = modal('<div class="row" style="margin-bottom:8px"><b style="flex:1">⏱ Correct my hours</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="font-size:13px;margin:0">Loading your time…</p>');
   const { data } = await sb.rpc('prod_my_time_detail', { p_event: id }); const box = $('.mbox', o), as = data?.ok ? data.assets : [], fmt = (m) => `${Math.floor(Math.round(m) / 60)}:${String(Math.round(m) % 60).padStart(2, '0')}`;
@@ -1727,7 +1751,7 @@ async function viewEvent(id, keepY) {
     <div class="grid tiles" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))">${tiles.map(([l, n], i) => `<div class="card stripe stat pop" style="--tc:var(--c${[1, 2, 4, 5, 3][i]});animation-delay:${i * 50}ms"><div class="l">${esc(l)}</div><div class="n"${typeof n === 'number' ? ` data-n="${+n || 0}"` : ''}>${typeof n === 'number' ? 0 : esc(n)}</div></div>`).join('')}</div>
     <div class="evgrid solo"><div class="main" id="evMain">
       ${staff ? `${DUO}${qHtml}${LIB}<div id="shBox"></div><span class="sec" data-c="5">Assets</span><div id="amBox"></div>${finalStaff}${teamHtml}<div id="rosterBox" style="margin-top:20px"></div>`
-        : `${DUO}<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
+        : `${DUO}<span class="sec" data-c="1">${k === '2d' ? 'My scenes and assets' : 'My assets'}</span><div class="logt"><button class="btn sm" data-logt title="Worked on something before the timer existed? Add that time here.">＋ Log time I already spent</button><span class="muted">Already worked on a BG, staging or animation? Add the hours so they count on the board.</span></div><div class="grid mine" id="mineGrid">${mineHtml}</div><div id="shBox"></div>${finalStu}${LIB}<span class="sec" data-c="5">Asset board</span><div id="abBox"></div>`}
     </div></div>
   </div>`, () => { wireTop(); liveInit(id, h); xtraInit(id, k, staff); if (k === 'lz') lzP3Init(id, staff); if (PREVIEW) chatDestroy(); else chatSync(id); pvWire(id, !PREVIEW && ME.role === 'admin'); wireEvent(id, k, FS); if (keepY) window.scrollTo(0, keepY); });
 }
@@ -1922,7 +1946,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=63'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=64'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
