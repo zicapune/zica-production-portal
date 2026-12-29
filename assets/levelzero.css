@@ -947,3 +947,14 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .stand .fig.lit,.stand:hover .fig.lit{filter:none!important;width:auto}
 .islw .isle.lit{height:auto}
 .cr.onisle .stand::before,.stand::before{translate:calc(-50% + var(--shx,0px)) 0;transition:translate .6s linear}
+/* v68 · docked live activity (right side, collapsible, scrollable) */
+#lvdock{position:fixed;right:clamp(76px,6vw,96px);z-index:44;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 230px);display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(10,26,36,.94),rgba(4,11,17,.96));box-shadow:inset 0 0 0 1px rgba(255,90,110,.4),0 0 22px rgba(255,90,110,.14),0 20px 44px rgba(0,0,0,.55);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);backdrop-filter:blur(6px)}
+#lvdock .dkh{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:none;color:#ffc2cb;cursor:pointer;font:inherit;text-align:left}
+#lvdock .dkh b{font:700 13px 'Chakra Petch',sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#lvdock .dkh span{margin-left:auto;font-size:11px;color:#9fe9c0;font-weight:700}
+#lvdock .dkh em{font-style:normal;color:#ffc2cb;font-size:12px}
+#lvdock .dkb{display:flex;flex-direction:column;min-height:0;border-top:1px solid rgba(255,255,255,.08)}
+#lvdock .lvs{overflow:auto;min-height:0}
+#lvdock.min{width:auto;max-height:none}#lvdock.min .dkb{display:none}
+.lvp.fac{background:rgba(159,216,255,.1);box-shadow:inset 0 0 0 1px rgba(159,216,255,.4)}
+@media (max-width:760px){#lvdock{right:8px;width:calc(100vw - 16px);max-height:55vh}#lvdock .lvs{max-height:40vh}}

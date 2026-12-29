@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=67';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=68';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -85,7 +85,7 @@ const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica
 
 function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); filmWorld(kind === '2d'); }
 /* ---------- 2D War Room: the page plays the film. Eight story chapters behind the page, one fading into the next as you scroll ---------- */
-const W2D = 'assets/w2d/', W2V = 'v=67';
+const W2D = 'assets/w2d/', W2V = 'v=68';
 const CH2D = [['dawn', 'SH010 · The village wakes'], ['home', 'SH100 · Night at the gate'], ['bonfire', 'SH130 · A light in the house, a watcher in the dark'], ['jeep', 'SH240 · Morning at the gate'],
   ['morning', 'SH300 · The quiet courtyard'], ['run', 'SH400 · Mithu’s warning reaches school'], ['brave', 'SH500 · The run home'], ['together', 'SH720 · Together again']];
 const EM2D = { 'Storyboard': 'storyboard', 'Character Design': 'character', 'Background Design': 'background', 'Staging': 'staging', 'Animation': 'animation', 'Rigging': 'rigging', 'Lip Sync & Facial Expression': 'lipsync', 'Prop Design': 'props', 'Camera & Compositing': 'camera', 'Sound / SFX': 'sound', 'VFX': 'vfx', 'Expression Sheet': 'expressions' };
@@ -779,7 +779,8 @@ async function lzP3Init(id, staff) {
   let TAB = (() => { try { return sessionStorage.getItem('lz-tab') || 'prod'; } catch (e) { return 'prod'; } })();
   root.innerHTML = `<nav class="lztabs">${LZ_TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === TAB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="lzPane"></div>`;
   const box = $('#lzPane', root);
-  const tabs = { prod: () => load(), gdd: () => lzGdd(id, staff, box), daily: () => lzDaily(id, staff, box), show: () => lzShow(id, staff, box) };
+  const lzSeen = (sec) => { if (!PREVIEW) sb.rpc('prod_lz_seen', { p_event: id, p_sec: sec }).catch(() => {}); };
+  const tabs = { prod: () => { lzSeen('room'); return load(); }, gdd: () => { lzSeen('gdd'); return lzGdd(id, staff, box); }, daily: () => { lzSeen('daily'); return lzDaily(id, staff, box); }, show: () => lzShow(id, staff, box) };
   root.querySelector('.lztabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; TAB = b.dataset.tab; try { sessionStorage.setItem('lz-tab', TAB); } catch (er) { /* fine */ } root.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b)); box.innerHTML = '<p class="muted" style="padding:14px">Loading…</p>'; box.dataset.tab = TAB; tabs[TAB](); });
   box.dataset.tab = TAB;
   let D = null, F = 'all';
@@ -927,7 +928,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=67" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=68" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -947,7 +948,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=67" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=68" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -2078,7 +2079,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=67'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=68'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
