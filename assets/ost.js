@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=79';
+import { ic } from './icons.js?v=80';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -44,7 +44,7 @@ const CSS = `
 .ost-body{flex:1;overflow:auto;padding:24px clamp(14px,3vw,34px) 120px}
 .ost-hero{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(16px,3vw,34px);align-items:end;max-width:1100px;margin:0 auto 22px}
 .ost-hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--l);display:block}
-.ost-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--a);font-weight:700}
+.ost-tot span{white-space:nowrap}.ost-tot .ico{vertical-align:-2px}.ost-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--a);font-weight:700}
 .ost-hero h2{margin:6px 0 4px;font:700 clamp(30px,5vw,58px)/1 "Chakra Petch",Inter,sans-serif}
 .ost-crew{color:var(--m);margin:0 0 10px}.ost-crew b{color:var(--i);font-weight:600}
 .ost-by{margin:0 0 16px;color:var(--m);font-size:11.5px;opacity:.8}.ost-by a{color:var(--m);font-weight:600;text-decoration:none}.ost-by a:hover{color:var(--a)}
@@ -127,7 +127,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const mmss = (s) => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false, RPC = null, COUNTS = {}, LIKES = {}, MINE = new Set(), BEAT = 0;
 const DEV = (() => { try { let d = localStorage.getItem('pto-dev'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join(''); localStorage.setItem('pto-dev', d); } return d; } catch (e) { return null; } })();
-const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
+const NF = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }), cnum = (n) => (n < 10000 ? String(n) : NF.format(n));
+const times = (n) => `${cnum(n)} time${n === 1 ? '' : 's'}`;
+let LSN = { acc: 0, last: null, done: false };   // one listen = 25% of the track really heard; every loop or replay is a new listen
+function listenTick() { if (!A || A.paused || IDX < 0) { LSN.last = null; return; } const ct = A.currentTime, d = ct - (LSN.last ?? ct); LSN.last = ct; if (d > 0 && d < 1.5) LSN.acc += d; const du = isFinite(A.duration) && A.duration ? A.duration : TRACKS[IDX].dur; if (!LSN.done && LSN.acc >= du * 0.25) { LSN.done = true; const n = TRACKS[IDX].n; logPlay(n, false); COUNTS[String(n)] = (+COUNTS[String(n)] || 0) + 1; paintCounts(); } }
 const logPlay = (n, beat) => { if (!RPC) return; try { RPC('prod_ost_play', { p_track: n, p_beat: !!beat }); } catch (e) { /* ok */ } };
 async function loadCounts() { if (!RPC) return; try { const r = await RPC('prod_ost_counts', { p_dev: DEV }); const d = r && r.data; if (d) { COUNTS = d.plays || {}; LIKES = d.likes || {}; MINE = new Set((d.mine || []).map(Number)); paintCounts(); } } catch (e) { /* ok */ } }
 async function like(n, btn) {
@@ -136,24 +139,24 @@ async function like(n, btn) {
 }
 function paintCounts() { if (!OPEN) return;
   OPEN.querySelectorAll('.ost-row').forEach((r) => { const k = String(+r.dataset.i + 1), n = +COUNTS[k] || 0, l = +LIKES[k] || 0, el = r.querySelector('.ost-pc'), lk = r.querySelector('.ost-lk');
-    if (el) { el.innerHTML = n ? `${ic('headphones', 12)}${n}` : ''; el.title = n ? `Listened ${times(n)}` : ''; }
-    if (lk) { const on = MINE.has(+k); lk.classList.toggle('on', on); lk.setAttribute('aria-pressed', on); lk.title = on ? 'Liked · tap to unlike' : 'Like this track'; lk.querySelector('i').textContent = l || ''; } });
-  const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), lt = Object.values(LIKES).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.textContent = (t ? ` · listened ${times(t)}` : '') + (lt ? ` · ${lt} like${lt === 1 ? '' : 's'}` : '');
+    if (el) { el.innerHTML = n ? `${ic('headphones', 12)}${cnum(n)}` : ''; el.title = n ? `Listened ${times(n)}` : ''; }
+    if (lk) { const on = MINE.has(+k); lk.classList.toggle('on', on); lk.setAttribute('aria-pressed', on); lk.title = on ? 'Liked · tap to unlike' : 'Like this track'; lk.querySelector('i').textContent = l ? cnum(l) : ''; lk.title = (on ? 'Liked · tap to unlike' : 'Like this track') + (l ? ` · ${l} like${l === 1 ? '' : 's'}` : ''); } });
+  const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), lt = Object.values(LIKES).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.innerHTML = (t ? ` · <span title="${t} listens across the portal and the share link">${ic('headphones', 12)} ${cnum(t)} listen${t === 1 ? '' : 's'}</span>` : '') + (lt ? ` · <span title="${lt} likes">${ic('heart', 12)} ${cnum(lt)} like${lt === 1 ? '' : 's'}</span>` : '');
   OPEN.querySelectorAll('[data-like-cur]').forEach((cl) => { const on = IDX >= 0 && MINE.has(IDX + 1); if (cl.closest('.ost-now')) cl.hidden = IDX < 0 || !RPC; cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on); });
 }
 function css() { if (document.getElementById('ostcss')) return; const s = document.createElement('style'); s.id = 'ostcss'; s.textContent = CSS; document.head.appendChild(s); }
 function toast(t) { const d = document.createElement('div'); d.className = 'ost-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 function audio() {
   if (A) return A; A = new Audio(); A.preload = 'metadata';
-  A.addEventListener('timeupdate', paint); A.addEventListener('play', paint); A.addEventListener('pause', paint); A.addEventListener('loadedmetadata', paint);
-  A.addEventListener('ended', () => { if (LOOP === 2) { A.currentTime = 0; A.play(); } else next(true); });
+  A.addEventListener('timeupdate', () => { listenTick(); paint(); }); A.addEventListener('play', paint); A.addEventListener('pause', paint); A.addEventListener('loadedmetadata', paint);
+  A.addEventListener('ended', () => { if (LOOP === 2) { LSN = { acc: 0, last: null, done: false }; A.currentTime = 0; A.play(); } else next(true); });
   if ('mediaSession' in navigator) { const ms = navigator.mediaSession; ms.setActionHandler('play', () => A.play()); ms.setActionHandler('pause', () => A.pause()); ms.setActionHandler('previoustrack', prev); ms.setActionHandler('nexttrack', () => next()); }
   return A;
 }
 function play(i) {
   audio(); if (i === IDX && A.src) { A.paused ? A.play() : A.pause(); return; }
   IDX = (i + TRACKS.length) % TRACKS.length; const t = TRACKS[IDX]; A.src = t.src; A.play().catch(() => {});
-  logPlay(t.n, false); COUNTS[String(t.n)] = (+COUNTS[String(t.n)] || 0) + 1; paintCounts();
+  LSN = { acc: 0, last: null, done: false };
   clearInterval(BEAT); BEAT = setInterval(() => { if (A && !A.paused && IDX >= 0) logPlay(TRACKS[IDX].n, true); }, 60000);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: t.art, sizes: '1200x1200', type: 'image/jpeg' }] });
   paint(true); paintCounts();
@@ -164,7 +167,7 @@ function next(auto) {
   if (auto && IDX === TRACKS.length - 1 && LOOP === 0) { A.pause(); A.currentTime = 0; return paint(); }
   play(IDX + 1);
 }
-function prev() { if (IDX < 0) return play(0); if (A.currentTime > 3) { A.currentTime = 0; return; } play(IDX - 1); }
+function prev() { if (IDX < 0) return play(0); if (A.currentTime > 3) { A.currentTime = 0; LSN = { acc: 0, last: null, done: false }; return; } play(IDX - 1); }
 const cur = () => TRACKS[IDX] || TRACKS[0];
 function paint(full) {
   const t = cur(), on = A && !A.paused, ct = A ? A.currentTime : 0, du = A && isFinite(A.duration) ? A.duration : t.dur, pc = du ? ct / du * 100 : 0;
