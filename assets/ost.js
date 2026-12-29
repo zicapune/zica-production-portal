@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=77';
+import { ic } from './icons.js?v=78';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -99,15 +99,28 @@ const CSS = `
 .ost-pc{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:11.5px;font-variant-numeric:tabular-nums;min-width:44px;justify-content:flex-end}
 .ost-mu{background:none;border:0;color:var(--m);width:34px;height:34px;border-radius:50%;display:grid;place-items:center}.ost-mu:hover{color:var(--i)}
 .ostm button{display:grid;place-items:center}.ostm .mpp{background:#eaf6fc;color:#04202a}.ostm .mpp:hover{background:#fff}
-.ost-row{grid-template-columns:34px 1fr auto auto auto 40px}
-@media (max-width:760px){.ost-pc{display:none}.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
+.ost-row{grid-template-columns:34px 1fr auto auto auto auto 40px}
+.ost-lk{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--m);padding:6px;border-radius:999px;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:44px;justify-content:center}.ost-lk i{font-style:normal;min-width:1ch}.ost-lk:hover{color:#ff6f91}.ost-lk.on{color:#ff4d6d}.ost-lk.on svg{fill:#ff4d6d}.ost-lk.pop svg{animation:lkpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes lkpop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}.ost-now .ost-lk{min-width:0;margin-left:2px}
+@media (max-width:760px){.ost-pc{display:none}.ost .ost-row{grid-template-columns:28px 1fr auto auto 34px}.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
 `;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (s) => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false, RPC = null, COUNTS = {}, BEAT = 0;
+let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false, RPC = null, COUNTS = {}, LIKES = {}, MINE = new Set(), BEAT = 0;
+const DEV = (() => { try { let d = localStorage.getItem('pto-dev'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join(''); localStorage.setItem('pto-dev', d); } return d; } catch (e) { return null; } })();
+const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
 const logPlay = (n, beat) => { if (!RPC) return; try { RPC('prod_ost_play', { p_track: n, p_beat: !!beat }); } catch (e) { /* ok */ } };
-async function loadCounts() { if (!RPC) return; try { const r = await RPC('prod_ost_counts', {}); if (r && r.data) { COUNTS = r.data; paintCounts(); } } catch (e) { /* ok */ } }
-function paintCounts() { if (!OPEN) return; OPEN.querySelectorAll('.ost-row').forEach((r) => { const n = COUNTS[String(+r.dataset.i + 1)] || 0, el = r.querySelector('.ost-pc'); if (el) el.innerHTML = n ? `${ic('headphones', 12)}${n}` : ''; }); const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.textContent = t ? ` · ${t} plays` : ''; }
+async function loadCounts() { if (!RPC) return; try { const r = await RPC('prod_ost_counts', { p_dev: DEV }); const d = r && r.data; if (d) { COUNTS = d.plays || {}; LIKES = d.likes || {}; MINE = new Set((d.mine || []).map(Number)); paintCounts(); } } catch (e) { /* ok */ } }
+async function like(n, btn) {
+  if (!RPC) return; const was = MINE.has(n); was ? MINE.delete(n) : MINE.add(n); LIKES[String(n)] = Math.max(0, (+LIKES[String(n)] || 0) + (was ? -1 : 1)); paintCounts(); if (!was && btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+  try { const r = await RPC('prod_ost_like', { p_track: n, p_dev: DEV }); const d = r && r.data; if (d && d.ok && typeof d.liked === 'boolean') { d.liked ? MINE.add(n) : MINE.delete(n); if (typeof d.n === 'number') LIKES[String(n)] = d.n; paintCounts(); } } catch (e) { /* keep the optimistic state */ }
+}
+function paintCounts() { if (!OPEN) return;
+  OPEN.querySelectorAll('.ost-row').forEach((r) => { const k = String(+r.dataset.i + 1), n = +COUNTS[k] || 0, l = +LIKES[k] || 0, el = r.querySelector('.ost-pc'), lk = r.querySelector('.ost-lk');
+    if (el) { el.innerHTML = n ? `${ic('headphones', 12)}${n}` : ''; el.title = n ? `Listened ${times(n)}` : ''; }
+    if (lk) { const on = MINE.has(+k); lk.classList.toggle('on', on); lk.setAttribute('aria-pressed', on); lk.title = on ? 'Liked · tap to unlike' : 'Like this track'; lk.querySelector('i').textContent = l || ''; } });
+  const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), lt = Object.values(LIKES).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.textContent = (t ? ` · listened ${times(t)}` : '') + (lt ? ` · ${lt} like${lt === 1 ? '' : 's'}` : '');
+  const cl = OPEN.querySelector('.ost-now .ost-lk'); if (cl) { const on = IDX >= 0 && MINE.has(IDX + 1); cl.hidden = IDX < 0 || !RPC; cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on); }
+}
 function css() { if (document.getElementById('ostcss')) return; const s = document.createElement('style'); s.id = 'ostcss'; s.textContent = CSS; document.head.appendChild(s); }
 function toast(t) { const d = document.createElement('div'); d.className = 'ost-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 function audio() {
@@ -123,7 +136,7 @@ function play(i) {
   logPlay(t.n, false); COUNTS[String(t.n)] = (+COUNTS[String(t.n)] || 0) + 1; paintCounts();
   clearInterval(BEAT); BEAT = setInterval(() => { if (A && !A.paused && IDX >= 0) logPlay(TRACKS[IDX].n, true); }, 60000);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: t.art, sizes: '1200x1200', type: 'image/jpeg' }] });
-  paint(true);
+  paint(true); paintCounts();
 }
 function next(auto) {
   if (IDX < 0) return play(0);
@@ -153,7 +166,7 @@ function paint(full) {
 }
 function rowsHTML() {
   return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span class="tr"><img src="${esc(t.thumb)}" alt="" loading="lazy"><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span></span>
-    <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-pc" title="Plays"></span><span class="ost-du">${mmss(t.dur)}</span>
+    <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-pc"></span>${RPC ? `<button class="ost-lk" data-like="${t.n}" aria-label="Like ${esc(t.title)}" aria-pressed="false">${ic('heart', 18)}<i></i></button>` : '<span></span>'}<span class="ost-du">${mmss(t.dur)}</span>
     ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>${ic('download', 16)}</a>` : '<span></span>'}</div>`).join('');
 }
 function albumHTML() {
@@ -200,7 +213,7 @@ export function open(opts = {}) {
   d.innerHTML = `<div class="ost-top"><h1>${ic('audio-lines', 16)} Original soundtrack</h1>${STANDALONE ? '' : `<button class="ost-tab on" data-tab="a">${ic('list-music', 15)} Album</button><button class="ost-tab" data-tab="g">${ic('book-open', 15)} <span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>`}
       ${STANDALONE ? '' : `<button class="ost-ic" data-k="min" title="Minimise · keeps playing while you explore">${ic('chevron-down', 20)}</button><button class="ost-ic" data-k="x" title="Close and stop the music">${ic('x', 18)}</button>`}</div>
     <div class="ost-body">${opts.tab === 'g' ? guideHTML() : albumHTML()}</div>
-    <div class="ost-bar"><div class="ost-now"><img src="${esc(ALBUM.cover)}" alt=""><div><b></b><small></small></div></div>
+    <div class="ost-bar"><div class="ost-now"><img src="${esc(ALBUM.cover)}" alt=""><div><b></b><small></small></div><button class="ost-lk" data-like-cur hidden aria-label="Like this track">${ic('heart', 18)}</button></div>
       <div class="ost-ctl"><div class="ost-bts"><button data-k="sh" title="Shuffle">${ic('shuffle', 18)}</button><button data-k="pv" title="Previous">${ic('skip-back', 20)}</button><button class="pp" data-k="pp">${ic('play', 20)}</button><button data-k="nx" title="Next">${ic('skip-forward', 20)}</button><button class="ost-lp" data-k="lp" title="Loop">${ic('repeat', 18)}</button></div>
         <div class="ost-seek"><span class="a">0:00</span><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span class="b">0:00</span></div></div>
       <div class="ost-rt"><button class="ost-mu" data-k="mu" title="Mute">${ic('volume-2', 18)}</button><input type="range" min="0" max="1" step="0.01" value="${A ? A.volume : 1}" style="--v:${(A ? A.volume : 1) * 100}%" aria-label="Volume" data-vol>${STANDALONE ? '' : `<button class="ost-ic" data-k="min" title="Minimise · keeps playing">${ic('chevron-down', 20)}</button>`}</div></div>`;
@@ -208,6 +221,8 @@ export function open(opts = {}) {
   d.addEventListener('click', (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k, tab = e.target.closest('[data-tab]'), row = e.target.closest('.ost-row'), pl = e.target.closest('[data-play]');
     if (e.target.closest('[data-dl]')) return;
+    const lb = e.target.closest('[data-like]'); if (lb) { e.stopPropagation(); return like(+lb.dataset.like, lb); }
+    if (e.target.closest('[data-like-cur]')) { if (IDX >= 0) like(IDX + 1, e.target.closest('[data-like-cur]')); return; }
     if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; paint(); return paintCounts(); }
     if (row) return play(+row.dataset.i); if (pl) return play(+pl.dataset.play);
     if (k === 'pp' || k === 'hp') return IDX < 0 ? play(0) : (A.paused ? A.play() : A.pause());
