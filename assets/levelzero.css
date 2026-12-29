@@ -996,3 +996,5 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .lvon.ls{cursor:pointer}.lvon.ls .lvol{display:inline-flex;align-items:center;gap:5px;color:#43d6e8}.lvon.ls:hover .lvp{border-color:var(--teal)}
 .mh .mki{display:inline-grid;place-items:center;vertical-align:-2px;color:var(--c,#43d6e8)}.mh.dl .mki{color:#7fe6f2}.mh.bd .mki{color:#ffc65c}.mh.fg .mki{color:#c79bff}.mh.bg .mki{color:#ff8fa8}
 #top .tools .btn .ico{vertical-align:-3px}#ctl button .ico{display:block;margin:auto}
+
+.blab{z-index:6}
