@@ -411,7 +411,7 @@ function idleWatch(id) {
     if (!IDLE.ask && now - IDLE.last > 2 * 3600e3) {
       IDLE.ask = now; IDLE.title = document.title; const nm = $('h3', run.closest('[data-asset]'))?.textContent || 'your asset';
       IDLE.box = modal(`<div class="recg"><span class="eyebrow">STILL THERE?</span><h3>⏱ Still working on ${esc(nm)}?</h3>
-        <p class="muted">Your timer has been running for a while without a click on the portal. If you don’t answer in 10 minutes, it pauses at ${new Date(now).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} so idle time is not counted.</p>
+        <p class="muted">Your timer has been running for 2 hours without a click on the portal. If you don’t answer in 10 minutes, it pauses at ${new Date(now).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} so idle time is not counted.</p>
         <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="idP">Pause now</button><button class="btn ok" id="idY">Yes, keep it running</button></div></div>`, (o, close) => {
         $('#idY', o).addEventListener('click', () => { close(); stopAsk(); toast('Great, the timer keeps going. Keep recording!'); });
         $('#idP', o).addEventListener('click', async () => { close(); stopAsk(); await sb.rpc('prod_stage_pause', { p_event: id }); await mineRefresh(id); pauseNudge(run.closest('[data-asset]')); });
@@ -1094,7 +1094,8 @@ function mediaHtml(c) {
 function mediaPick(card, mk) { const i = $('.mfile', card); if (!i) return; i.dataset.mk = mk; i.click(); }
 function recGate(go) {   // before every Start: the student confirms the screen recording is running
   modal(`<div class="recg"><span class="eyebrow">BEFORE YOU START</span><h3>🎥 Is your screen recording ON?</h3>
-    <p class="muted">Start your recorder first: OBS Studio (free) or on Windows <b>Win + Alt + R</b>. Record whatever you work in (Maya, Blender, Animate, Substance, Unreal or an AI tool). Partial sessions are fine, no editing needed.</p>
+    <p class="muted">Start your recorder first: <b>Win + G</b> (Xbox Game Bar → Capture → Record, or <b>Win + Alt + R</b>) or <b>OBS Studio</b> (free, best for long sessions). Record whatever you work in (Maya, Blender, Animate, Substance, Unreal or an AI tool). Partial sessions are fine, no editing needed.</p>
+    <p class="muted" style="margin-top:6px">⏱ The timer pauses itself after <b>2 hours with no click on the portal</b>. Pop back in now and then: click anything or refresh the page to keep it running, and check the timer is still on.</p>
     <p class="muted" style="margin-top:6px">Your recordings are required to finish an asset. They build your portfolio and promote the production and ZICA.</p>
     <label class="recok"><input type="checkbox" id="recOk"> Yes, my screen recording is ON</label>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Not yet</button><button class="btn ok" id="recGo" disabled>Start the timer</button></div></div>`, (o, close) => {
