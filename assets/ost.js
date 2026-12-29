@@ -1,0 +1,240 @@
+/* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
+   Lives on document.body so the music keeps playing while people move around the portal. */
+const BASE = new URL('./ost/', import.meta.url).href;
+export const ALBUM = {
+  title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
+  crew: ['Srija', 'Archana', 'Aryan', 'Nayan', 'Pranav', 'Raghuraj', 'Rajnandini', 'Rishi', 'Rohit', 'Sagar'],
+  artist: 'ThinkforBetter', ig: 'https://www.instagram.com/thinkforbetter/', year: 2026,
+  cover: BASE + 'cover_600.jpg', coverBig: BASE + 'cover.jpg', zip: BASE + 'Path_to_Oblivion_OST_ThinkforBetter.zip', share: BASE + 'listen.html'
+};
+ALBUM.full = `${ALBUM.title} (${ALBUM.crew.join(', ')})`;
+const TY = { loop: ['LOOP', '#43d6e8'], layer: ['LAYER', '#7fb8ff'], intro: ['INTRO', '#c79bff'], amb: ['AMBIENCE', '#8fd6b0'], sting: ['STING', '#ff8fa8'] };
+export const TRACKS = [
+  ['Steel Perimeter', 'MUS_LZ_MainMenu', 'loop', 60, 'Title screen and pause menu.', 'Main Menu widget → Event Construct → Play Sound 2D (looping). On "Start game" → Fade Out 1.5 s.', 'The logo over a dead, frozen city. The first thing a stranger ever hears from our game.'],
+  ['Emergency Release', 'MUS_LZ_Wake_Emergency', 'intro', 59, 'The very first scene: waking in the pod while the facility shakes.', 'Level Blueprint → BeginPlay → play once. When the pod glass finishes rolling open → crossfade 2 s into Gravity of Iron (L3) + Concrete Under Tension.', 'Muffled heartbeat. Eyes open. An alarm you cannot place. The glass rolls away and AxoN\'s light finds your face.'],
+  ['Beneath the Steel', 'MUS_LZ_L0_Stillness', 'layer', 30, 'Layer 0 · the quiet after danger: safe rooms, save points, after the escape.', 'Trigger Box "Calm" → Set Intensity 0 (fade 3 s).', 'Dust settling after the quake. He leans on a cold wall and breathes. Alive… but where?'],
+  ['Perimeter Breach', 'MUS_LZ_L1_Unease', 'layer', 58, 'Layer 1 · exploring the unknown: empty corridors, first steps into a new area.', 'Trigger Box "Explore" → Set Intensity 1.', 'Every door could be the way out. Every door could be the reason everyone left.'],
+  ['The Unlocked Bulkhead', 'AMB_LZ_Dark_Corridor', 'amb', 57, 'Ambience bed for dark corridors. Plays UNDER the music, never instead of it.', 'Ambient Sound actor in the corridor, Looping, attenuation 15 m, volume about −12 dB.', 'A drip. A far clank. Something moved two rooms away, and it was not you.'],
+  ['Waiting For The Lock', 'MUS_LZ_L2_Puzzle_A', 'layer', 58, 'Layer 2 · Part A · while a puzzle is active (door codes, power routing, the vault).', 'Puzzle area → Set Intensity 2. Alternate Part A → Part B → Part A on every loop so long puzzles never sound repetitive.', 'Fingers on a dead keypad. AxoN hums a guess. The clock in your head keeps ticking.'],
+  ['Secondary Security', 'MUS_LZ_L2_Puzzle_B', 'layer', 29, 'Layer 2 · Part B · the same puzzle mood, a second variation.', 'Use with Part A in a Sound Cue: Random (no repeats) or Concatenator A → B.', 'Second attempt. Different pattern. Same pressure.'],
+  ['The Heavy Bolt', 'STG_LZ_Puzzle_Solved', 'sting', 58, 'One-shot when a puzzle is solved or a big door unlocks.', 'On Solved → Play Sound 2D once, duck the music −6 dB for 3 s. In game use the first 5 s (short cut comes in the Unreal pack).', 'A heavy bolt slides. Progress, not victory. Something on the other side heard it too.'],
+  ['The Sterile Corridor', 'MUS_LZ_Lab_Awe', 'loop', 59, 'The beautiful, brightly lit research lab. Its own track, outside the layers.', 'Trigger Box "Lab" → crossfade 3 s to this track; leaving the lab returns to the layer the player was in.', 'White light, glass tanks, perfect order. Too clean for a place everyone fled.'],
+  ['Gravity of Iron', 'MUS_LZ_L3_Threat', 'layer', 30, 'Layer 3 · danger is present: dark places, a threat nearby, the quake begins.', 'Trigger Box "Danger" or a threat event → Set Intensity 3.', 'The floor groans. Lights flicker. You are not alone in the dark.'],
+  ['Concrete Under Tension', 'AMB_LZ_Collapse_Loop', 'amb', 60, 'Ambience for the collapse and earthquake sequence, under the music.', 'Start with the quake event together with camera shake; stop when the player leaves the collapsing zone.', 'Concrete cracking above your head. Metal bending. The room is counting down.'],
+  ['The Iron Breach', 'STG_LZ_Danger_Hit', 'sting', 59, 'One-shot shock: glass shatters, the quake hits, a jump scare.', 'Play Sound 2D once on the event. In game use the first 2–4 s.', 'The glass wall bursts. Everything you thought was solid, is not.'],
+  ['Iron Pursuit', 'MUS_LZ_L4_Chase', 'layer', 59, 'Layer 4 · run: escapes, collapse chase, a timer running out.', 'Chase start → Set Intensity 4. Chase end → Set Intensity 0 and play Breath In The Dark.', 'Run. AxoN screams directions. The ceiling falls one step behind you.'],
+  ['Breath In The Dark', 'STG_LZ_Potion_Relief', 'sting', 58, 'Drinking the stamina potion; the first relief after the escape.', 'On potion used → play once, then fade the music to Intensity 0.', 'Cold glass, a bitter taste, then warmth spreads. For one breath, the world is quiet.'],
+  ['Under The Iron Weight', 'STG_LZ_Game_Over', 'sting', 59, 'Death / game over.', 'On player death → stop all music (0.5 s), play once, then show the Retry menu.', 'Silence. Then the theme falls apart. Try again.']
+].map(([title, tech, type, dur, use, bp, imagine], i) => ({ n: i + 1, title, tech, type, dur, use, bp, imagine, src: `${BASE}tracks/${String(i + 1).padStart(2, '0')}_${tech}.mp3` }));
+const fileName = (t) => `${String(t.n).padStart(2, '0')} ${t.title} (${t.tech}) - ThinkforBetter.mp3`;
+
+const CSS = `
+.ost,.ostm{--bg:#050b14;--p:#0b1626;--l:rgba(140,220,240,.18);--i:#eaf6fc;--m:#93aec0;--a:#43d6e8;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--i);-webkit-tap-highlight-color:transparent}
+.ost{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(120% 80% at 20% 0,#0f2a40 0,var(--bg) 60%);display:flex;flex-direction:column;animation:ostIn .25s ease}
+@keyframes ostIn{from{opacity:0;transform:translateY(12px)}}
+.ost button{font:inherit;color:inherit;cursor:pointer}
+.ost-top{display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,34px);border-bottom:1px solid var(--l)}
+.ost-top h1{margin:0;font:700 15px/1 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--a);flex:1}
+.ost-tab{background:none;border:1px solid var(--l);border-radius:999px;padding:7px 14px;font-weight:600;color:var(--m)!important}
+.ost-tab .sm{display:none}.ost-tab.on{background:var(--a);border-color:var(--a);color:#04202a!important}
+.ost-ic{width:38px;height:38px;border-radius:50%;border:1px solid var(--l);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:16px}
+.ost-ic:hover{border-color:var(--a)}
+.ost-body{flex:1;overflow:auto;padding:24px clamp(14px,3vw,34px) 120px}
+.ost-hero{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(16px,3vw,34px);align-items:end;max-width:1100px;margin:0 auto 22px}
+.ost-hero img{width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--l);display:block}
+.ost-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--a);font-weight:700}
+.ost-hero h2{margin:6px 0 4px;font:700 clamp(30px,5vw,58px)/1 "Chakra Petch",Inter,sans-serif}
+.ost-crew{color:var(--m);margin:0 0 10px}.ost-crew b{color:var(--i);font-weight:600}
+.ost-by{margin:0 0 16px;color:var(--m)}.ost-by a{color:var(--i);font-weight:700;text-decoration:none}.ost-by a:hover{color:var(--a)}
+.ost-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ost-btn{border:1px solid var(--l);background:rgba(255,255,255,.05);border-radius:999px;padding:9px 16px;font-weight:600;text-decoration:none;color:var(--i);display:inline-flex;align-items:center;gap:7px}
+.ost-btn:hover{border-color:var(--a)}.ost-btn.pri{background:var(--a);border-color:var(--a);color:#04202a}
+.ost-list{max-width:1100px;margin:0 auto;border-top:1px solid var(--l)}
+.ost-row{display:grid;grid-template-columns:34px 1fr auto auto 40px;gap:12px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer}
+.ost-row:hover{background:rgba(67,214,232,.07)}.ost-row.on{background:rgba(67,214,232,.13)}
+.ost-row .nn{color:var(--m);text-align:center;font-variant-numeric:tabular-nums}.ost-row.on .nn{color:var(--a)}
+.ost-row b{display:block;font-weight:600}.ost-row.on b{color:var(--a)}.ost-row small{color:var(--m);font:500 11.5px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.02em}
+.ost-ty{font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c)}
+.ost-du{color:var(--m);font-variant-numeric:tabular-nums}
+.ost-dl{width:32px;height:32px;border-radius:50%;border:1px solid transparent;display:grid;place-items:center;color:var(--m);text-decoration:none}
+.ost-dl:hover{border-color:var(--a);color:var(--a)}
+.ost-note{max-width:1100px;margin:22px auto 0;padding:16px 18px;border:1px solid var(--l);border-radius:14px;background:rgba(255,255,255,.03);color:var(--m)}
+.ost-note b{color:var(--i)}
+.ost-bar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding:12px clamp(14px,3vw,34px);background:rgba(5,11,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--l)}
+.ost-now{display:flex;gap:12px;align-items:center;min-width:0}.ost-now img{width:46px;height:46px;border-radius:8px}
+.ost-now div{min-width:0}.ost-now b,.ost-now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ost-now small{color:var(--m);font-size:12px}
+.ost-ctl{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:min(460px,46vw)}
+.ost-bts{display:flex;align-items:center;gap:10px}
+.ost-bts button{background:none;border:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--m);font-size:15px}
+.ost-bts button:hover{color:var(--i)}.ost-bts button.on{color:var(--a)}
+.ost-bts .pp{width:44px;height:44px;background:var(--i);color:#04202a;font-size:16px}.ost-bts .pp:hover{transform:scale(1.05);color:#04202a}
+.ost-seek{display:flex;align-items:center;gap:8px;width:100%;font-size:11.5px;color:var(--m);font-variant-numeric:tabular-nums}
+.ost input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:4px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background-color:transparent;border-radius:4px;background:linear-gradient(var(--a),var(--a)) 0/var(--v,0%) 100% no-repeat,rgba(255,255,255,.18);outline:none}
+.ost input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#eaf6fc}.ost input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--i)}
+.ost-rt{display:flex;justify-content:flex-end;align-items:center;gap:8px}.ost-rt input{max-width:110px}
+.ost-lp{position:relative}.ost-lp i{position:absolute;right:3px;bottom:3px;font:800 8px/1 Inter;font-style:normal}
+.ost-guide{max-width:1100px;margin:0 auto}
+.ost-guide h2{font:700 26px/1.1 "Chakra Petch",Inter,sans-serif;margin:0 0 6px}.ost-guide h3{font:700 13px/1 Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--a);margin:28px 0 10px}
+.ost-guide p{color:var(--m);margin:0 0 10px}.ost-guide p b{color:var(--i)}
+.ost-gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ost-card{border:1px solid var(--l);border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:6px}
+.ost-card header{display:flex;align-items:center;gap:10px}.ost-card header b{flex:1;font-size:15px}
+.ost-card .tc{font:500 11.5px ui-monospace,Consolas,monospace;color:var(--m)}
+.ost-card dl{margin:4px 0 0;display:grid;gap:6px}.ost-card dt{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--a)}.ost-card dd{margin:0;color:var(--i);font-size:13.2px}
+.ost-card dd.im{color:#cfe0ea;font-style:italic}
+.ost-pl{align-self:flex-start;margin-top:4px}
+.ost-lay{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 6px}.ost-lay div{border-radius:10px;padding:10px;background:linear-gradient(180deg,rgba(67,214,232,var(--o)),rgba(67,214,232,.03));border:1px solid var(--l);font-size:12.5px}.ost-lay b{display:block}
+.ost-code{font:12.5px/1.6 ui-monospace,Consolas,monospace;background:#03080f;border:1px solid var(--l);border-radius:10px;padding:12px 14px;color:#cfe8f2;white-space:pre-wrap}
+.ostm{position:fixed;left:16px;bottom:70px;z-index:2147481000;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:14px;background:rgba(6,14,24,.94);backdrop-filter:blur(12px);border:1px solid var(--l);box-shadow:0 18px 50px rgba(0,0,0,.55);max-width:min(380px,calc(100vw - 32px));animation:ostIn .2s ease}
+.ostm img{width:44px;height:44px;border-radius:8px;cursor:pointer}.ostm .t{min-width:0;flex:1;cursor:pointer}.ostm .t b,.ostm .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ostm .t small{color:var(--m);font-size:11.5px}
+.ostm button{background:none;border:0;color:var(--i);width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}.ostm button:hover{background:rgba(255,255,255,.08)}
+.ostm .pg{position:absolute;left:10px;right:10px;bottom:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.ostm .pg i{display:block;height:100%;width:0;background:var(--a)}
+.ost-toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483000;background:#0e2233;border:1px solid var(--a);color:#eaf6fc;padding:10px 16px;border-radius:999px;font:600 13px Inter,sans-serif}
+@media (max-width:760px){.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
+`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mmss = (s) => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false;
+function css() { if (document.getElementById('ostcss')) return; const s = document.createElement('style'); s.id = 'ostcss'; s.textContent = CSS; document.head.appendChild(s); }
+function toast(t) { const d = document.createElement('div'); d.className = 'ost-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function audio() {
+  if (A) return A; A = new Audio(); A.preload = 'metadata';
+  A.addEventListener('timeupdate', paint); A.addEventListener('play', paint); A.addEventListener('pause', paint); A.addEventListener('loadedmetadata', paint);
+  A.addEventListener('ended', () => { if (LOOP === 2) { A.currentTime = 0; A.play(); } else next(true); });
+  if ('mediaSession' in navigator) { const ms = navigator.mediaSession; ms.setActionHandler('play', () => A.play()); ms.setActionHandler('pause', () => A.pause()); ms.setActionHandler('previoustrack', prev); ms.setActionHandler('nexttrack', () => next()); }
+  return A;
+}
+function play(i) {
+  audio(); if (i === IDX && A.src) { A.paused ? A.play() : A.pause(); return; }
+  IDX = (i + TRACKS.length) % TRACKS.length; const t = TRACKS[IDX]; A.src = t.src; A.play().catch(() => {});
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: ALBUM.cover, sizes: '600x600', type: 'image/jpeg' }] });
+  paint(true);
+}
+function next(auto) {
+  if (IDX < 0) return play(0);
+  if (SHUF) { let j; do j = Math.floor(Math.random() * TRACKS.length); while (j === IDX && TRACKS.length > 1); return play(j); }
+  if (auto && IDX === TRACKS.length - 1 && LOOP === 0) { A.pause(); A.currentTime = 0; return paint(); }
+  play(IDX + 1);
+}
+function prev() { if (IDX < 0) return play(0); if (A.currentTime > 3) { A.currentTime = 0; return; } play(IDX - 1); }
+const cur = () => TRACKS[IDX] || TRACKS[0];
+function paint(full) {
+  const t = cur(), on = A && !A.paused, ct = A ? A.currentTime : 0, du = A && isFinite(A.duration) ? A.duration : t.dur, pc = du ? ct / du * 100 : 0;
+  if (OPEN) {
+    const q = (s) => OPEN.querySelector(s);
+    if (full !== false) OPEN.querySelectorAll('.ost-row').forEach((r) => r.classList.toggle('on', +r.dataset.i === IDX));
+    q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; q('.ost-now small').textContent = IDX < 0 ? ALBUM.title + ' · ' + ALBUM.artist : `${t.tech} · ${ALBUM.artist}`;
+    q('[data-k=pp]').textContent = on ? '❚❚' : '▶'; q('[data-k=pp]').title = on ? 'Pause' : 'Play';
+    const sk = q('.ost-seek input'); if (!sk.matches(':active')) { sk.value = pc; sk.style.setProperty('--v', pc + '%'); }
+    q('.ost-seek .a').textContent = mmss(ct); q('.ost-seek .b').textContent = mmss(du);
+    q('[data-k=sh]').classList.toggle('on', SHUF); const lp = q('[data-k=lp]'); lp.classList.toggle('on', LOOP > 0); lp.innerHTML = '↻' + (LOOP === 2 ? '<i>1</i>' : ''); lp.title = ['Loop off', 'Loop album', 'Loop this track'][LOOP];
+    const hp = q('[data-k=hp]'); if (hp) hp.textContent = on ? '❚❚ Pause' : '▶ Play album';
+  }
+  if (MINI) {
+    MINI.querySelector('b').textContent = t.title; MINI.querySelector('small').textContent = `${t.tech} · ${ALBUM.artist}`;
+    MINI.querySelector('[data-k=pp]').textContent = on ? '❚❚' : '▶'; MINI.querySelector('.pg i').style.width = pc + '%';
+  }
+}
+function rowsHTML() {
+  return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span>
+    <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-du">${mmss(t.dur)}</span>
+    ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>⬇</a>` : '<span></span>'}</div>`).join('');
+}
+function albumHTML() {
+  return `<div class="ost-hero"><img src="${esc(ALBUM.cover)}" alt="${esc(ALBUM.title)} album cover"><div>
+      <p class="ost-k">Album · ${TRACKS.length} tracks · ${ALBUM.year}</p><h2>${esc(ALBUM.title)}</h2>
+      <p class="ost-crew">${esc(ALBUM.sub)} · <b>${ALBUM.crew.map(esc).join(', ')}</b></p>
+      <p class="ost-by">Music by <a href="${ALBUM.ig}" target="_blank" rel="noopener">${ALBUM.artist}</a> · LEVEL ZERO · ZICA Pune</p>
+      <div class="ost-acts"><button class="ost-btn pri" data-k="hp">▶ Play album</button><button class="ost-btn" data-k="shp">⤮ Shuffle</button>
+      ${CAN ? `<a class="ost-btn" href="${esc(ALBUM.zip)}" download>⬇ Download album (zip)</a>` : ''}<button class="ost-btn" data-k="share">↗ Share to listen</button>
+      ${STANDALONE ? '' : '<button class="ost-btn" data-k="guide">How to use it in the game →</button>'}</div></div></div>
+    <div class="ost-list">${rowsHTML()}</div>
+    <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.${STANDALONE ? '' : ' When you post gameplay or clips, credit: <b>Music: ThinkforBetter</b>.'}</div>`;
+}
+function guideHTML() {
+  return `<div class="ost-guide"><p class="ost-k">For the Level Zero team</p><h2>How this music works in the game</h2>
+    <p>This album is not background noise. Each track has <b>one job</b> in <b>${esc(ALBUM.title)}</b>. Play a track, read its job, then close your eyes and imagine the scene. When you build Blueprints, you will know exactly which sound belongs where.</p>
+    <h3>1 · The intensity layers</h3>
+    <p>Five layers share one theme (D minor, 90 BPM), so the game can slide between them without the music "restarting". Calm rooms sit low, danger pushes it up, and it falls back when the player is safe.</p>
+    <div class="ost-lay">${[[0,'Beneath the Steel','quiet after danger'],[1,'Perimeter Breach','exploring'],[2,'Waiting For The Lock + Secondary Security','puzzle'],[3,'Gravity of Iron','threat'],[4,'Iron Pursuit','chase']].map(([n, t, w]) => `<div style="--o:${0.08 + n * 0.08}"><small>L${n} · ${w}</small><b>${t}</b></div>`).join('')}</div>
+    <p><b>Simple way (start here):</b> one music Audio Component on the player. Each room has a Trigger Box that says which track to use: Fade Out the old one (2 s), Fade In the new one (2 s).</p>
+    <div class="ost-code">Trigger Box (room) → On Actor Begin Overlap (Player)
+  → Music Manager: Set Intensity (0–4)
+      → Fade Out current (2.0 s)  → Set Sound (layer track) → Fade In (2.0 s)
+Story events (glass breaks, puzzle solved, potion, death) → Play Sound 2D (sting) once</div>
+    <p><b>Pro way (later):</b> start all layers together at volume 0 and only change their volumes, so the beat never jumps. That needs loops cut to the same bar length. Ask the Academic Head for the Unreal pack (48 kHz WAV loops plus short sting cuts).</p>
+    <h3>2 · Every track, its job, and the scene to imagine</h3>
+    <div class="ost-gg">${TRACKS.map((t, i) => `<div class="ost-card"><header><span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><b>${t.n} · ${esc(t.title)}</b></header><span class="tc">${esc(t.tech)}</span>
+      <dl><dt>When it plays</dt><dd>${esc(t.use)}</dd><dt>Blueprint</dt><dd>${esc(t.bp)}</dd><dt>Imagine</dt><dd class="im">${esc(t.imagine)}</dd></dl><button class="ost-btn ost-pl" data-play="${i}">▶ Listen</button></div>`).join('')}</div>
+    <h3>3 · The opening scene, in order</h3>
+    <div class="ost-code">Emergency Release (wake in the pod)
+  → glass rolls open → Gravity of Iron (L3) + Concrete Under Tension (ambience)
+  → glass wall breaks → The Iron Breach (sting)
+  → run with AxoN → Iron Pursuit (L4)
+  → out of the room → Breath In The Dark (potion sting) → Beneath the Steel (L0)
+  → explore → Perimeter Breach (L1) + The Unlocked Bulkhead (dark corridors)</div>
+    <div class="ost-note"><b>Naming in Unreal:</b> import as <b>SW_</b> + the technical name (e.g. SW_MUS_LZ_L4_Chase), and make Sound Cues as <b>SC_</b>. Keep the song titles for credits, the trailer and the YouTube album.</div></div>`;
+}
+export function open(opts = {}) {
+  css(); CAN = !!opts.canDownload; STANDALONE = !!opts.standalone; if (MINI) { MINI.remove(); MINI = null; }
+  if (OPEN) OPEN.remove();
+  const d = document.createElement('div'); d.className = 'ost'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ALBUM.title + ' soundtrack');
+  d.innerHTML = `<div class="ost-top"><h1>♪ Original Soundtrack</h1>${STANDALONE ? '' : '<button class="ost-tab on" data-tab="a">Album</button><button class="ost-tab" data-tab="g"><span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>'}
+      ${STANDALONE ? '' : '<button class="ost-ic" data-k="min" title="Minimise: keep playing while you explore">▾</button><button class="ost-ic" data-k="x" title="Close and stop">✕</button>'}</div>
+    <div class="ost-body">${opts.tab === 'g' ? guideHTML() : albumHTML()}</div>
+    <div class="ost-bar"><div class="ost-now"><img src="${esc(ALBUM.cover)}" alt=""><div><b></b><small></small></div></div>
+      <div class="ost-ctl"><div class="ost-bts"><button data-k="sh" title="Shuffle">⤮</button><button data-k="pv" title="Previous">⏮</button><button class="pp" data-k="pp">▶</button><button data-k="nx" title="Next">⏭</button><button class="ost-lp" data-k="lp" title="Loop">↻</button></div>
+        <div class="ost-seek"><span class="a">0:00</span><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span class="b">0:00</span></div></div>
+      <div class="ost-rt">🔊<input type="range" min="0" max="1" step="0.01" value="${A ? A.volume : 1}" style="--v:${(A ? A.volume : 1) * 100}%" aria-label="Volume" data-vol>${STANDALONE ? '' : '<button class="ost-ic" data-k="min" title="Minimise">▾</button>'}</div></div>`;
+  document.body.appendChild(d); OPEN = d; audio();
+  d.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-k]')?.dataset.k, tab = e.target.closest('[data-tab]'), row = e.target.closest('.ost-row'), pl = e.target.closest('[data-play]');
+    if (e.target.closest('[data-dl]')) return;
+    if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; return paint(); }
+    if (row) return play(+row.dataset.i); if (pl) return play(+pl.dataset.play);
+    if (k === 'pp' || k === 'hp') return IDX < 0 ? play(0) : (A.paused ? A.play() : A.pause());
+    if (k === 'nx') return next(); if (k === 'pv') return prev();
+    if (k === 'sh') { SHUF = !SHUF; return paint(); } if (k === 'shp') { SHUF = true; return play(Math.floor(Math.random() * TRACKS.length)); }
+    if (k === 'lp') { LOOP = (LOOP + 1) % 3; return paint(); }
+    if (k === 'guide') return d.querySelector('[data-tab=g]')?.click();
+    if (k === 'share') return share();
+    if (k === 'min') return minimise(); if (k === 'x') return close();
+  });
+  d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('ost-row')) play(+e.target.dataset.i); });
+  const sk = d.querySelector('.ost-seek input'); sk.addEventListener('input', () => { sk.style.setProperty('--v', sk.value + '%'); if (A && isFinite(A.duration)) A.currentTime = sk.value / 100 * A.duration; });
+  const vo = d.querySelector('[data-vol]'); vo.addEventListener('input', () => { A.volume = +vo.value; vo.style.setProperty('--v', vo.value * 100 + '%'); });
+  if (!STANDALONE) { OPEN._esc = (e) => { if (e.key === 'Escape') minimise(); }; document.addEventListener('keydown', OPEN._esc); }
+  paint(); if (opts.autoplay && IDX < 0) play(0);
+}
+export function minimise() {
+  if (OPEN) { document.removeEventListener('keydown', OPEN._esc); OPEN.remove(); OPEN = null; }
+  if (!A || IDX < 0) return; if (MINI) return paint();
+  css(); const m = document.createElement('div'); m.className = 'ostm';
+  m.innerHTML = `<img src="${esc(ALBUM.cover)}" alt="" data-k="up" title="Open the album"><div class="t" data-k="up"><b></b><small></small></div><button data-k="pv" title="Previous">⏮</button><button data-k="pp">▶</button><button data-k="nx" title="Next">⏭</button><button data-k="up" title="Open the album">▴</button><button data-k="x" title="Stop and close">✕</button><span class="pg"><i></i></span>`;
+  document.body.appendChild(m); MINI = m;
+  m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'pp') A.paused ? A.play() : A.pause(); if (k === 'nx') next(); if (k === 'pv') prev(); if (k === 'up') open({ canDownload: CAN }); if (k === 'x') close(); });
+  paint();
+}
+export function close() { if (A) A.pause(); if (OPEN) { document.removeEventListener('keydown', OPEN._esc); OPEN.remove(); OPEN = null; } if (MINI) { MINI.remove(); MINI = null; } }
+async function share() {
+  const u = ALBUM.share, text = `${ALBUM.title} · Original Game Soundtrack by ${ALBUM.artist}. Made for the LEVEL ZERO game at ZICA Pune.`;
+  try { if (navigator.share) { await navigator.share({ title: ALBUM.title + ' OST', text, url: u }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(u); toast('Listen-only link copied · paste it anywhere'); } catch (e) { prompt('Copy this listen-only link:', u); }
+}
+/* ---------- bulk downloads: zip many files in the browser ---------- */
+let ZL = null;
+function jszip() { if (window.JSZip) return Promise.resolve(window.JSZip); return ZL || (ZL = new Promise((res, rej) => { const s = document.createElement('script'); s.src = new URL('./vendor/jszip.min.js', import.meta.url).href; s.onload = () => res(window.JSZip); s.onerror = rej; document.head.appendChild(s); })); }
+export async function zipDownload(name, files, onProgress) {
+  const JSZip = await jszip(), z = new JSZip(); let ok = 0, miss = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i]; onProgress?.(i, files.length);
+    try { const r = await fetch(f.url, { mode: 'cors' }); if (!r.ok) throw 0; z.file(f.name, await r.blob()); ok++; } catch (e) { miss.push(f.name); }
+  }
+  if (miss.length) z.file('_not_included.txt', 'These files could not be added (they live on Google Drive, or the connection dropped). Open them from the portal instead:\n\n' + miss.join('\n'));
+  z.file('_about.txt', `${name}\nDownloaded from the ZICA Production Portal · LEVEL ZERO\n${new Date().toLocaleString('en-IN')}\nFor reference and learning inside the Level Zero team. Please do not repost without credit.`);
+  onProgress?.(files.length, files.length, 'zip');
+  const blob = await z.generateAsync({ type: 'blob', compression: 'STORE' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name.replace(/[^\w .()-]+/g, '_') + '.zip'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  return { ok, miss: miss.length };
+}
+export function isPlaying() { return !!(A && !A.paused); }

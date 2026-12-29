@@ -959,3 +959,15 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 #lvdock.min{width:auto;max-height:none}#lvdock.min .dkb{display:none}
 .lvp.fac{background:rgba(159,216,255,.1);box-shadow:inset 0 0 0 1px rgba(159,216,255,.4)}
 @media (max-width:760px){#lvdock{right:8px;width:calc(100vw - 16px);max-height:55vh}#lvdock .lvs{max-height:40vh}}
+
+/* v70 · soundtrack card + branch downloads */
+.ostc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}
+.ostcb{flex:1 1 360px;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:14px;border:1px solid rgba(67,214,232,.45);background:linear-gradient(100deg,rgba(67,214,232,.16),rgba(7,22,34,.6));color:var(--ink);text-align:left;cursor:pointer;transition:transform .15s,border-color .15s}
+.ostcb:hover{transform:translateY(-1px);border-color:var(--teal)}
+.ostcb img{width:64px;height:64px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ostcb span{flex:1;min-width:0}.ostcb small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.ostcb b{display:block;font:700 19px/1.15 "Chakra Petch",Inter,sans-serif}.ostcb em{display:block;font-style:normal;font-size:12.5px;color:var(--mut)}
+.ostcb i{width:42px;height:42px;border-radius:50%;background:var(--teal);color:#04202a;display:grid;place-items:center;font-style:normal;font-size:15px}
+.cpdl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px dashed var(--ln);border-radius:12px}
+.cpdl span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-right:4px}
+.cpdl .btn{font-size:12.5px;padding:6px 12px}

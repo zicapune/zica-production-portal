@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=69';
+import { openCampfire, mountFlame } from './campfire.js?v=70';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -9,7 +9,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=69`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=70`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -54,8 +54,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=69').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=69">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=70').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=70">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -455,6 +455,22 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     RT.innerHTML = `<b>${esc(CATS[k].n)}</b><p>${esc(BGUIDE[k][0])}</p><small>${n} asset${n === 1 ? '' : 's'} · ${STEPS[k].length - 1} steps after the ${k === 'sty' ? 'brief' : k === 'bp' ? 'spec' : 'reference sheet'} · click to open</small>`;
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
+  const canDl = () => CAP !== 'viewer' && !PV;
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=70').then((m) => m.open({ canDownload: canDl(), ...o })); };
+  const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
+  async function bulk(btn, name, files) {
+    if (!files.length) return toast('Nothing to download here yet.');
+    const t = btn.textContent; btn.disabled = true;
+    try { const m = await import('./ost.js?v=70'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    catch (e) { toast('The download failed. Check the connection and try again.'); }
+    btn.disabled = false; btn.textContent = t;
+  }
+  function dlSets(k, L) {   // what a branch can be downloaded as: reference sheets, every idea, the favourites
+    const refs = L.flatMap((a) => { const F = a.refs || {}, nm = `${a.id}_${slug(shortName(a))}`; return [F.pdf && { name: `Reference sheets/${nm}_ReferenceSheet.pdf`, url: url(F.pdf.id) }, F.image && { name: `Reference sheets/${nm}_LookBoard.${String(F.image.id).split('.').pop().slice(0, 4) || 'webp'}`, url: url(F.image.id) }].filter(Boolean); });
+    const pic = (i) => ({ name: `${CODE[i.id] || 'IDEA'}_${slug(i.t)}_by_${slug(first(i.who?.name || ''))}.${String(i.path).split('.').pop().slice(0, 4) || 'webp'}`, url: url(i.path) });
+    const ideas = ITEMS.filter((i) => i.cat === k && i.path && !String(i.path).startsWith('gd:'));
+    return [['refs', 'Reference sheets', refs], ['ideas', 'All ideas', ideas.map(pic)], ['fav', 'Favourite + approved ideas', ideas.filter((i) => isFav(i) || i.ok).map(pic)]];
+  }
   function catPanel(k) {   // everything happening inside one branch, for everyone
     seen('assets');
     const L = ASSETS.filter((a) => a.cat === k), wait = ITEMS.filter((x) => x.cat === k && !x.ok).length, d = document.createElement('div'); d.className = 'rqp apn catp';
@@ -462,9 +478,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     d.innerHTML = `<div style="--c:${CATS[k].c}"><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/g_${CAT_ICON[k]}.webp" alt=""><div><h3>${esc(CATS[k].n)}</h3><p class="hello-s">${L.length} asset${L.length === 1 ? '' : 's'} · ${L.filter((a) => (a.team || []).length).length} with a team · ${wait} idea${wait === 1 ? '' : 's'} waiting for approval</p></div></div>
       <details class="cpg"${L.length ? '' : ' open'}><summary>What happens in ${esc(CATS[k].n)}</summary><p><b>What it is:</b> ${esc(BGUIDE[k][0])}</p><p><b>The ${k === 'sty' ? 'brief' : k === 'bp' ? 'spec' : 'reference sheet'} from the Academic Head holds:</b> ${esc(BGUIDE[k][1])}</p><div class="cpst">${STEPS[k].map((st, i) => `<span><em>${i + 1}</em>${esc(st)}</span>`).join('<i>›</i>')}</div></details>
       ${(() => { const W = (FEED.working || []).filter((w) => L.some((a) => a.id === w.asset)); return W.length ? `<p class="cpw">▶ Working now: ${W.map((w) => `<b>${esc(first(w.n))}</b> · ${esc(w.stage || '')} ${esc(w.asset)}`).join(' &nbsp;·&nbsp; ')}</p>` : ''; })()}${['faculty', 'admin'].includes(CAP) && !PV ? `<form class="addas"><input name="n" maxlength="80" placeholder="New ${esc(CATS[k].n)} asset, e.g. ${esc(ADDEX[k] || 'Rusted cryo pod')}" aria-label="New asset name"><button class="btn primary" type="submit">＋ Add asset</button><small>Then upload its reference sheet (image + PDF). Students in this branch can opt in straight away.</small></form>` : ''}
+      ${k === 'ui' ? `<div class="ostc"><button class="ostcb" data-ost><img src="assets/ost/cover_600.jpg" alt=""><span><small>Original soundtrack · 15 final tracks</small><b>Path to Oblivion</b><em>Music by ThinkforBetter · press play, then read how every track works in the game</em></span><i>▶</i></button><button class="btn" data-ostg>How to use it in the game</button></div>` : ''}
+      ${(() => { if (!canDl()) return ''; const D = dlSets(k, L); return D.some((x) => x[2].length) ? `<div class="cpdl"><span>⬇ Download from ${esc(CATS[k].n)}</span>${D.filter((x) => x[2].length).map(([id, lb, f]) => `<button class="btn" data-dl="${id}">${lb} · ${f.length}</button>`).join('')}</div>` : ''; })()}
       ${L.length ? `<div class="alist">${L.map(row).join('')}</div>` : `<div class="cpempty"><img src="assets/lz/step_assets.webp" alt=""><p><b>No ${esc(CATS[k].n.toLowerCase())} assets yet.</b> ${CAP === 'student' ? 'The Academic Head is preparing the reference sheets from the approved story. When one lands here, open it and press <b>I want to build this</b>.' : 'Add the first one above, or approve an idea of this kind.'}</p></div>`}</div>`;
     R.appendChild(d); sfx.hover();
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove();
+      if (e.target.closest('[data-ost]')) { d.remove(); return ost(); } if (e.target.closest('[data-ostg]')) { d.remove(); return ost({ tab: 'g' }); }
+      const dl = e.target.closest('[data-dl]'); if (dl) { const x = dlSets(k, L).find((z) => z[0] === dl.dataset.dl); return bulk(dl, `LEVEL ZERO - ${CATS[k].n.replace('&', 'and')} - ${x[1]}`, x[2]); }
+      const r = e.target.closest('[data-a]'); if (r) { d.remove(); assetPanel(ASSETS.find((x) => x.id === r.dataset.a)); } });
     const fm = d.querySelector('.addas'); if (fm) fm.onsubmit = async (e) => {
       e.preventDefault(); const nm = fm.n.value.trim(), bt = fm.querySelector('button'); if (nm.length < 3) return toast('Give the asset a name first.');
       bt.disabled = true; bt.textContent = 'Adding…';
@@ -513,6 +534,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const mineN = CREATORS.find((c) => S.roster.some((r) => r.mine && 'r' + r.id === c.id))?.items.length || 0, open = ASSETS.filter((a) => !(a.team || []).length).length, wait = ITEMS.filter((x) => !x.ok).length;
     const M = isStaff() ? [[`★ ${wait} idea${wait === 1 ? '' : 's'} waiting for approval · hover one and press Approve`, null], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need a team · tap a ring on the tree`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y' : 'ies'} at the Story Campfire · read and react` : '🔥 The Story Campfire is open: the batch writes the story the game follows', () => openCF()]]
       : [ITEMS.some((i) => !i.mine && !i.my) ? [`♥ ${ITEMS.filter((i) => !i.mine && !i.my).length} ideas are waiting for your reaction · tap to see them`, () => { FILTER = 'todo'; chips(); applyFilter(); fitTo(bounds(1)); }] : null, mineN ? [`✦ You have ${mineN} idea${mineN === 1 ? '' : 's'} on the map · drop more any time`, () => $('#add').click()] : ['✦ Drop your first idea · earn the First spark badge', () => $('#add').click()], ['🎨 Approved ideas start with a reference sheet: the final look everyone builds from', () => howPanel()], open ? [`⚙ ${open} asset${open === 1 ? '' : 's'} need builders · open the tree and ask for one`, () => $('#ztree').click()] : null, [STORIES.length ? `🔥 ${STORIES.length} stor${STORIES.length === 1 ? 'y is' : 'ies are'} at the Story Campfire · tell yours` : '🔥 Tell the first story at the Story Campfire · earn the Storyteller badge', () => openCF(true)], ['🏆 Tap any hero to see their profile and badges', null]];
+    M.splice(1, 0, ['♪ Path to Oblivion · the game soundtrack is out · tap to listen', () => ost()]);
     $('#add').classList.toggle('call', CAP === 'student' && !mineN);
     const L = M.filter(Boolean); b._m = L[ctaI++ % L.length]; TICK = b._m; if (!FOCUS) { paintBar(); const t = $('#bar .tkr'); if (t) { t.classList.remove('in'); void t.offsetWidth; t.classList.add('in'); } }
     clearTimeout(ctaT); ctaT = setTimeout(() => alive && cta(), 7000);
@@ -663,7 +685,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     (FEED.events || []).forEach((x) => { if (x.k === 'love') P(x.at, `${first(x.n)} loved ${first(x.o)}'s idea “${x.t}” · ${x.loves} of ${x.of} loves so far`, ['idea', x.idea], { n: x.n, sec: CATS[x.cat]?.n || '', c: CATS[x.cat]?.c, ic: '♥' });
       else if (x.k === 'visit' && !x.sec && x.role !== 'faculty') P(x.at, `${first(x.n)} came online 👋`, ['who', x.n], { n: x.n, sec: 'Online', c: '#46e08a', ic: '👋', key: 'on|' + x.n });
       else if (VERB[x.k]) { const a = ASSETS.find((y) => y.id === x.asset); P(x.at, `${first(x.n)} ${VERB[x.k][1]} ${x.stage && x.k !== 'all_done' ? x.stage + ' on ' : ''}${x.asset}${a ? ' · ' + shortName(a) : ''}`, ['asset', x.asset], { n: x.n, sec: a ? CATS[a.cat]?.n || '' : 'Production', c: a ? CATS[a.cat]?.c : '#ffcf5a', ic: VERB[x.k][0] }); } });
-    const SEC = { campfire: ['🔥', 'sat at the Story Campfire', 'Story Campfire'], gdd: ['📜', 'read the Game Design Doc', 'Game Design Doc'], room: ['🛠', 'opened the Production room', 'Production room'], assets: ['📐', 'browsed the asset tree', 'Assets'], forge: ['⚗', 'played in the Story Forge', 'Story Forge'], daily: ['🗓', 'checked the Daily wall', 'Daily wall'] };
+    const SEC = { campfire: ['🔥', 'sat at the Story Campfire', 'Story Campfire'], gdd: ['📜', 'read the Game Design Doc', 'Game Design Doc'], room: ['🛠', 'opened the Production room', 'Production room'], assets: ['📐', 'browsed the asset tree', 'Assets'], forge: ['⚗', 'played in the Story Forge', 'Story Forge'], daily: ['🗓', 'checked the Daily wall', 'Daily wall'], ost: ['🎵', 'is listening to the Path to Oblivion soundtrack', 'Soundtrack'] };
     const pick = (arr, k) => arr[Math.abs([...String(k)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % arr.length];
     const FUN = { started: ['hit Start on {a} — let’s go!', 'is back at it on {a} 💪', 'fired up {a} ▶', 'started a session on {a}'], paused: ['took a breather from {a} ☕', 'paused {a} — progress saved', 'parked {a} for now'],
       stage_done: ['wrapped “{s}” on {a} ✓', 'nailed “{s}” on {a}', 'ticked off “{s}” on {a}'], submitted: ['sent {a} for review 📤'], approved: ['got {a} approved 🏅'], all_done: ['finished every step of {a} 🏁'] };
@@ -894,7 +916,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=69').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=70').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
