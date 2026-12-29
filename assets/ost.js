@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=80';
+import { ic } from './icons.js?v=81';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -35,17 +35,17 @@ const CSS = `
 .ost-bg{position:absolute;inset:-60px;z-index:-1;pointer-events:none}.ost-bg i{position:absolute;inset:0;background:var(--art) center 30%/cover no-repeat;filter:blur(30px) saturate(1.15);opacity:0;transition:opacity 1.2s ease}.ost-bg i.on{opacity:.9}.ost-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,11,20,.3),rgba(5,11,20,.78) 55%,#050b14 92%)}
 @keyframes ostIn{from{opacity:0;transform:translateY(12px)}}
 .ost button{font:inherit;color:inherit;cursor:pointer}
-.ost-top{display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,34px);border-bottom:1px solid var(--l)}
+.ost-top{display:flex;align-items:center;gap:10px;padding:14px clamp(16px,5vw,80px);border-bottom:1px solid var(--l)}
 .ost-top h1{margin:0;font:700 15px/1 "Chakra Petch",Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--a);flex:1}
 .ost-tab{background:none;border:1px solid var(--l);border-radius:999px;padding:7px 14px;font-weight:600;color:var(--m)!important}
 .ost-tab .sm{display:none}.ost-tab.on{background:var(--a);border-color:var(--a);color:#04202a!important}
 .ost-ic{width:38px;height:38px;border-radius:50%;border:1px solid var(--l);background:rgba(255,255,255,.04);display:grid;place-items:center;font-size:16px}
 .ost-ic:hover{border-color:var(--a)}
-.ost-body{flex:1;overflow:auto;padding:24px clamp(14px,3vw,34px) 120px}
-.ost-hero{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(16px,3vw,34px);align-items:end;max-width:1100px;margin:0 auto 22px}
+.ost-body{flex:1;overflow:auto;padding:clamp(20px,3vw,40px) clamp(16px,5vw,80px) 130px}
+.ost-hero{display:grid;grid-template-columns:clamp(180px,17vw,240px) 1fr;gap:clamp(16px,3vw,34px);align-items:end;max-width:1100px;margin:0 auto 22px}
 .ost-hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--l);display:block}
 .ost-tot span{white-space:nowrap}.ost-tot .ico{vertical-align:-2px}.ost-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--a);font-weight:700}
-.ost-hero h2{margin:6px 0 4px;font:700 clamp(30px,5vw,58px)/1 "Chakra Petch",Inter,sans-serif}
+.ost-hero h2{margin:6px 0 6px;font:700 clamp(28px,3.4vw,48px)/1.05 "Chakra Petch",Inter,sans-serif}
 .ost-crew{color:var(--m);margin:0 0 10px}.ost-crew b{color:var(--i);font-weight:600}
 .ost-by{margin:0 0 16px;color:var(--m);font-size:11.5px;opacity:.8}.ost-by a{color:var(--m);font-weight:600;text-decoration:none}.ost-by a:hover{color:var(--a)}
 .ost-acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -62,7 +62,7 @@ const CSS = `
 .ost-du{color:var(--m);font-variant-numeric:tabular-nums}
 .ost-dl{width:32px;height:32px;border-radius:50%;border:1px solid transparent;display:grid;place-items:center;color:var(--m);text-decoration:none}
 .ost-dl:hover{border-color:var(--a);color:var(--a)}
-.ost-alb{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,420px);gap:clamp(20px,2.5vw,40px);align-items:start}
+.ost-alb{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,360px);gap:clamp(28px,3.5vw,56px);align-items:start}
 .ost-alb .ost-hero,.ost-alb .ost-list,.ost-alb .ost-mk,.ost-alb .ost-note{max-width:none}
 .ost-np{position:sticky;top:4px;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:20px;background:rgba(8,16,28,.55);border:1px solid var(--l);backdrop-filter:blur(10px)}
 .np-x{display:none}
@@ -85,7 +85,7 @@ const CSS = `
 .ost-mk{max-width:1100px;margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;border:1px solid rgba(255,154,60,.55);background:linear-gradient(100deg,rgba(255,154,60,.16),rgba(67,214,232,.06))}.ost-mk>div{flex:1 1 320px;min-width:0}.ost-mk .ost-k{color:#ffb066;margin:0 0 2px}.ost-mk b{display:block;font-size:16px}.ost-mk span{color:var(--m);font-size:13px}.ost-guide .ost-mk{margin:6px 0 4px}
 .ost-note{max-width:1100px;margin:22px auto 0;padding:16px 18px;border:1px solid var(--l);border-radius:14px;background:rgba(255,255,255,.03);color:var(--m)}
 .ost-note b{color:var(--i)}
-.ost-bar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding:12px clamp(14px,3vw,34px);background:rgba(5,11,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--l)}
+.ost-bar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding:12px clamp(16px,5vw,80px);background:rgba(5,11,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--l)}
 .ost-now{display:flex;gap:12px;align-items:center;min-width:0}.ost-now img{width:46px;height:46px;border-radius:8px}
 .ost-now div{min-width:0}.ost-now b,.ost-now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ost-now small{color:var(--m);font-size:12px}
 .ost-ctl{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:min(460px,46vw)}
@@ -98,7 +98,7 @@ const CSS = `
 .ost input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#eaf6fc}.ost input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--i)}
 .ost-rt{display:flex;justify-content:flex-end;align-items:center;gap:8px}.ost-rt input{max-width:110px}
 
-.ost-guide{max-width:1100px;margin:0 auto}
+.ost-guide{max-width:1040px;margin:0 auto}
 .ost-guide h2{font:700 26px/1.1 "Chakra Petch",Inter,sans-serif;margin:0 0 6px}.ost-guide h3{font:700 13px/1 Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--a);margin:28px 0 10px}
 .ost-guide p{color:var(--m);margin:0 0 10px}.ost-guide p b{color:var(--i)}
 .ost-gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
@@ -121,7 +121,7 @@ const CSS = `
 .ostm button{display:grid;place-items:center}.ostm .mpp{background:#eaf6fc;color:#04202a}.ostm .mpp:hover{background:#fff}
 .ost-row{grid-template-columns:34px 1fr auto auto auto auto 40px}
 .ost-lk{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--m);padding:6px;border-radius:999px;font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:44px;justify-content:center}.ost-lk i{font-style:normal;min-width:1ch}.ost-lk:hover{color:#ff6f91}.ost-lk.on{color:#ff4d6d}.ost-lk.on svg{fill:#ff4d6d}.ost-lk.pop svg{animation:lkpop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes lkpop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}.ost-now .ost-lk{min-width:0;margin-left:2px}
-@media (max-width:760px){.ost-pc{display:none}.ost .ost-row{grid-template-columns:28px 1fr auto auto 34px}.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.ost-top{padding:10px 12px;gap:6px}.ost-top h1{font-size:0;gap:0;flex:0 0 auto;margin-right:auto}.ost-top h1 .ico{width:20px;height:20px}.ost-tab{padding:7px 11px;font-size:13px;white-space:nowrap}.ost-ic{width:36px;height:36px}.ost-body{padding:16px 16px 190px}.ost-hero{gap:14px}.ost-hero img{max-width:200px}.ost-acts .ost-btn{padding:8px 13px;font-size:13px}.ost-mk{padding:14px}.ost-pc{display:none}.ost .ost-row{grid-template-columns:28px 1fr auto auto 34px}.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
 `;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (s) => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -266,7 +266,7 @@ export function open(opts = {}) {
     if (k === 'share') return share();
     if (k === 'mu') { A.muted = !A.muted; return paint(); }
     if (k === 'npx') return d.classList.remove('npopen');
-    if (e.target.closest('.ost-now img, .ost-now div') && IDX >= 0 && innerWidth < 1100) { if (!d.querySelector('.ost-np')) { d.querySelector('[data-tab=a]')?.click(); } d.classList.add('npopen'); npPaint(TRACKS[IDX]); return; }
+    if (e.target.closest('.ost-now img, .ost-now div') && IDX >= 0 && innerWidth < 1100) { if (!d.querySelector('.ost-np')) { d.querySelector('[data-tab=a]')?.click(); } d.style.setProperty('--barh', (d.querySelector('.ost-bar')?.offsetHeight || 150) + 'px'); d.classList.add('npopen'); npPaint(TRACKS[IDX]); return; }
     if (k === 'min') return minimise(); if (k === 'x') return close();
   });
   d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('ost-row')) play(+e.target.dataset.i); });
