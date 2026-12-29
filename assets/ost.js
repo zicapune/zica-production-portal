@@ -1,5 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
+import { ic } from './icons.js?v=72';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -73,7 +74,7 @@ const CSS = `
 .ost input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:60px;height:4px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background-color:transparent;border-radius:4px;background:linear-gradient(var(--a),var(--a)) 0/var(--v,0%) 100% no-repeat,rgba(255,255,255,.18);outline:none}
 .ost input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#eaf6fc}.ost input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--i)}
 .ost-rt{display:flex;justify-content:flex-end;align-items:center;gap:8px}.ost-rt input{max-width:110px}
-.ost-lp{position:relative}.ost-lp i{position:absolute;right:3px;bottom:3px;font:800 8px/1 Inter;font-style:normal}
+
 .ost-guide{max-width:1100px;margin:0 auto}
 .ost-guide h2{font:700 26px/1.1 "Chakra Petch",Inter,sans-serif;margin:0 0 6px}.ost-guide h3{font:700 13px/1 Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--a);margin:28px 0 10px}
 .ost-guide p{color:var(--m);margin:0 0 10px}.ost-guide p b{color:var(--i)}
@@ -91,11 +92,19 @@ const CSS = `
 .ostm button{background:none;border:0;color:var(--i);width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}.ostm button:hover{background:rgba(255,255,255,.08)}
 .ostm .pg{position:absolute;left:10px;right:10px;bottom:3px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.ostm .pg i{display:block;height:100%;width:0;background:var(--a)}
 .ost-toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483000;background:#0e2233;border:1px solid var(--a);color:#eaf6fc;padding:10px 16px;border-radius:999px;font:600 13px Inter,sans-serif}
-@media (max-width:760px){.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
+.ost .ico{display:block;flex:none}.ost-btn .ico,.ost-tab .ico,.ost-top h1 .ico{display:inline-block;vertical-align:-3px}.ost-tab{display:inline-flex;align-items:center;gap:6px}.ost-top h1{display:flex;align-items:center;gap:8px}
+.ost-pc{display:inline-flex;align-items:center;gap:4px;color:var(--m);font-size:11.5px;font-variant-numeric:tabular-nums;min-width:44px;justify-content:flex-end}
+.ost-mu{background:none;border:0;color:var(--m);width:34px;height:34px;border-radius:50%;display:grid;place-items:center}.ost-mu:hover{color:var(--i)}
+.ostm button{display:grid;place-items:center}.ostm .mpp{background:#eaf6fc;color:#04202a}.ostm .mpp:hover{background:#fff}
+.ost-row{grid-template-columns:34px 1fr auto auto auto 40px}
+@media (max-width:760px){.ost-pc{display:none}.ost-tab .lg{display:none}.ost-tab .sm{display:inline}.ost-top h1{font-size:12px}.ost-bar{background:#050b14}.ost-body{padding-bottom:170px}.ost-hero{grid-template-columns:1fr}.ost-hero img{max-width:240px}.ost-row{grid-template-columns:28px 1fr auto 34px}.ost-row .ost-du{display:none}.ost-bar{grid-template-columns:1fr;gap:8px}.ost-rt{display:none}.ost-ctl{min-width:0}.ost-lay{grid-template-columns:1fr 1fr}}
 `;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (s) => !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false;
+let A = null, IDX = -1, LOOP = 0, SHUF = false, OPEN = null, MINI = null, CAN = false, STANDALONE = false, RPC = null, COUNTS = {}, BEAT = 0;
+const logPlay = (n, beat) => { if (!RPC) return; try { RPC('prod_ost_play', { p_track: n, p_beat: !!beat }); } catch (e) { /* ok */ } };
+async function loadCounts() { if (!RPC) return; try { const r = await RPC('prod_ost_counts', {}); if (r && r.data) { COUNTS = r.data; paintCounts(); } } catch (e) { /* ok */ } }
+function paintCounts() { if (!OPEN) return; OPEN.querySelectorAll('.ost-row').forEach((r) => { const n = COUNTS[String(+r.dataset.i + 1)] || 0, el = r.querySelector('.ost-pc'); if (el) el.innerHTML = n ? `${ic('headphones', 12)}${n}` : ''; }); const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.textContent = t ? ` · ${t} plays` : ''; }
 function css() { if (document.getElementById('ostcss')) return; const s = document.createElement('style'); s.id = 'ostcss'; s.textContent = CSS; document.head.appendChild(s); }
 function toast(t) { const d = document.createElement('div'); d.className = 'ost-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 function audio() {
@@ -108,6 +117,8 @@ function audio() {
 function play(i) {
   audio(); if (i === IDX && A.src) { A.paused ? A.play() : A.pause(); return; }
   IDX = (i + TRACKS.length) % TRACKS.length; const t = TRACKS[IDX]; A.src = t.src; A.play().catch(() => {});
+  logPlay(t.n, false); COUNTS[String(t.n)] = (+COUNTS[String(t.n)] || 0) + 1; paintCounts();
+  clearInterval(BEAT); BEAT = setInterval(() => { if (A && !A.paused && IDX >= 0) logPlay(TRACKS[IDX].n, true); }, 60000);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: ALBUM.cover, sizes: '600x600', type: 'image/jpeg' }] });
   paint(true);
 }
@@ -125,30 +136,31 @@ function paint(full) {
     const q = (s) => OPEN.querySelector(s);
     if (full !== false) OPEN.querySelectorAll('.ost-row').forEach((r) => r.classList.toggle('on', +r.dataset.i === IDX));
     q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; q('.ost-now small').textContent = IDX < 0 ? ALBUM.title : t.tech;
-    q('[data-k=pp]').textContent = on ? '❚❚' : '▶'; q('[data-k=pp]').title = on ? 'Pause' : 'Play';
+    q('[data-k=pp]').innerHTML = ic(on ? 'pause' : 'play', 20); q('[data-k=pp]').title = on ? 'Pause' : 'Play';
     const sk = q('.ost-seek input'); if (!sk.matches(':active')) { sk.value = pc; sk.style.setProperty('--v', pc + '%'); }
     q('.ost-seek .a').textContent = mmss(ct); q('.ost-seek .b').textContent = mmss(du);
-    q('[data-k=sh]').classList.toggle('on', SHUF); const lp = q('[data-k=lp]'); lp.classList.toggle('on', LOOP > 0); lp.innerHTML = '↻' + (LOOP === 2 ? '<i>1</i>' : ''); lp.title = ['Loop off', 'Loop album', 'Loop this track'][LOOP];
-    const hp = q('[data-k=hp]'); if (hp) hp.textContent = on ? '❚❚ Pause' : '▶ Play album';
+    q('[data-k=sh]').classList.toggle('on', SHUF); const lp = q('[data-k=lp]'); lp.classList.toggle('on', LOOP > 0); lp.innerHTML = ic(LOOP === 2 ? 'repeat-1' : 'repeat', 18); lp.title = ['Loop off', 'Loop album', 'Loop this track'][LOOP];
+    const hp = q('[data-k=hp]'); if (hp) hp.innerHTML = on ? ic('pause', 16) + ' Pause' : ic('play', 16) + ' Play album';
+    const mu = q('[data-k=mu]'); if (mu) mu.innerHTML = ic(A && (A.muted || A.volume === 0) ? 'volume-x' : 'volume-2', 18);
   }
   if (MINI) {
     MINI.querySelector('b').textContent = t.title; MINI.querySelector('small').textContent = t.tech;
-    MINI.querySelector('[data-k=pp]').textContent = on ? '❚❚' : '▶'; MINI.querySelector('.pg i').style.width = pc + '%';
+    MINI.querySelector('[data-k=pp]').innerHTML = ic(on ? 'pause' : 'play', 18); MINI.querySelector('.pg i').style.width = pc + '%';
   }
 }
 function rowsHTML() {
   return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span>
-    <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-du">${mmss(t.dur)}</span>
-    ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>⬇</a>` : '<span></span>'}</div>`).join('');
+    <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-pc" title="Plays"></span><span class="ost-du">${mmss(t.dur)}</span>
+    ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>${ic('download', 16)}</a>` : '<span></span>'}</div>`).join('');
 }
 function albumHTML() {
   return `<div class="ost-hero"><img src="${esc(ALBUM.cover)}" alt="${esc(ALBUM.title)} album cover"><div>
-      <p class="ost-k">Album · ${TRACKS.length} tracks · ${ALBUM.year}</p><h2>${esc(ALBUM.title)}</h2>
+      <p class="ost-k">Album · ${TRACKS.length} tracks · ${ALBUM.year}<span class="ost-tot"></span></p><h2>${esc(ALBUM.title)}</h2>
       <p class="ost-crew">${esc(ALBUM.sub)} · <b>${ALBUM.crew.map(esc).join(', ')}</b></p>
       <p class="ost-by">LEVEL ZERO · ZICA Pune · music <a href="${ALBUM.ig}" target="_blank" rel="noopener">${ALBUM.artist}</a></p>
-      <div class="ost-acts"><button class="ost-btn pri" data-k="hp">▶ Play album</button><button class="ost-btn" data-k="shp">⤮ Shuffle</button>
-      ${CAN ? `<a class="ost-btn" href="${esc(ALBUM.zip)}" download>⬇ Download album (zip)</a>` : ''}<button class="ost-btn" data-k="share">↗ Share to listen</button>
-      ${STANDALONE ? '' : '<button class="ost-btn" data-k="guide">How to use it in the game →</button>'}</div></div></div>
+      <div class="ost-acts"><button class="ost-btn pri" data-k="hp">${ic('play', 16)} Play album</button><button class="ost-btn" data-k="shp">${ic('shuffle', 16)} Shuffle</button>
+      ${CAN ? `<a class="ost-btn" href="${esc(ALBUM.zip)}" download>${ic('download', 16)} Download album (zip)</a>` : ''}<button class="ost-btn" data-k="share" title="Share a listen-only link">${ic('share-2', 16)} Share to listen</button>
+      ${STANDALONE ? '' : `<button class="ost-btn" data-k="guide">${ic('book-open', 16)} How to use it in the game</button>`}</div></div></div>
     <div class="ost-list">${rowsHTML()}</div>
     <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.</div>`;
 }
@@ -166,7 +178,7 @@ Story events (glass breaks, puzzle solved, potion, death) → Play Sound 2D (sti
     <p><b>Pro way (later):</b> start all layers together at volume 0 and only change their volumes, so the beat never jumps. That needs loops cut to the same bar length. Ask the Academic Head for the Unreal pack (48 kHz WAV loops plus short sting cuts).</p>
     <h3>2 · Every track, its job, and the scene to imagine</h3>
     <div class="ost-gg">${TRACKS.map((t, i) => `<div class="ost-card"><header><span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><b>${t.n} · ${esc(t.title)}</b></header><span class="tc">${esc(t.tech)}</span>
-      <dl><dt>When it plays</dt><dd>${esc(t.use)}</dd><dt>Blueprint</dt><dd>${esc(t.bp)}</dd><dt>Imagine</dt><dd class="im">${esc(t.imagine)}</dd></dl><button class="ost-btn ost-pl" data-play="${i}">▶ Listen</button></div>`).join('')}</div>
+      <dl><dt>When it plays</dt><dd>${esc(t.use)}</dd><dt>Blueprint</dt><dd>${esc(t.bp)}</dd><dt>Imagine</dt><dd class="im">${esc(t.imagine)}</dd></dl><button class="ost-btn ost-pl" data-play="${i}">${ic('headphones', 16)} Listen while you read</button></div>`).join('')}</div>
     <h3>3 · The opening scene, in order</h3>
     <div class="ost-code">Emergency Release (wake in the pod)
   → glass rolls open → Gravity of Iron (L3) + Concrete Under Tension (ambience)
@@ -177,21 +189,21 @@ Story events (glass breaks, puzzle solved, potion, death) → Play Sound 2D (sti
     <div class="ost-note"><b>Naming in Unreal:</b> import as <b>SW_</b> + the technical name (e.g. SW_MUS_LZ_L4_Chase), and make Sound Cues as <b>SC_</b>. Keep the song titles for credits, the trailer and the YouTube album.</div></div>`;
 }
 export function open(opts = {}) {
-  css(); CAN = !!opts.canDownload; STANDALONE = !!opts.standalone; if (MINI) { MINI.remove(); MINI = null; }
+  css(); CAN = !!opts.canDownload; STANDALONE = !!opts.standalone; if (opts.rpc) RPC = opts.rpc; if (MINI) { MINI.remove(); MINI = null; }
   if (OPEN) OPEN.remove();
   const d = document.createElement('div'); d.className = 'ost'; d.style.setProperty('--art', `url('${innerWidth < innerHeight ? ALBUM.tall : ALBUM.coverBig}')`); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ALBUM.title + ' soundtrack');
-  d.innerHTML = `<div class="ost-top"><h1>♪ Original Soundtrack</h1>${STANDALONE ? '' : '<button class="ost-tab on" data-tab="a">Album</button><button class="ost-tab" data-tab="g"><span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>'}
-      ${STANDALONE ? '' : '<button class="ost-ic" data-k="min" title="Minimise: keep playing while you explore">▾</button><button class="ost-ic" data-k="x" title="Close and stop">✕</button>'}</div>
+  d.innerHTML = `<div class="ost-top"><h1>${ic('audio-lines', 16)} Original soundtrack</h1>${STANDALONE ? '' : `<button class="ost-tab on" data-tab="a">${ic('list-music', 15)} Album</button><button class="ost-tab" data-tab="g">${ic('book-open', 15)} <span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>`}
+      ${STANDALONE ? '' : `<button class="ost-ic" data-k="min" title="Minimise · keeps playing while you explore">${ic('chevron-down', 20)}</button><button class="ost-ic" data-k="x" title="Close and stop the music">${ic('x', 18)}</button>`}</div>
     <div class="ost-body">${opts.tab === 'g' ? guideHTML() : albumHTML()}</div>
     <div class="ost-bar"><div class="ost-now"><img src="${esc(ALBUM.cover)}" alt=""><div><b></b><small></small></div></div>
-      <div class="ost-ctl"><div class="ost-bts"><button data-k="sh" title="Shuffle">⤮</button><button data-k="pv" title="Previous">⏮</button><button class="pp" data-k="pp">▶</button><button data-k="nx" title="Next">⏭</button><button class="ost-lp" data-k="lp" title="Loop">↻</button></div>
+      <div class="ost-ctl"><div class="ost-bts"><button data-k="sh" title="Shuffle">${ic('shuffle', 18)}</button><button data-k="pv" title="Previous">${ic('skip-back', 20)}</button><button class="pp" data-k="pp">${ic('play', 20)}</button><button data-k="nx" title="Next">${ic('skip-forward', 20)}</button><button class="ost-lp" data-k="lp" title="Loop">${ic('repeat', 18)}</button></div>
         <div class="ost-seek"><span class="a">0:00</span><input type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span class="b">0:00</span></div></div>
-      <div class="ost-rt">🔊<input type="range" min="0" max="1" step="0.01" value="${A ? A.volume : 1}" style="--v:${(A ? A.volume : 1) * 100}%" aria-label="Volume" data-vol>${STANDALONE ? '' : '<button class="ost-ic" data-k="min" title="Minimise">▾</button>'}</div></div>`;
+      <div class="ost-rt"><button class="ost-mu" data-k="mu" title="Mute">${ic('volume-2', 18)}</button><input type="range" min="0" max="1" step="0.01" value="${A ? A.volume : 1}" style="--v:${(A ? A.volume : 1) * 100}%" aria-label="Volume" data-vol>${STANDALONE ? '' : `<button class="ost-ic" data-k="min" title="Minimise · keeps playing">${ic('chevron-down', 20)}</button>`}</div></div>`;
   document.body.appendChild(d); OPEN = d; audio();
   d.addEventListener('click', (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k, tab = e.target.closest('[data-tab]'), row = e.target.closest('.ost-row'), pl = e.target.closest('[data-play]');
     if (e.target.closest('[data-dl]')) return;
-    if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; return paint(); }
+    if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; paint(); return paintCounts(); }
     if (row) return play(+row.dataset.i); if (pl) return play(+pl.dataset.play);
     if (k === 'pp' || k === 'hp') return IDX < 0 ? play(0) : (A.paused ? A.play() : A.pause());
     if (k === 'nx') return next(); if (k === 'pv') return prev();
@@ -199,21 +211,22 @@ export function open(opts = {}) {
     if (k === 'lp') { LOOP = (LOOP + 1) % 3; return paint(); }
     if (k === 'guide') return d.querySelector('[data-tab=g]')?.click();
     if (k === 'share') return share();
+    if (k === 'mu') { A.muted = !A.muted; return paint(); }
     if (k === 'min') return minimise(); if (k === 'x') return close();
   });
   d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('ost-row')) play(+e.target.dataset.i); });
   const sk = d.querySelector('.ost-seek input'); sk.addEventListener('input', () => { sk.style.setProperty('--v', sk.value + '%'); if (A && isFinite(A.duration)) A.currentTime = sk.value / 100 * A.duration; });
   const vo = d.querySelector('[data-vol]'); vo.addEventListener('input', () => { A.volume = +vo.value; vo.style.setProperty('--v', vo.value * 100 + '%'); });
   if (!STANDALONE) { OPEN._esc = (e) => { if (e.key === 'Escape') minimise(); }; document.addEventListener('keydown', OPEN._esc); }
-  paint(); if (opts.autoplay && IDX < 0) play(0);
+  paint(); loadCounts(); if (opts.autoplay && IDX < 0) play(0);
 }
 export function minimise() {
   if (OPEN) { document.removeEventListener('keydown', OPEN._esc); OPEN.remove(); OPEN = null; }
   if (!A || IDX < 0) return; if (MINI) return paint();
   css(); const m = document.createElement('div'); m.className = 'ostm';
-  m.innerHTML = `<img src="${esc(ALBUM.cover)}" alt="" data-k="up" title="Open the album"><div class="t" data-k="up"><b></b><small></small></div><button data-k="pv" title="Previous">⏮</button><button data-k="pp">▶</button><button data-k="nx" title="Next">⏭</button><button data-k="up" title="Open the album">▴</button><button data-k="x" title="Stop and close">✕</button><span class="pg"><i></i></span>`;
+  m.innerHTML = `<img src="${esc(ALBUM.cover)}" alt="" data-k="up" title="Open the full player"><div class="t" data-k="up"><b></b><small></small></div><button data-k="pv" title="Previous">${ic('skip-back', 18)}</button><button data-k="pp" class="mpp">${ic('play', 18)}</button><button data-k="nx" title="Next">${ic('skip-forward', 18)}</button><button data-k="up" title="Open the full player">${ic('maximize-2', 16)}</button><button data-k="x" title="Stop and close">${ic('x', 16)}</button><span class="pg"><i></i></span>`;
   document.body.appendChild(m); MINI = m;
-  m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'pp') A.paused ? A.play() : A.pause(); if (k === 'nx') next(); if (k === 'pv') prev(); if (k === 'up') open({ canDownload: CAN }); if (k === 'x') close(); });
+  m.addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k === 'pp') A.paused ? A.play() : A.pause(); if (k === 'nx') next(); if (k === 'pv') prev(); if (k === 'up') open({ canDownload: CAN, standalone: STANDALONE }); if (k === 'x') close(); });
   paint();
 }
 export function close() { if (A) A.pause(); if (OPEN) { document.removeEventListener('keydown', OPEN._esc); OPEN.remove(); OPEN = null; } if (MINI) { MINI.remove(); MINI = null; } }

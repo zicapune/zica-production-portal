@@ -988,3 +988,9 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 #chips .fbtn .fval{font-size:11.5px;color:#9fe9f3;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chips .fbtn .fval em{font-style:normal;font-weight:700;color:#eaf6fc}
 @media (max-width:760px){#rail .rlh{flex-direction:row;width:auto;gap:6px;padding:4px 8px;flex:none}#rail .rlb{flex-direction:row;width:auto}#rail .rls{display:none}#rail.mini{left:10px;right:auto}}
+/* v72 · icons, members, builders, listening line */
+.ico{display:inline-block;vertical-align:-3px;flex:none}
+#rail .rlh .rli{color:var(--teal);display:grid;place-items:center}#rail .rlh .rli .ico{vertical-align:0}#rail .rlh i{display:grid;place-items:center}
+.mh.nb .mki{color:#ffc65c;display:inline-grid;place-items:center;vertical-align:-2px}
+.refbtns .btn{display:inline-flex;align-items:center;gap:6px}
+.lvon.ls{cursor:pointer}.lvon.ls .lvol{display:inline-flex;align-items:center;gap:5px;color:#43d6e8}.lvon.ls:hover .lvp{border-color:var(--teal)}
