@@ -849,6 +849,7 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .lvs{overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
 .lvd{margin:8px 6px 2px;font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#7fe6f2}
 .lvr{display:flex;gap:9px;align-items:flex-start;width:100%;padding:7px 8px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px}
+.lvr{position:relative;padding-right:52px}.lvc{position:absolute;top:8px;right:8px;font:500 10px/1 Inter,system-ui,sans-serif;font-style:normal;color:var(--mut);opacity:.75;letter-spacing:.02em}
 .lvr:hover{background:rgba(67,214,232,.1)}
 .lvi{flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.06);font-size:13px}
 .lvt b{display:block;font:600 12.5px/1.35 Inter,system-ui,sans-serif;color:#eaf6f8}
