@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=78';
+import { ic } from './icons.js?v=79';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -32,7 +32,7 @@ const fileName = (t) => `${String(t.n).padStart(2, '0')} ${t.title} (${t.tech}) 
 const CSS = `
 .ost,.ostm{--bg:#050b14;--p:#0b1626;--l:rgba(140,220,240,.18);--i:#eaf6fc;--m:#93aec0;--a:#43d6e8;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--i);-webkit-tap-highlight-color:transparent}
 .ost{position:fixed;inset:0;z-index:2147482000;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;animation:ostIn .25s ease}
-.ost::before{content:'';position:absolute;inset:-60px;z-index:-1;background:linear-gradient(180deg,rgba(5,11,20,.35),rgba(5,11,20,.8) 55%,#050b14 92%),var(--art) center 30%/cover no-repeat;filter:blur(26px) saturate(1.1);opacity:.9}
+.ost-bg{position:absolute;inset:-60px;z-index:-1;pointer-events:none}.ost-bg i{position:absolute;inset:0;background:var(--art) center 30%/cover no-repeat;filter:blur(30px) saturate(1.15);opacity:0;transition:opacity 1.2s ease}.ost-bg i.on{opacity:.9}.ost-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,11,20,.3),rgba(5,11,20,.78) 55%,#050b14 92%)}
 @keyframes ostIn{from{opacity:0;transform:translateY(12px)}}
 .ost button{font:inherit;color:inherit;cursor:pointer}
 .ost-top{display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,34px);border-bottom:1px solid var(--l)}
@@ -62,6 +62,26 @@ const CSS = `
 .ost-du{color:var(--m);font-variant-numeric:tabular-nums}
 .ost-dl{width:32px;height:32px;border-radius:50%;border:1px solid transparent;display:grid;place-items:center;color:var(--m);text-decoration:none}
 .ost-dl:hover{border-color:var(--a);color:var(--a)}
+.ost-alb{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,420px);gap:clamp(20px,2.5vw,40px);align-items:start}
+.ost-alb .ost-hero,.ost-alb .ost-list,.ost-alb .ost-mk,.ost-alb .ost-note{max-width:none}
+.ost-np{position:sticky;top:4px;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:20px;background:rgba(8,16,28,.55);border:1px solid var(--l);backdrop-filter:blur(10px)}
+.np-x{display:none}
+.np-art{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1);box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+.np-art.tl{transition:transform .08s linear}
+.np-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.np-art .np-b{opacity:0;transform:scale(1.04);transition:opacity .6s ease,transform .9s ease}.np-art .np-b.in{opacity:1;transform:scale(1)}
+.np-glare{position:absolute;inset:0;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.16),transparent 55%);opacity:0;transition:opacity .3s}.np-art.tl .np-glare{opacity:1}
+.np-row{display:flex;align-items:flex-start;gap:8px}.np-row>div{flex:1;min-width:0}
+.np-t{margin:2px 0 2px;font:700 22px/1.15 "Chakra Petch",Inter,sans-serif}.np-s{color:var(--m);font:500 12px ui-monospace,Consolas,monospace}
+.np-im{margin:0;color:#cfe0ea;font-style:italic;font-size:13.5px;line-height:1.55}
+.np-meta .ost-lk{min-width:40px}
+@media (max-width:1099px){.ost-alb{grid-template-columns:1fr}.ost-np{display:none}
+ .ost.npopen .ost-np{display:flex;position:fixed;inset:0 0 var(--barh,150px) 0;z-index:3;border-radius:0;border:0;padding:52px 22px 10px;background:radial-gradient(120% 70% at 50% 20%,#102338,#050b14 70%);backdrop-filter:none;overflow:auto;justify-content:center}
+ .ost.npopen .np-art{width:min(86vw,520px);align-self:center}
+ .ost.npopen .np-meta{width:min(86vw,520px);align-self:center}
+ .ost.npopen .np-x{display:grid;place-items:center;position:absolute;top:10px;left:50%;transform:translateX(-50%);width:44px;height:34px;border-radius:999px;border:0;background:rgba(255,255,255,.08);color:var(--i)}
+ .ost-now img,.ost-now div{cursor:pointer}}
+@media (prefers-reduced-motion: reduce){.np-art,.np-art .np-b,.ost-bg i{transition:none}}
 .ost-mk{max-width:1100px;margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;border:1px solid rgba(255,154,60,.55);background:linear-gradient(100deg,rgba(255,154,60,.16),rgba(67,214,232,.06))}.ost-mk>div{flex:1 1 320px;min-width:0}.ost-mk .ost-k{color:#ffb066;margin:0 0 2px}.ost-mk b{display:block;font-size:16px}.ost-mk span{color:var(--m);font-size:13px}.ost-guide .ost-mk{margin:6px 0 4px}
 .ost-note{max-width:1100px;margin:22px auto 0;padding:16px 18px;border:1px solid var(--l);border-radius:14px;background:rgba(255,255,255,.03);color:var(--m)}
 .ost-note b{color:var(--i)}
@@ -119,7 +139,7 @@ function paintCounts() { if (!OPEN) return;
     if (el) { el.innerHTML = n ? `${ic('headphones', 12)}${n}` : ''; el.title = n ? `Listened ${times(n)}` : ''; }
     if (lk) { const on = MINE.has(+k); lk.classList.toggle('on', on); lk.setAttribute('aria-pressed', on); lk.title = on ? 'Liked · tap to unlike' : 'Like this track'; lk.querySelector('i').textContent = l || ''; } });
   const t = Object.values(COUNTS).reduce((a, b) => a + (+b || 0), 0), lt = Object.values(LIKES).reduce((a, b) => a + (+b || 0), 0), h = OPEN.querySelector('.ost-tot'); if (h) h.textContent = (t ? ` · listened ${times(t)}` : '') + (lt ? ` · ${lt} like${lt === 1 ? '' : 's'}` : '');
-  const cl = OPEN.querySelector('.ost-now .ost-lk'); if (cl) { const on = IDX >= 0 && MINE.has(IDX + 1); cl.hidden = IDX < 0 || !RPC; cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on); }
+  OPEN.querySelectorAll('[data-like-cur]').forEach((cl) => { const on = IDX >= 0 && MINE.has(IDX + 1); if (cl.closest('.ost-now')) cl.hidden = IDX < 0 || !RPC; cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on); });
 }
 function css() { if (document.getElementById('ostcss')) return; const s = document.createElement('style'); s.id = 'ostcss'; s.textContent = CSS; document.head.appendChild(s); }
 function toast(t) { const d = document.createElement('div'); d.className = 'ost-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
@@ -156,6 +176,7 @@ function paint(full) {
     const sk = q('.ost-seek input'); if (!sk.matches(':active')) { sk.value = pc; sk.style.setProperty('--v', pc + '%'); }
     q('.ost-seek .a').textContent = mmss(ct); q('.ost-seek .b').textContent = mmss(du);
     q('[data-k=sh]').classList.toggle('on', SHUF); const lp = q('[data-k=lp]'); lp.classList.toggle('on', LOOP > 0); lp.innerHTML = ic(LOOP === 2 ? 'repeat-1' : 'repeat', 18); lp.title = ['Loop off', 'Loop album', 'Loop this track'][LOOP];
+    npPaint(t);
     const hp = q('[data-k=hp]'); if (hp) hp.innerHTML = on ? ic('pause', 16) + ' Pause' : ic('play', 16) + ' Play album';
     const mu = q('[data-k=mu]'); if (mu) mu.innerHTML = ic(A && (A.muted || A.volume === 0) ? 'volume-x' : 'volume-2', 18);
   }
@@ -164,13 +185,22 @@ function paint(full) {
     MINI.querySelector('[data-k=pp]').innerHTML = ic(on ? 'pause' : 'play', 18); MINI.querySelector('.pg i').style.width = pc + '%';
   }
 }
+function npPaint(t) {
+  if (!OPEN || IDX < 0) return; const np = OPEN.querySelector('.ost-np');
+  if (np && np.dataset.t !== t.art) { np.dataset.t = t.art;
+    const a = np.querySelector('.np-a'), b = np.querySelector('.np-b'); b.onload = () => { b.classList.add('in'); setTimeout(() => { a.src = t.art; b.classList.remove('in'); }, 650); }; b.src = t.art;
+    np.querySelector('.np-k').textContent = `Track ${String(t.n).padStart(2, '0')} · ${TY[t.type][0]}`; np.querySelector('.np-t').textContent = t.title; np.querySelector('.np-s').textContent = t.tech; np.querySelector('.np-im').textContent = t.imagine; }
+  const bg = OPEN.querySelectorAll('.ost-bg i'); if (bg.length === 2 && OPEN.dataset.bg !== t.art) { OPEN.dataset.bg = t.art; const on = bg[0].classList.contains('on') ? 1 : 0; bg[on].style.setProperty('--art', `url('${t.art}')`); bg[on].classList.add('on'); bg[1 - on].classList.remove('on'); }
+  OPEN.querySelectorAll('[data-like-cur]').forEach((cl) => { const on = MINE.has(t.n); cl.hidden = !RPC; cl.classList.toggle('on', on); cl.setAttribute('aria-pressed', on); });
+}
 function rowsHTML() {
   return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span class="tr"><img src="${esc(t.thumb)}" alt="" loading="lazy"><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span></span>
     <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-pc"></span>${RPC ? `<button class="ost-lk" data-like="${t.n}" aria-label="Like ${esc(t.title)}" aria-pressed="false">${ic('heart', 18)}<i></i></button>` : '<span></span>'}<span class="ost-du">${mmss(t.dur)}</span>
     ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>${ic('download', 16)}</a>` : '<span></span>'}</div>`).join('');
 }
+function npHTML() { return `<aside class="ost-np" aria-label="Now playing"><button class="np-x" data-k="npx" aria-label="Close now playing">${ic('chevron-down', 22)}</button><div class="np-art" data-tilt><img class="np-a" src="${esc(ALBUM.coverBig)}" alt=""><img class="np-b" alt=""><i class="np-glare"></i></div><div class="np-meta"><p class="ost-k np-k">Album · ${esc(ALBUM.title)}</p><div class="np-row"><div><h3 class="np-t">Press play</h3><small class="np-s">${TRACKS.length} tracks</small></div>${RPC ? `<button class="ost-lk" data-like-cur aria-label="Like this track">${ic('heart', 22)}</button>` : ''}</div><p class="np-im">${esc(ALBUM.sub)} · the sound of the facility.</p></div></aside>`; }
 function albumHTML() {
-  return `<div class="ost-hero"><img src="${esc(ALBUM.cover)}" alt="${esc(ALBUM.title)} album cover"><div>
+  return `<div class="ost-alb"><div class="ost-main"><div class="ost-hero"><img src="${esc(ALBUM.cover)}" alt="${esc(ALBUM.title)} album cover"><div>
       <p class="ost-k">Album · ${TRACKS.length} tracks · ${ALBUM.year}<span class="ost-tot"></span></p><h2>${esc(ALBUM.title)}</h2>
       <p class="ost-crew">${esc(ALBUM.sub)} · <b>${ALBUM.crew.map(esc).join(', ')}</b></p>
       <p class="ost-by">LEVEL ZERO · ZICA Pune · music <a href="${ALBUM.ig}" target="_blank" rel="noopener">${ALBUM.artist}</a></p>
@@ -179,7 +209,7 @@ function albumHTML() {
       ${STANDALONE ? '' : `<button class="ost-btn" data-k="guide">${ic('book-open', 16)} How to use it in the game</button>`}</div></div></div>
     <div class="ost-list">${rowsHTML()}</div>
     ${STANDALONE ? '' : `<div class="ost-mk"><div><p class="ost-k">Make your own background music</p><b>Want to add a track to Path to Oblivion?</b><span>Follow the one-page guide: pick a moment, write the prompt, keep our sound, share it. Approved tracks join this album with your name.</span></div><a class="ost-btn pri" href="${esc(ALBUM.guide)}" download="LZ_Make_Your_Own_Game_Music.pdf">${ic('file-down', 16)} Download the guide (PDF)</a><a class="ost-btn" href="${esc(ALBUM.guide)}" target="_blank" rel="noopener">${ic('external-link', 16)} Open</a></div>`}
-    <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.</div>`;
+    <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.</div></div>${npHTML()}</div>`;
 }
 function guideHTML() {
   return `<div class="ost-guide"><p class="ost-k">For the Level Zero team</p><h2>How this music works in the game</h2>
@@ -210,7 +240,7 @@ export function open(opts = {}) {
   css(); CAN = !!opts.canDownload; STANDALONE = !!opts.standalone; if (opts.rpc) RPC = opts.rpc; if (MINI) { MINI.remove(); MINI = null; }
   if (OPEN) OPEN.remove();
   const d = document.createElement('div'); d.className = 'ost'; d.style.setProperty('--art', `url('${innerWidth < innerHeight ? ALBUM.tall : ALBUM.coverBig}')`); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ALBUM.title + ' soundtrack');
-  d.innerHTML = `<div class="ost-top"><h1>${ic('audio-lines', 16)} Original soundtrack</h1>${STANDALONE ? '' : `<button class="ost-tab on" data-tab="a">${ic('list-music', 15)} Album</button><button class="ost-tab" data-tab="g">${ic('book-open', 15)} <span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>`}
+  d.innerHTML = `<div class="ost-bg"><i class="on" style="--art:url('${esc(innerWidth < innerHeight ? ALBUM.tall : ALBUM.coverBig)}')"></i><i></i></div><div class="ost-top"><h1>${ic('audio-lines', 16)} Original soundtrack</h1>${STANDALONE ? '' : `<button class="ost-tab on" data-tab="a">${ic('list-music', 15)} Album</button><button class="ost-tab" data-tab="g">${ic('book-open', 15)} <span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>`}
       ${STANDALONE ? '' : `<button class="ost-ic" data-k="min" title="Minimise · keeps playing while you explore">${ic('chevron-down', 20)}</button><button class="ost-ic" data-k="x" title="Close and stop the music">${ic('x', 18)}</button>`}</div>
     <div class="ost-body">${opts.tab === 'g' ? guideHTML() : albumHTML()}</div>
     <div class="ost-bar"><div class="ost-now"><img src="${esc(ALBUM.cover)}" alt=""><div><b></b><small></small></div><button class="ost-lk" data-like-cur hidden aria-label="Like this track">${ic('heart', 18)}</button></div>
@@ -223,7 +253,7 @@ export function open(opts = {}) {
     if (e.target.closest('[data-dl]')) return;
     const lb = e.target.closest('[data-like]'); if (lb) { e.stopPropagation(); return like(+lb.dataset.like, lb); }
     if (e.target.closest('[data-like-cur]')) { if (IDX >= 0) like(IDX + 1, e.target.closest('[data-like-cur]')); return; }
-    if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; paint(); return paintCounts(); }
+    if (tab) { d.querySelectorAll('.ost-tab').forEach((b) => b.classList.toggle('on', b === tab)); d.querySelector('.ost-body').innerHTML = tab.dataset.tab === 'g' ? guideHTML() : albumHTML(); d.querySelector('.ost-body').scrollTop = 0; paint(); if (IDX >= 0) { const np = d.querySelector('.ost-np'); if (np) np.dataset.t = ''; npPaint(TRACKS[IDX]); } return paintCounts(); }
     if (row) return play(+row.dataset.i); if (pl) return play(+pl.dataset.play);
     if (k === 'pp' || k === 'hp') return IDX < 0 ? play(0) : (A.paused ? A.play() : A.pause());
     if (k === 'nx') return next(); if (k === 'pv') return prev();
@@ -232,9 +262,14 @@ export function open(opts = {}) {
     if (k === 'guide') return d.querySelector('[data-tab=g]')?.click();
     if (k === 'share') return share();
     if (k === 'mu') { A.muted = !A.muted; return paint(); }
+    if (k === 'npx') return d.classList.remove('npopen');
+    if (e.target.closest('.ost-now img, .ost-now div') && IDX >= 0 && innerWidth < 1100) { if (!d.querySelector('.ost-np')) { d.querySelector('[data-tab=a]')?.click(); } d.classList.add('npopen'); npPaint(TRACKS[IDX]); return; }
     if (k === 'min') return minimise(); if (k === 'x') return close();
   });
   d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList.contains('ost-row')) play(+e.target.dataset.i); });
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  d.addEventListener('pointermove', (e) => { if (RM || e.pointerType !== 'mouse') return; const art = e.target.closest('[data-tilt]'); if (!art) return; const r = art.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; art.style.setProperty('--rx', (-y * 9).toFixed(2) + 'deg'); art.style.setProperty('--ry', (x * 11).toFixed(2) + 'deg'); art.style.setProperty('--gx', (x * 100 + 50).toFixed(0) + '%'); art.style.setProperty('--gy', (y * 100 + 50).toFixed(0) + '%'); art.classList.add('tl'); });
+  d.addEventListener('pointerout', (e) => { const art = e.target.closest && e.target.closest('[data-tilt]'); if (art && !art.contains(e.relatedTarget)) { art.classList.remove('tl'); art.style.setProperty('--rx', '0deg'); art.style.setProperty('--ry', '0deg'); } });
   const sk = d.querySelector('.ost-seek input'); sk.addEventListener('input', () => { sk.style.setProperty('--v', sk.value + '%'); if (A && isFinite(A.duration)) A.currentTime = sk.value / 100 * A.duration; });
   const vo = d.querySelector('[data-vol]'); vo.addEventListener('input', () => { A.volume = +vo.value; vo.style.setProperty('--v', vo.value * 100 + '%'); });
   if (!STANDALONE) { OPEN._esc = (e) => { if (e.key === 'Escape') minimise(); }; document.addEventListener('keydown', OPEN._esc); }
