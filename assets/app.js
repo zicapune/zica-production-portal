@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=66';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=67';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -9,8 +9,8 @@ const sb = window.supabase.createClient(CFG.url, CFG.key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'zp-exams-auth' },
 });
 /* Shot thumbnails that live on Google Drive are stored as "gd!<fileId>"; turn them into Drive's light thumbnail picture. */
-{ const GDR = /https:\/\/[^"']*?\/portal-media\/f\/gd!([\w-]+)/g, _rpc = sb.rpc.bind(sb);
-  sb.rpc = (fn, a, o) => _rpc(fn, a, o).then((r) => { if (r && r.data != null) { const s = JSON.stringify(r.data); if (s.indexOf('/f/gd!') > -1) r.data = JSON.parse(s.replace(GDR, 'https://drive.google.com/thumbnail?id=$1&sz=w640')); } return r; }); }
+{ const GDR = /https:\/\/[^"']*?\/portal-media\/f\/gd!([\w-]+)/g, GHR = /https:\/\/[^"']*?\/portal-media\/f\/gh:([\w./-]+)/g, _rpc = sb.rpc.bind(sb);
+  sb.rpc = (fn, a, o) => _rpc(fn, a, o).then((r) => { if (r && r.data != null) { const s = JSON.stringify(r.data); if (s.indexOf('/f/gd!') > -1 || s.indexOf('/f/gh:') > -1) r.data = JSON.parse(s.replace(GDR, 'https://drive.google.com/thumbnail?id=$1&sz=w640').replace(GHR, '$1')); } return r; }); }
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -85,7 +85,7 @@ const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica
 
 function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); filmWorld(kind === '2d'); }
 /* ---------- 2D War Room: the page plays the film. Eight story chapters behind the page, one fading into the next as you scroll ---------- */
-const W2D = 'assets/w2d/', W2V = 'v=66';
+const W2D = 'assets/w2d/', W2V = 'v=67';
 const CH2D = [['dawn', 'SH010 · The village wakes'], ['home', 'SH100 · Night at the gate'], ['bonfire', 'SH130 · A light in the house, a watcher in the dark'], ['jeep', 'SH240 · Morning at the gate'],
   ['morning', 'SH300 · The quiet courtyard'], ['run', 'SH400 · Mithu’s warning reaches school'], ['brave', 'SH500 · The run home'], ['together', 'SH720 · Together again']];
 const EM2D = { 'Storyboard': 'storyboard', 'Character Design': 'character', 'Background Design': 'background', 'Staging': 'staging', 'Animation': 'animation', 'Rigging': 'rigging', 'Lip Sync & Facial Expression': 'lipsync', 'Prop Design': 'props', 'Camera & Compositing': 'camera', 'Sound / SFX': 'sound', 'VFX': 'vfx', 'Expression Sheet': 'expressions' };
@@ -644,7 +644,7 @@ function chatSync(preferId) {
 
 /* ---------- uploads: Drive through the helper script, live % bar ---------- */
 const fmtSize = (b) => { b = +b || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; };
-const driveView = (id) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+const driveView = (id) => (String(id).startsWith('gh:') ? String(id).slice(3) : `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`);
 async function bridge(action, body) {
   if (PREVIEW) throw new Error('Preview only. Nothing is saved.');
   const url = ME?.bridge; if (!url) throw new Error('Uploads are not switched on yet.');
@@ -757,7 +757,7 @@ async function lzRefUp(id, asset, refKind, file, onP) {
   await putChunked(st.session, file, onP); onP(file.size, file.size);
   return bridge('finish', { ...base, name: st.name, startedAt: st.startedAt });
 }
-const gdDown = (id) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+const gdDown = (id) => (String(id).startsWith('gh:') ? String(id).slice(3) : `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`);
 async function lzShrink(file) {   // bug screenshots: max 1600 px, jpeg
   const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -927,7 +927,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=66" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=67" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -947,7 +947,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=66" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=67" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -2078,7 +2078,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=66'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=67'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
