@@ -1,12 +1,12 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=76';
+import { ic } from './icons.js?v=77';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
   crew: ['Srija', 'Archana', 'Aryan', 'Nayan', 'Pranav', 'Raghuraj', 'Rajnandini', 'Rishi', 'Rohit', 'Sagar'],
   artist: 'ThinkforBetter', ig: 'https://www.instagram.com/thinkforbetter/', year: 2026,
-  cover: BASE + 'cover_600.jpg', coverBig: BASE + 'cover.jpg', tall: BASE + 'cover_tall.jpg', zip: BASE + 'Path_to_Oblivion_OST_ThinkforBetter.zip', share: BASE + 'listen.html'
+  cover: BASE + 'cover_600.jpg', coverBig: BASE + 'cover.jpg', tall: BASE + 'cover_tall.jpg', zip: BASE + 'Path_to_Oblivion_OST_ThinkforBetter.zip', share: BASE + 'listen.html', guide: BASE + 'LZ_Make_Your_Own_Game_Music.pdf'
 };
 ALBUM.full = `${ALBUM.title} (${ALBUM.crew.join(', ')})`;
 const TY = { loop: ['LOOP', '#43d6e8'], layer: ['LAYER', '#7fb8ff'], intro: ['INTRO', '#c79bff'], amb: ['AMBIENCE', '#8fd6b0'], sting: ['STING', '#ff8fa8'] };
@@ -62,6 +62,7 @@ const CSS = `
 .ost-du{color:var(--m);font-variant-numeric:tabular-nums}
 .ost-dl{width:32px;height:32px;border-radius:50%;border:1px solid transparent;display:grid;place-items:center;color:var(--m);text-decoration:none}
 .ost-dl:hover{border-color:var(--a);color:var(--a)}
+.ost-mk{max-width:1100px;margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 18px;border-radius:14px;border:1px solid rgba(255,154,60,.55);background:linear-gradient(100deg,rgba(255,154,60,.16),rgba(67,214,232,.06))}.ost-mk>div{flex:1 1 320px;min-width:0}.ost-mk .ost-k{color:#ffb066;margin:0 0 2px}.ost-mk b{display:block;font-size:16px}.ost-mk span{color:var(--m);font-size:13px}.ost-guide .ost-mk{margin:6px 0 4px}
 .ost-note{max-width:1100px;margin:22px auto 0;padding:16px 18px;border:1px solid var(--l);border-radius:14px;background:rgba(255,255,255,.03);color:var(--m)}
 .ost-note b{color:var(--i)}
 .ost-bar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding:12px clamp(14px,3vw,34px);background:rgba(5,11,20,.92);backdrop-filter:blur(14px);border-top:1px solid var(--l)}
@@ -164,11 +165,13 @@ function albumHTML() {
       ${CAN ? `<a class="ost-btn" href="${esc(ALBUM.zip)}" download>${ic('download', 16)} Download album (zip)</a>` : ''}<button class="ost-btn" data-k="share" title="Share a listen-only link">${ic('share-2', 16)} Share to listen</button>
       ${STANDALONE ? '' : `<button class="ost-btn" data-k="guide">${ic('book-open', 16)} How to use it in the game</button>`}</div></div></div>
     <div class="ost-list">${rowsHTML()}</div>
+    ${STANDALONE ? '' : `<div class="ost-mk"><div><p class="ost-k">Make your own background music</p><b>Want to add a track to Path to Oblivion?</b><span>Follow the one-page guide: pick a moment, write the prompt, keep our sound, share it. Approved tracks join this album with your name.</span></div><a class="ost-btn pri" href="${esc(ALBUM.guide)}" download="LZ_Make_Your_Own_Game_Music.pdf">${ic('file-down', 16)} Download the guide (PDF)</a><a class="ost-btn" href="${esc(ALBUM.guide)}" target="_blank" rel="noopener">${ic('external-link', 16)} Open</a></div>`}
     <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.</div>`;
 }
 function guideHTML() {
   return `<div class="ost-guide"><p class="ost-k">For the Level Zero team</p><h2>How this music works in the game</h2>
     <p>This album is not background noise. Each track has <b>one job</b> in <b>${esc(ALBUM.title)}</b>. Play a track, read its job, then close your eyes and imagine the scene. When you build Blueprints, you will know exactly which sound belongs where.</p>
+    <div class="ost-mk"><div><p class="ost-k">Make your own background music</p><b>Want to add a track to Path to Oblivion?</b><span>Follow the one-page guide: pick a moment, write the prompt, keep our sound, share it. Approved tracks join this album with your name.</span></div><a class="ost-btn pri" href="${esc(ALBUM.guide)}" download="LZ_Make_Your_Own_Game_Music.pdf">${ic('file-down', 16)} Download the guide (PDF)</a><a class="ost-btn" href="${esc(ALBUM.guide)}" target="_blank" rel="noopener">${ic('external-link', 16)} Open</a></div>
     <h3>1 · The intensity layers</h3>
     <p>Five layers share one theme (D minor, 90 BPM), so the game can slide between them without the music "restarting". Calm rooms sit low, danger pushes it up, and it falls back when the player is safe.</p>
     <div class="ost-lay">${[[0,'Beneath the Steel','quiet after danger'],[1,'Perimeter Breach','exploring'],[2,'Waiting For The Lock + Secondary Security','puzzle'],[3,'Gravity of Iron','threat'],[4,'Iron Pursuit','chase']].map(([n, t, w]) => `<div style="--o:${0.08 + n * 0.08}"><small>L${n} · ${w}</small><b>${t}</b></div>`).join('')}</div>
