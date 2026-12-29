@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=74';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=75';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -513,7 +513,17 @@ async function chatSetEvent(id) {
   await chatPoll(true);
 }
 function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(CH.byId[uid]?.name || CH.ment[uid] || 'someone')}</span>`).replace(/\n/g, '<br>'); }
-function imgOne(line) { const [path, name] = String(line).split('|'); return /^chat\//.test(path) ? `<a href="${esc(pubUrl(path))}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(pubUrl(path))}" alt="${esc(name || 'picture')}"></a>` : `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
+/* chat photos live in the PRIVATE prod-chat bucket: shown through signed URLs, signed in one batch per paint and cached for the session */
+const SIGN = {}; let SIGNQ = null;
+function chatImgUrl(path) { const s = SIGN[path]; if (s && s.exp > Date.now() + 60e3) return s.url; (SIGNQ ||= new Set()).add(path); clearTimeout(chatImgUrl.t); chatImgUrl.t = setTimeout(signFlush, 0); return s ? s.url : ''; }
+async function signFlush() {
+  const L = [...(SIGNQ || [])]; SIGNQ = null; if (!L.length) return;
+  try { const { data, error } = await sb.storage.from('prod-chat').createSignedUrls(L, 3600); if (error) throw error;
+    (data || []).forEach((r, i) => { const p = r.path || L[i], ok = r.signedUrl && !r.error; SIGN[p] = { url: ok ? r.signedUrl : pubUrl(p), exp: Date.now() + (ok ? 3500e3 : 6 * 3600e3) }; });   // not found in prod-chat = an older photo still in portal-media
+  } catch (e) { L.forEach((p) => { if (!SIGN[p]) SIGN[p] = { url: '', exp: Date.now() + 30e3 }; }); }
+  CH.sig = ''; chatPaint();
+}
+function imgOne(line) { const [path, name] = String(line).split('|'); if (/^chat\//.test(path)) { const u = chatImgUrl(path); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener"><img class="cimg" loading="lazy" src="${esc(u)}" alt="${esc(name || 'picture')}"></a>` : '<span class="cimg cwait" aria-label="Loading picture"></span>'; } return `<a class="muted" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${esc(path)}/view">📷 ${esc(name || 'picture')}</a>`; }
 function chatBubble(m) {
   let body;
   if (m.kind === 'img') { const L = String(m.text).split('\n').filter(Boolean); body = L.length > 1 ? `<div class="calb n${Math.min(L.length, 4)}">${L.map((l) => imgOne(l)).join('')}</div>` : imgOne(L[0] || ''); }
@@ -526,7 +536,7 @@ function chatBubble(m) {
 }
 function chatPaint(force) {
   const box = $('#chMsgs'); if (!box || (!CH.open && !force)) return;
-  const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts, CH.can, Object.keys(CH.byId).length, Object.keys(CH.ment).length]); if (sig === CH.sig) return; CH.sig = sig;
+  const sig = JSON.stringify([CH.msgs.map((m) => m.id), CH.reacts, CH.can, Object.keys(CH.byId).length, Object.keys(CH.ment).length, Math.floor(Date.now() / 3000e3)]);   // repaints every 50 min so signed photo URLs are renewed before they expire if (sig === CH.sig) return; CH.sig = sig;
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   box.innerHTML = CH.msgs.length ? CH.msgs.map(chatBubble).join('') : `<div class="muted chempty" style="text-align:center;padding:40px 10px;font-weight:700">${$('#chatRoot.lz') ? '<img src="assets/lz/chat_empty.webp" alt="" onerror="this.remove()">' : ''}No messages yet. Say hi 👋</div>`;
   if (near) box.scrollTop = box.scrollHeight;
@@ -599,7 +609,7 @@ function chatWire() {
   };
   const upload = async (f, kind) => {
     const { blob, ext, ct } = await prep(f, kind); const path = `chat/${CH.ev}/${kind === 'stk' ? 's-' : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await sb.storage.from('portal-media').upload(path, blob, { contentType: ct }); if (error) throw error; return { path, size: blob.size };
+    const { error } = await sb.storage.from(kind === 'stk' ? 'portal-media' : 'prod-chat').upload(path, blob, { contentType: ct }); if (error) throw error; return { path, size: blob.size };   // photos → private prod-chat; stickers stay public (a sticker tray is reused across every production)
   };
   const sendStage = async () => {
     const prog = $('#chUp'), bar = prog.firstElementChild, items = CH.stage.slice(), lines = []; prog.hidden = false; bar.style.width = '6%';
@@ -928,7 +938,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=74" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=75" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -948,7 +958,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=74" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=75" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -2079,7 +2089,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=74'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=75'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
