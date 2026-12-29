@@ -5,7 +5,7 @@ export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
   crew: ['Srija', 'Archana', 'Aryan', 'Nayan', 'Pranav', 'Raghuraj', 'Rajnandini', 'Rishi', 'Rohit', 'Sagar'],
   artist: 'ThinkforBetter', ig: 'https://www.instagram.com/thinkforbetter/', year: 2026,
-  cover: BASE + 'cover_600.jpg', coverBig: BASE + 'cover.jpg', zip: BASE + 'Path_to_Oblivion_OST_ThinkforBetter.zip', share: BASE + 'listen.html'
+  cover: BASE + 'cover_600.jpg', coverBig: BASE + 'cover.jpg', tall: BASE + 'cover_tall.jpg', zip: BASE + 'Path_to_Oblivion_OST_ThinkforBetter.zip', share: BASE + 'listen.html'
 };
 ALBUM.full = `${ALBUM.title} (${ALBUM.crew.join(', ')})`;
 const TY = { loop: ['LOOP', '#43d6e8'], layer: ['LAYER', '#7fb8ff'], intro: ['INTRO', '#c79bff'], amb: ['AMBIENCE', '#8fd6b0'], sting: ['STING', '#ff8fa8'] };
@@ -30,7 +30,8 @@ const fileName = (t) => `${String(t.n).padStart(2, '0')} ${t.title} (${t.tech}) 
 
 const CSS = `
 .ost,.ostm{--bg:#050b14;--p:#0b1626;--l:rgba(140,220,240,.18);--i:#eaf6fc;--m:#93aec0;--a:#43d6e8;font:14px/1.5 Inter,system-ui,sans-serif;color:var(--i);-webkit-tap-highlight-color:transparent}
-.ost{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(120% 80% at 20% 0,#0f2a40 0,var(--bg) 60%);display:flex;flex-direction:column;animation:ostIn .25s ease}
+.ost{position:fixed;inset:0;z-index:2147482000;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;animation:ostIn .25s ease}
+.ost::before{content:'';position:absolute;inset:-60px;z-index:-1;background:linear-gradient(180deg,rgba(5,11,20,.35),rgba(5,11,20,.8) 55%,#050b14 92%),var(--art) center 30%/cover no-repeat;filter:blur(26px) saturate(1.1);opacity:.9}
 @keyframes ostIn{from{opacity:0;transform:translateY(12px)}}
 .ost button{font:inherit;color:inherit;cursor:pointer}
 .ost-top{display:flex;align-items:center;gap:10px;padding:14px clamp(14px,3vw,34px);border-bottom:1px solid var(--l)}
@@ -41,11 +42,11 @@ const CSS = `
 .ost-ic:hover{border-color:var(--a)}
 .ost-body{flex:1;overflow:auto;padding:24px clamp(14px,3vw,34px) 120px}
 .ost-hero{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:clamp(16px,3vw,34px);align-items:end;max-width:1100px;margin:0 auto 22px}
-.ost-hero img{width:100%;aspect-ratio:1;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--l);display:block}
+.ost-hero img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--l);display:block}
 .ost-k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--a);font-weight:700}
 .ost-hero h2{margin:6px 0 4px;font:700 clamp(30px,5vw,58px)/1 "Chakra Petch",Inter,sans-serif}
 .ost-crew{color:var(--m);margin:0 0 10px}.ost-crew b{color:var(--i);font-weight:600}
-.ost-by{margin:0 0 16px;color:var(--m)}.ost-by a{color:var(--i);font-weight:700;text-decoration:none}.ost-by a:hover{color:var(--a)}
+.ost-by{margin:0 0 16px;color:var(--m);font-size:11.5px;opacity:.8}.ost-by a{color:var(--m);font-weight:600;text-decoration:none}.ost-by a:hover{color:var(--a)}
 .ost-acts{display:flex;flex-wrap:wrap;gap:8px}
 .ost-btn{border:1px solid var(--l);background:rgba(255,255,255,.05);border-radius:999px;padding:9px 16px;font-weight:600;text-decoration:none;color:var(--i);display:inline-flex;align-items:center;gap:7px}
 .ost-btn:hover{border-color:var(--a)}.ost-btn.pri{background:var(--a);border-color:var(--a);color:#04202a}
@@ -123,7 +124,7 @@ function paint(full) {
   if (OPEN) {
     const q = (s) => OPEN.querySelector(s);
     if (full !== false) OPEN.querySelectorAll('.ost-row').forEach((r) => r.classList.toggle('on', +r.dataset.i === IDX));
-    q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; q('.ost-now small').textContent = IDX < 0 ? ALBUM.title + ' · ' + ALBUM.artist : `${t.tech} · ${ALBUM.artist}`;
+    q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; q('.ost-now small').textContent = IDX < 0 ? ALBUM.title : t.tech;
     q('[data-k=pp]').textContent = on ? '❚❚' : '▶'; q('[data-k=pp]').title = on ? 'Pause' : 'Play';
     const sk = q('.ost-seek input'); if (!sk.matches(':active')) { sk.value = pc; sk.style.setProperty('--v', pc + '%'); }
     q('.ost-seek .a').textContent = mmss(ct); q('.ost-seek .b').textContent = mmss(du);
@@ -131,7 +132,7 @@ function paint(full) {
     const hp = q('[data-k=hp]'); if (hp) hp.textContent = on ? '❚❚ Pause' : '▶ Play album';
   }
   if (MINI) {
-    MINI.querySelector('b').textContent = t.title; MINI.querySelector('small').textContent = `${t.tech} · ${ALBUM.artist}`;
+    MINI.querySelector('b').textContent = t.title; MINI.querySelector('small').textContent = t.tech;
     MINI.querySelector('[data-k=pp]').textContent = on ? '❚❚' : '▶'; MINI.querySelector('.pg i').style.width = pc + '%';
   }
 }
@@ -144,12 +145,12 @@ function albumHTML() {
   return `<div class="ost-hero"><img src="${esc(ALBUM.cover)}" alt="${esc(ALBUM.title)} album cover"><div>
       <p class="ost-k">Album · ${TRACKS.length} tracks · ${ALBUM.year}</p><h2>${esc(ALBUM.title)}</h2>
       <p class="ost-crew">${esc(ALBUM.sub)} · <b>${ALBUM.crew.map(esc).join(', ')}</b></p>
-      <p class="ost-by">Music by <a href="${ALBUM.ig}" target="_blank" rel="noopener">${ALBUM.artist}</a> · LEVEL ZERO · ZICA Pune</p>
+      <p class="ost-by">LEVEL ZERO · ZICA Pune · music <a href="${ALBUM.ig}" target="_blank" rel="noopener">${ALBUM.artist}</a></p>
       <div class="ost-acts"><button class="ost-btn pri" data-k="hp">▶ Play album</button><button class="ost-btn" data-k="shp">⤮ Shuffle</button>
       ${CAN ? `<a class="ost-btn" href="${esc(ALBUM.zip)}" download>⬇ Download album (zip)</a>` : ''}<button class="ost-btn" data-k="share">↗ Share to listen</button>
       ${STANDALONE ? '' : '<button class="ost-btn" data-k="guide">How to use it in the game →</button>'}</div></div></div>
     <div class="ost-list">${rowsHTML()}</div>
-    <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.${STANDALONE ? '' : ' When you post gameplay or clips, credit: <b>Music: ThinkforBetter</b>.'}</div>`;
+    <div class="ost-note"><b>Why a soundtrack matters.</b> A game reaches people through every part of it, and music travels the furthest. People save soundtracks, play them while they work, and tell friends "I got this from <b>${esc(ALBUM.title)}</b>". Every listen brings someone back to the game you are building. These are the <b>final tracks</b>: listen with headphones, feel each one, and picture where it plays.</div>`;
 }
 function guideHTML() {
   return `<div class="ost-guide"><p class="ost-k">For the Level Zero team</p><h2>How this music works in the game</h2>
@@ -178,7 +179,7 @@ Story events (glass breaks, puzzle solved, potion, death) → Play Sound 2D (sti
 export function open(opts = {}) {
   css(); CAN = !!opts.canDownload; STANDALONE = !!opts.standalone; if (MINI) { MINI.remove(); MINI = null; }
   if (OPEN) OPEN.remove();
-  const d = document.createElement('div'); d.className = 'ost'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ALBUM.title + ' soundtrack');
+  const d = document.createElement('div'); d.className = 'ost'; d.style.setProperty('--art', `url('${innerWidth < innerHeight ? ALBUM.tall : ALBUM.coverBig}')`); d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', ALBUM.title + ' soundtrack');
   d.innerHTML = `<div class="ost-top"><h1>♪ Original Soundtrack</h1>${STANDALONE ? '' : '<button class="ost-tab on" data-tab="a">Album</button><button class="ost-tab" data-tab="g"><span class="lg">How to use it in the game</span><span class="sm">Game guide</span></button>'}
       ${STANDALONE ? '' : '<button class="ost-ic" data-k="min" title="Minimise: keep playing while you explore">▾</button><button class="ost-ic" data-k="x" title="Close and stop">✕</button>'}</div>
     <div class="ost-body">${opts.tab === 'g' ? guideHTML() : albumHTML()}</div>

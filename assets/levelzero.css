@@ -971,3 +971,20 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .cpdl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px dashed var(--ln);border-radius:12px}
 .cpdl span{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-right:4px}
 .cpdl .btn{font-size:12.5px;padding:6px 12px}
+
+/* v71 · members rail collapses, clearer filter button */
+#rail{gap:6px}
+#rail .rlh{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:6px 4px 4px;border:0;background:none;color:var(--ink);cursor:pointer;border-radius:12px}
+#rail .rlh:hover{background:rgba(67,214,232,.1)}
+#rail .rlh .rli{font-size:16px;line-height:1}#rail .rlh b{font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7fe6f2}
+#rail .rlh small{font-size:10.5px;color:var(--mut)}#rail .rlh i{font-style:normal;font-size:10px;color:var(--mut)}
+#rail .rlb{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+#rail .rlb[hidden]{display:none}
+#rail .rls{margin:6px 0 0;font:800 9.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:center;border-top:1px solid var(--ln);padding-top:7px;width:72%}
+#rail .rls small{display:block;letter-spacing:0;text-transform:none;font-weight:600;font-size:9.5px;opacity:.8;margin-top:2px}
+#rail.mini{bottom:auto;height:auto;padding:4px 0}
+#chips .fbtn b{display:inline-flex;align-items:center;gap:6px}
+#chips .fbtn .fsep{width:1px;align-self:stretch;margin:2px 0;background:rgba(67,214,232,.45)}
+#chips .fbtn .fval{font-size:11.5px;color:#9fe9f3;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chips .fbtn .fval em{font-style:normal;font-weight:700;color:#eaf6fc}
+@media (max-width:760px){#rail .rlh{flex-direction:row;width:auto;gap:6px;padding:4px 8px;flex:none}#rail .rlb{flex-direction:row;width:auto}#rail .rls{display:none}#rail.mini{left:10px;right:auto}}

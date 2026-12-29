@@ -1,7 +1,7 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=70';
+import { openCampfire, mountFlame } from './campfire.js?v=71';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -9,7 +9,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=70`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=71`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -54,8 +54,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=70').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=70">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=71').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=71">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -456,12 +456,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
   const canDl = () => CAP !== 'viewer' && !PV;
-  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=70').then((m) => m.open({ canDownload: canDl(), ...o })); };
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=71').then((m) => m.open({ canDownload: canDl(), ...o })); };
   const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
   async function bulk(btn, name, files) {
     if (!files.length) return toast('Nothing to download here yet.');
     const t = btn.textContent; btn.disabled = true;
-    try { const m = await import('./ost.js?v=70'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    try { const m = await import('./ost.js?v=71'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
     catch (e) { toast('The download failed. Check the connection and try again.'); }
     btn.disabled = false; btn.textContent = t;
   }
@@ -867,9 +867,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       return `<button class="mate${c || r.claimed ? '' : ' wait'}" ${c ? `data-go="${esc(c.id)}"` : r.mine ? 'data-go="me"' : ''}>${avaHTML(c && !r.hero ? { name: r.name, star: r.name === SPOTLIGHT } : av)}<b>${esc(r.name.split(' ')[0])}</b><small>${ACK[r.id] ? 'Lv ' + (1 + ACK[r.id].length) + ' · ' : ''}${c ? c.items.length + ' ideas' : r.mine ? 'you' : r.claimed ? 'joined' : 'not joined yet'}</small></button>`; }).join('');
     const oth = S.others.map((o) => { const c = CREATORS.find((x) => x.id === o.key); return `<button class="mate" ${CAP === 'admin' && !o.mine ? `data-link="${esc(o.key)}" data-name="${esc(o.name)}"` : c ? `data-go="${esc(c.id)}"` : o.mine ? 'data-go="me"' : ''}>${avaHTML(o.hero ? o : { name: o.name })}<b>${esc(o.mine ? 'You' : o.name.split(' ')[0])}</b><small>${c ? c.items.length + ' ideas' : 'faculty'}</small></button>`; }).join('');
     const n = S.roster.filter((r) => CREATORS.some((c) => c.id === 'r' + r.id)).length;
-    $('#rail').innerHTML = `<h2>${n} of ${S.roster.length} dropped ideas</h2>${CAP === 'admin' && !PV ? '<button class="mate say" data-say>🔊<small>Name voices</small></button>' : ''}${real}${oth}`;
+    const op = localStorage.getItem('lz-rail') !== '0' && (localStorage.getItem('lz-rail') === '1' || innerWidth >= 1280), tot = S.roster.length + S.others.length, rl = $('#rail');
+    rl.classList.toggle('mini', !op);
+    rl.innerHTML = `<button class="rlh" data-rt aria-expanded="${op}" title="${op ? 'Hide' : 'Show'} the members"><span class="rli">👥</span><b>Members</b><small>${tot}</small><i>${op ? '▴' : '▾'}</i></button>
+      <div class="rlb"${op ? '' : ' hidden'}><p class="rls">Students<small>${n}/${S.roster.length} with ideas</small></p>${CAP === 'admin' && !PV ? '<button class="mate say" data-say>🔊<small>Name voices</small></button>' : ''}${real}${oth ? `<p class="rls">Faculty</p>${oth}` : ''}</div>`;
   }
-  $('#rail').addEventListener('click', (e) => { if (e.target.closest('[data-say]')) return sayPanel(); const lk = e.target.closest('[data-link]'); if (lk && CAP === 'admin') return linkPanel(lk.dataset.link, lk.dataset.name); const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'me') return openAvatar(); const c = CREATORS.find((x) => x.id === b.dataset.go); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); sfx.hover(); } });
+  $('#rail').addEventListener('click', (e) => { if (e.target.closest('[data-rt]')) { localStorage.setItem('lz-rail', $('#rail').classList.contains('mini') ? '1' : '0'); sfx.hover(); return rail(); } if (e.target.closest('[data-say]')) return sayPanel(); const lk = e.target.closest('[data-link]'); if (lk && CAP === 'admin') return linkPanel(lk.dataset.link, lk.dataset.name); const b = e.target.closest('[data-go]'); if (!b) return; if (b.dataset.go === 'me') return openAvatar(); const c = CREATORS.find((x) => x.id === b.dataset.go); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); sfx.hover(); } });
   world.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b || moved) return; const c = CREATORS.find((x) => x.id === b.dataset.c); if (c) { flyTo(c.x, c.y, PORT ? 0.55 : 0.8); profilePanel(c); } });
   function linkPanel(key, name) {
     const free = S.roster.filter((r) => !r.claimed); if (!free.length) return toast('Every name in the batch list is already linked.');
@@ -883,7 +886,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const low = CK.slice().sort((a, b) => cnt[a] - cnt[b]).slice(0, 2).map((k) => CATS[k].n);
     const todo = ITEMS.filter((i) => !i.mine && !i.my).length, base = [['all', 'All ideas'], ...(CAP === 'viewer' ? [] : [['todo', `♥ Not reacted yet ${todo}`]]), ['fav', 'Batch favourites'], ['ok', 'In production'], ['vid', 'Videos'], ['mine', 'Mine']];
     const curL = (base.find((x) => x[0] === FILTER) || [0, CATS[FILTER]?.n || 'All ideas'])[1];
-    $('#chips').innerHTML = `<button class="fbtn" data-ff title="Filter the ideas or the production"><b>⚲ Filters</b><span>${esc(String(curL).replace(/\s\d+$/, ''))}</span></button>` + base.map(([k, l]) => `<button data-f="${k}" aria-pressed="${FILTER === k}">${l}</button>`).join('') + CK.map((k) => `<button data-f="${k}" aria-pressed="${FILTER === k}" style="--c:${CATS[k].c}"><i></i>${esc(CATS[k].n)} ${cnt[k]}</button>`).join('') + `<button class="radar" tabindex="-1">Needs ideas: ${esc(low.join(', '))}</button>`;
+    $('#chips').innerHTML = `<button class="fbtn" data-ff title="Filter the ideas or the production"><b><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Filter</b><span class="fsep"></span><span class="fval">Showing: <em>${esc(String(curL).replace(/\s\d+$/, ''))}</em> ▾</span></button>` + base.map(([k, l]) => `<button data-f="${k}" aria-pressed="${FILTER === k}">${l}</button>`).join('') + CK.map((k) => `<button data-f="${k}" aria-pressed="${FILTER === k}" style="--c:${CATS[k].c}"><i></i>${esc(CATS[k].n)} ${cnt[k]}</button>`).join('') + `<button class="radar" tabindex="-1">Needs ideas: ${esc(low.join(', '))}</button>`;
   }
   $('#chips').addEventListener('click', (e) => { if (e.target.closest('[data-ff]')) { $('#chips').classList.toggle('open'); return; } const b = e.target.closest('[data-f]'); if (!b) return; FILTER = b.dataset.f; chips(); applyFilter(); if (TOUCH) $('#chips').classList.remove('open'); });
   $('#chips').addEventListener('pointerleave', () => { if (!TOUCH) $('#chips').classList.remove('open'); });
@@ -916,7 +919,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=70').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=71').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
