@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=65';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=66';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -19,7 +19,7 @@ const app = $('#app');
 let ME = null, HOMES = {};
 /* ---------- preview: the Academic Head looks at a production as a faculty member or a student (read-only) ---------- */
 let PREVIEW = null, PEOPLE = null;
-const PV_READ = new Set(['prod_archived', 'prod_assets', 'prod_event_home', 'prod_feed', 'prod_final_overview', 'prod_final_state', 'prod_leaderboard', 'prod_lib_comments', 'prod_library', 'prod_live', 'prod_my_cards', 'prod_my_time_detail', 'prod_my_work', 'prod_people', 'prod_qa_queue', 'prod_roster', 'prod_shot_history', 'prod_shots_list', 'prod_timer_state', 'prod_sticker_list', 'prod_person', 'prod_lz_p3', 'prod_lz_gdd', 'prod_lz_gdd_history', 'prod_lz_daily', 'prod_lz_show_get']);
+const PV_READ = new Set(['prod_archived', 'prod_assets', 'prod_event_home', 'prod_feed', 'prod_final_overview', 'prod_final_state', 'prod_leaderboard', 'prod_lib_comments', 'prod_library', 'prod_live', 'prod_my_cards', 'prod_my_time_detail', 'prod_my_work', 'prod_people', 'prod_qa_queue', 'prod_roster', 'prod_shot_history', 'prod_shots_list', 'prod_timer_state', 'prod_sticker_list', 'prod_person', 'prod_lz_p3', 'prod_lz_gdd', 'prod_lz_gdd_history', 'prod_lz_daily', 'prod_lz_show_get', 'prod_my_media']);
 const PV_PASS = new Set(['prod_admin_people', 'prod_me']);
 const _rpc = sb.rpc.bind(sb);
 sb.rpc = (fn, args) => (!PREVIEW || PV_PASS.has(fn)) ? _rpc(fn, args)
@@ -85,7 +85,7 @@ const lockup = () => '<div class="lock"><img class="lk-d" src="assets/brand/zica
 
 function setWorld(kind) { document.body.classList.remove('w-2d', 'w-3d', 'w-nx', 'w-lz'); if (kind) document.body.classList.add('w-' + kind); filmWorld(kind === '2d'); }
 /* ---------- 2D War Room: the page plays the film. Eight story chapters behind the page, one fading into the next as you scroll ---------- */
-const W2D = 'assets/w2d/', W2V = 'v=65';
+const W2D = 'assets/w2d/', W2V = 'v=66';
 const CH2D = [['dawn', 'SH010 · The village wakes'], ['home', 'SH100 · Night at the gate'], ['bonfire', 'SH130 · A light in the house, a watcher in the dark'], ['jeep', 'SH240 · Morning at the gate'],
   ['morning', 'SH300 · The quiet courtyard'], ['run', 'SH400 · Mithu’s warning reaches school'], ['brave', 'SH500 · The run home'], ['together', 'SH720 · Together again']];
 const EM2D = { 'Storyboard': 'storyboard', 'Character Design': 'character', 'Background Design': 'background', 'Staging': 'staging', 'Animation': 'animation', 'Rigging': 'rigging', 'Lip Sync & Facial Expression': 'lipsync', 'Prop Design': 'props', 'Camera & Compositing': 'camera', 'Sound / SFX': 'sound', 'VFX': 'vfx', 'Expression Sheet': 'expressions' };
@@ -397,6 +397,34 @@ async function liveCrew(id, staff) {
   await load(); LIVE.t.push(setInterval(load, 10000));
   return load;
 }
+/* Forgotten timers: 2 h without a click on the portal -> "Still working?"; no answer in 10 min -> paused at the moment we asked.
+   (Closed page / sleeping computer -> the server pauses at the last heartbeat after 5 min; every timer stops at 9 pm.) */
+const IDLE = { last: Date.now(), ask: 0, box: null, title: '' };
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, () => { if (!IDLE.ask) IDLE.last = Date.now(); }, { passive: true }));
+function idleWatch(id) {
+  IDLE.last = Date.now(); IDLE.ask = 0;
+  sb.rpc('prod_my_autopause', { p_event: id }).then(({ data }) => { if (data?.ok && data.list?.length && CUR_EV === id) autoPausedModal(id, data.list); });
+  const stopAsk = () => { IDLE.ask = 0; IDLE.last = Date.now(); if (IDLE.box) { IDLE.box.remove(); IDLE.box = null; } if (IDLE.title) { document.title = IDLE.title; IDLE.title = ''; } };
+  const chk = async () => {
+    const run = $('.tclock[data-start]'); if (!run) { if (IDLE.ask) stopAsk(); return; }
+    const now = Date.now();
+    if (!IDLE.ask && now - IDLE.last > 2 * 3600e3) {
+      IDLE.ask = now; IDLE.title = document.title; const nm = $('h3', run.closest('[data-asset]'))?.textContent || 'your asset';
+      IDLE.box = modal(`<div class="recg"><span class="eyebrow">STILL THERE?</span><h3>⏱ Still working on ${esc(nm)}?</h3>
+        <p class="muted">Your timer has been running for a while without a click on the portal. If you don’t answer in 10 minutes, it pauses at ${new Date(now).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })} so idle time is not counted.</p>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" id="idP">Pause now</button><button class="btn ok" id="idY">Yes, keep it running</button></div></div>`, (o, close) => {
+        $('#idY', o).addEventListener('click', () => { close(); stopAsk(); toast('Great, the timer keeps going. Keep recording!'); });
+        $('#idP', o).addEventListener('click', async () => { close(); stopAsk(); await sb.rpc('prod_stage_pause', { p_event: id }); await mineRefresh(id); pauseNudge(run.closest('[data-asset]')); });
+      });
+      let f = 0; const fl = setInterval(() => { if (!IDLE.ask) { clearInterval(fl); return; } document.title = (f++ % 2 ? '⏱ Still working? · ' : '') + IDLE.title; }, 1500); LIVE.t.push(fl);
+    } else if (IDLE.ask && now - IDLE.ask > 10 * 60e3) {
+      const at = IDLE.ask; stopAsk();
+      const { data } = await sb.rpc('prod_timer_pause_at', { p_event: id, p_at: new Date(at).toISOString(), p_reason: 'idle' });
+      await mineRefresh(id); if (data?.paused) autoPausedModal(id, [{ name: $('h3', run.closest('[data-asset]'))?.textContent || '', asset: run.closest('[data-asset]')?.dataset.asset, at, reason: 'idle' }]);
+    }
+  };
+  LIVE.t.push(setInterval(chk, 30000));
+}
 async function liveInit(id, h) {
   stopLive();
   const staff = h.cap !== 'student';
@@ -407,6 +435,7 @@ async function liveInit(id, h) {
     el.innerHTML = `<span class="chip glass"><i class="live"></i>${a ? 'Academic Head online · ' : ''}${f} faculty · ${st} student${st === 1 ? '' : 's'} online</span>`;
   };
   beat(); LIVE.t.push(setInterval(beat, 25000)); LIVE.t.push(setInterval(tickAll, 1000)); tickAll();
+  if (!staff && !PREVIEW) idleWatch(id);
   const reload = await liveCrew(id, staff);
   LIVE.vis = () => { if (!document.hidden) { beat(); reload(); } }; document.addEventListener('visibilitychange', LIVE.vis);
 }
@@ -898,7 +927,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=65" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=66" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -918,7 +947,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=65" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=66" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1041,9 +1070,66 @@ async function preview(id, name) {
 }
 const acceptFor = (cat) => (/storyboard/i.test(cat || '') ? '.zip,.jpg,.jpeg,.png,application/zip,image/jpeg,image/png' : '');
 const hintFor = (cat) => (/storyboard/i.test(cat || '') ? 'ZIP, JPG or PNG' : 'Any file: zip, image, video, PDF');
+/* Screen recordings + turnaround / promo videos for an asset: straight from the browser to Drive (10_Recordings), recorded by the bridge */
+let MEDIA = { req: [], by: {} };
+const MK = { rec: '🎥 Screen recording', turn: '🔄 Turnaround video', promo: '🎬 Promo video' };
+async function mediaUp(id, asset, mk, file, onP) {
+  const mime = file.type || (/\.(mp4|mov|mkv|webm|avi|m4v|wmv)$/i.test(file.name) ? 'video/mp4' : '');
+  if (!/^video\//.test(mime)) throw new Error('Please choose a video file (MP4, MOV, MKV…).');
+  const base = { kind: 'media', event: id, asset, mediaKind: mk, fileName: file.name, mime, size: file.size };
+  let st = await bridge('start', base);
+  const fin = (x) => bridge('finish', { ...base, name: x.name, startedAt: x.startedAt });
+  try { await putChunked(st.session, file, onP); }
+  catch (e) { if (/kept dropping/.test(e.message)) throw e; try { return await fin(st); } catch (e2) { /* not there: slower route */ } st = await bridge('start', base); await putProxy(st.session, file, onP); }
+  onP(file.size, file.size); return fin(st);
+}
+function mediaHtml(c) {
+  const m = MEDIA.by[c.asset_id] || {}, req = MEDIA.req || [], vid = req.includes('turn');
+  const B = (k, has, label) => `<button class="btn sm ${has ? 'ok' : 'ghost'}" data-media="${k}">${has ? '✓ ' : '＋ '}${label}</button>`;
+  return `<div class="mrow"><span class="mlab"><i class="recdot2"></i>Recordings <b>${m.rec || 0}</b>${m.rec_today ? ' · today ✓' : ''}</span>
+    ${B('rec', false, m.rec_today ? 'Another recording' : 'Today’s recording')}${vid ? B('turn', m.turn > 0, 'Turnaround') + B('promo', m.promo > 0, 'Promo video') : ''}
+    <input type="file" class="mfile" accept="video/*,.mkv,.mov" hidden><div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div>
+    <small class="muted mnote">${vid ? 'Needed before your last step: at least one screen recording, the turnaround (10–15 s, 360°) and the promo video (20–40 s).' : 'Needed before your last step: at least one screen recording of your work on this asset.'} Over 2 GB? Hand it in on a pen drive.</small></div>`;
+}
+function mediaPick(card, mk) { const i = $('.mfile', card); if (!i) return; i.dataset.mk = mk; i.click(); }
+function recGate(go) {   // before every Start: the student confirms the screen recording is running
+  modal(`<div class="recg"><span class="eyebrow">BEFORE YOU START</span><h3>🎥 Is your screen recording ON?</h3>
+    <p class="muted">Start your recorder first: OBS Studio (free) or on Windows <b>Win + Alt + R</b>. Record whatever you work in (Maya, Blender, Animate, Substance, Unreal or an AI tool). Partial sessions are fine, no editing needed.</p>
+    <p class="muted" style="margin-top:6px">Your recordings are required to finish an asset. They build your portfolio and promote the production and ZICA.</p>
+    <label class="recok"><input type="checkbox" id="recOk"> Yes, my screen recording is ON</label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Not yet</button><button class="btn ok" id="recGo" disabled>Start the timer</button></div></div>`, (o, close) => {
+    const cb = $('#recOk', o), b = $('#recGo', o); cb.addEventListener('change', () => { b.disabled = !cb.checked; });
+    b.addEventListener('click', () => { close(); go(); });
+  });
+}
+function pauseNudge(card) {
+  modal(`<div class="recg"><span class="eyebrow">TIMER PAUSED</span><h3>⏸ Pause your screen recording too</h3>
+    <p class="muted">Done for today? Upload today’s recording for <b>${esc(nice(card?.dataset.name || $('h3', card)?.textContent || '', card?.dataset.asset))}</b> now, so nothing gets lost.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>Later</button><button class="btn pri" id="pnUp">⬆ Upload today’s recording</button></div></div>`, (o, close) => {
+    $('#pnUp', o).addEventListener('click', () => { close(); if (card) mediaPick(card, 'rec'); });
+  });
+}
+function needModal(card, need) {
+  modal(`<div class="recg"><span class="eyebrow">ALMOST THERE</span><h3>Upload these to finish the last step</h3>
+    <p class="muted">They are required for every asset: they prove your process, build your portfolio and promote the production and ZICA.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${need.map((k) => `<button class="btn pri" data-need="${k}">⬆ ${MK[k] || k}</button>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-x>Later</button></div></div>`, (o, close) => {
+    $$('[data-need]', o).forEach((b) => b.addEventListener('click', () => { close(); mediaPick(card, b.dataset.need); }));
+  });
+}
+const APR = { offline: 'the portal was closed or the computer went to sleep', night: 'every timer stops at 9 pm', idle: 'nobody answered “Still working?”' };
+function autoPausedModal(id, list) {
+  const tm = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  modal(`<div class="recg"><span class="eyebrow">WHILE YOU WERE AWAY</span><h3>⏸ Your timer was paused automatically</h3>
+    <ul class="aplist">${list.slice(0, 4).map((x) => `<li><b>${esc(nice(x.name, x.asset))}</b>${x.stage ? ' · ' + esc(x.stage) : ''}<br><small class="muted">at ${esc(tm(x.at))}, because ${APR[x.reason] || 'it was left running'}</small></li>`).join('')}</ul>
+    <p class="muted">Idle time is not counted. If you kept working offline (in Maya, Blender or Animate), add that time yourself.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" data-x>OK</button><button class="btn pri" id="apLog">＋ Log time I already spent</button></div></div>`, (o, close) => {
+    $('#apLog', o).addEventListener('click', () => { close(); logTimeModal(id); });
+  });
+}
 async function mineRefresh(id) {
   const ev = ME.events.find((e) => e.id === id), k = ev ? kindOf(ev) : '3d';
-  const [cr, wr] = await Promise.all([sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_my_work', { p_event: id })]);
+  const [cr, wr, mr] = await Promise.all([sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_my_media', { p_event: id })]); if (mr.data?.ok) MEDIA = mr.data;
   const g = $('#mineGrid'); if (CUR_EV !== id || !g || !cr.data?.ok) return; if (cr.data.now) SRVOFF = cr.data.now - Date.now();
   const open = new Set($$('details[open]', g).map((d) => d.closest('[data-asset]')?.dataset.asset + '|' + ($('summary', d)?.textContent || '').slice(0, 8)));
   const dt = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
@@ -1072,7 +1158,7 @@ function stageHtml(c, s, locked) {
   else if (!mine) ctl = `<span class="hint">${holder ? 'With ' + esc(firstName(holder)) : 'Open · not assigned'}</span>`;
   else if (run) ctl = A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok');
   else ctl = A('start', s.status === 'in_progress' ? 'Resume' : 'Start') + (s.status === 'in_progress' ? A('done', 'Done', 'ok') : '');
-  return `<div class="${cls}"><div class="sn">${esc(s.name)}</div><div class="tclock" data-base="${Math.round((+s.minutes || 0) * 60000)}"${run ? ` data-start="${+s.started}"` : ''}>00:00:00</div><div class="sc">${ctl}</div></div>`;
+  return `<div class="${cls}"><div class="sn">${esc(s.name)}</div><div class="tclock" data-base="${Math.round((+s.minutes || 0) * 60000)}"${run ? ` data-start="${+s.started}"` : ''}>00:00:00</div>${run ? '<span class="recdot" title="Is your screen recording on?">● REC?</span>' : ''}<div class="sc">${ctl}</div></div>`;
 }
 function cardsHtml(cards, work, k, canUp, dt) {
   if (!cards.length && k === 'lz') return `<div class="card lzempty" style="grid-column:1/-1"><img src="assets/nexus/portal_levelzero.webp" alt="" width="96"><div><h3>No missions yet. Your first one is coming.</h3><p class="muted">Missions arrive here when the faculty approve the most loved ideas and assign them. Help that happen: drop ideas, react to every idea from the batch, tell your story at the campfire, then ask for the approved asset you want to build.</p><div class="row wrapx" style="gap:8px;margin-top:10px"><a class="btn" href="#/e/${esc(CUR_EV)}">‹ Back to the Idea Map</a></div></div></div>`;
@@ -1092,6 +1178,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
       ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
       <div class="stg">${c.stages.map((s) => stageHtml(c, s, locked)).join('')}</div>
       <div class="plab"><span>Progress from steps done</span><b>${auto}%</b></div><div class="bar"><b data-w="${auto}"></b></div>
+      ${c.status === 'Complete' ? '' : mediaHtml(c)}
       ${c.status === 'Submitted' ? '<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">With faculty for review. You will see the result here.</div>' : ''}
       ${c.status === 'Complete' ? '' : `<details class="subs sbx"${auto >= 100 || c.qa ? ' open' : ''}><summary>Update progress &amp; submit work</summary>
         <div class="plab" style="margin-top:8px"><span>Your own estimate</span><b class="pval">${Math.round(c.progress || 0)}%</b></div>
@@ -1732,10 +1819,10 @@ async function viewEvent(id, keepY) {
   const ev = ME.events.find((e) => e.id === id); if (!ev) { location.hash = '#/'; return; }
   const k = kindOf(ev); setWorld(k); if (keepY === undefined) viewLoading(k === '2d' ? 'Rolling camera…' : 'Loading mission data…');
   const need = !HOMES[id];
-  const [hr, wr, qr, cr, tr] = await Promise.all([
+  const [hr, wr, qr, cr, tr, mr] = await Promise.all([
     need ? sb.rpc('prod_event_home', { p_event: id }) : Promise.resolve({ data: HOMES[id] }),
-    sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_timer_state', { p_event: id })]);
-  if (ep !== EPOCH) return; const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
+    sb.rpc('prod_my_work', { p_event: id }), sb.rpc('prod_qa_queue', { p_event: id }), sb.rpc('prod_my_cards', { p_event: id }), sb.rpc('prod_timer_state', { p_event: id }), sb.rpc('prod_my_media', { p_event: id })]);
+  if (ep !== EPOCH) return; MEDIA = mr.data?.ok ? mr.data : { req: [], by: {} }; const h = hr.data; if (!h?.ok) { toast('Could not load this production.'); location.hash = '#/'; return; } HOMES[id] = h;
   const t = h.totals || {}, staff = h.cap !== 'student', work = wr.data?.work || {}, Q = staff && qr.data?.ok ? qr.data : null, cards = !staff && cr.data?.ok ? cr.data.cards : [], today = tr.data?.ok ? tr.data.today_min : 0;
   if (cr.data?.now) SRVOFF = cr.data.now - Date.now();
   let FS = null; if (k === '3d') { const r = staff ? await sb.rpc('prod_final_overview', { p_event: id }) : await sb.rpc('prod_final_state', { p_event: id }); FS = r.data?.ok ? r.data : null; }
@@ -1796,14 +1883,17 @@ function wireEvent(id, k, FS) {
   main.addEventListener('click', async (e) => {
     const act = e.target.closest('[data-act]'); if (act) {
       const card = act.closest('[data-asset]'), btns = $$('.stg button', card);
+      if (act.dataset.act === 'start' && !act.dataset.recok) { recGate(() => { act.dataset.recok = '1'; act.click(); }); return; }
       if (k === 'lz' && act.dataset.act === 'done' && !act.dataset.proved) { lzProof(id, card.dataset.asset, act.dataset.stage, () => { act.dataset.proved = '1'; act.click(); }); return; }   // Level Zero: show it working in Unreal before a step is finished
       btns.forEach((x) => { x.disabled = true; });
       const a = act.dataset.act, rpc = a === 'start' ? sb.rpc('prod_stage_start', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage })
         : a === 'pause' ? sb.rpc('prod_stage_pause', { p_event: id }) : sb.rpc('prod_stage_done', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage });
-      const { data } = await rpc; if (!data?.ok) { toast(data?.error || 'Could not do that.'); btns.forEach((x) => { x.disabled = false; }); return; }
+      const { data } = await rpc; if (!data?.ok) { if (data?.need?.length) needModal(card, data.need); else toast(data?.error || 'Could not do that.'); btns.forEach((x) => { x.disabled = false; }); return; }
       if (a === 'done') { const r = act.getBoundingClientRect(); confetti(r.left + 20, r.top); toast(data.all_done ? 'All steps done! Now upload your work to submit.' : 'Step done. Nice work!'); }
-      else toast(a === 'start' ? 'Timer running. It saves as you go.' : 'Paused. Your time is saved.');
-      await mineRefresh(id); return;
+      else toast(a === 'start' ? 'Timer running. Keep your screen recording on.' : 'Paused. Your time is saved.');
+      await mineRefresh(id); if (a === 'pause') pauseNudge($(`[data-asset="${CSS.escape(card.dataset.asset)}"]`, main) || card); return;
+    }
+    const md = e.target.closest('[data-media]'); if (md) { mediaPick(md.closest('[data-asset]'), md.dataset.media); return;
     }
     const pg = e.target.closest('[data-prog]'); if (pg) {
       const card = pg.closest('[data-asset]'), v = +$('.prog', card).value; pg.disabled = true;
@@ -1836,6 +1926,13 @@ function wireEvent(id, k, FS) {
   });
   main.addEventListener('change', async (e) => {
     if (e.target.id === 'finFile') { $('#finName').textContent = e.target.files[0] ? `${e.target.files[0].name} · ${fmtSize(e.target.files[0].size)}` : 'No file chosen'; return; }
+    if (e.target.classList.contains('mfile')) {
+      const mi = e.target, card = mi.closest('[data-asset]'), file = mi.files[0], mk = mi.dataset.mk || 'rec'; mi.value = ''; if (!file || !card) return;
+      const box = mi.closest('.mrow'); $$('[data-media]', box).forEach((b) => { b.disabled = true; });
+      try { await uploadUi(box, file, (onP) => mediaUp(id, card.dataset.asset, mk, file, onP)); const r = box.getBoundingClientRect(); confetti(r.left + 40, r.top); toast((MK[mk] || 'Video') + ' saved. Thank you!'); await mineRefresh(id); }
+      catch (er) { $$('[data-media]', box).forEach((b) => { b.disabled = false; }); $('.upprog', box).hidden = true; toast(er.message || 'Upload failed. Try again.'); }
+      return;
+    }
     const inp = e.target; if (inp.type !== 'file' || !inp.closest('.up')) return;
     const card = inp.closest('[data-asset]'), file = inp.files[0]; inp.value = ''; if (!file || !card) return;
     const up = inp.closest('.up'), btn = $('.upBtn', up); btn.disabled = true;
@@ -1980,7 +2077,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=65'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=66'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
