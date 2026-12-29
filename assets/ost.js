@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=75';
+import { ic } from './icons.js?v=76';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',
@@ -26,7 +26,7 @@ export const TRACKS = [
   ['Iron Pursuit', 'MUS_LZ_L4_Chase', 'layer', 59, 'Layer 4 · run: escapes, collapse chase, a timer running out.', 'Chase start → Set Intensity 4. Chase end → Set Intensity 0 and play Breath In The Dark.', 'Run. AxoN screams directions. The ceiling falls one step behind you.'],
   ['Breath In The Dark', 'STG_LZ_Potion_Relief', 'sting', 58, 'Drinking the stamina potion; the first relief after the escape.', 'On potion used → play once, then fade the music to Intensity 0.', 'Cold glass, a bitter taste, then warmth spreads. For one breath, the world is quiet.'],
   ['Under The Iron Weight', 'STG_LZ_Game_Over', 'sting', 59, 'Death / game over.', 'On player death → stop all music (0.5 s), play once, then show the Retry menu.', 'Silence. Then the theme falls apart. Try again.']
-].map(([title, tech, type, dur, use, bp, imagine], i) => ({ n: i + 1, title, tech, type, dur, use, bp, imagine, src: `${BASE}tracks/${String(i + 1).padStart(2, '0')}_${tech}.mp3` }));
+].map(([title, tech, type, dur, use, bp, imagine], i) => ({ n: i + 1, title, tech, type, dur, use, bp, imagine, src: `${BASE}tracks/${String(i + 1).padStart(2, '0')}_${tech}.mp3`, art: `${BASE}covers/${String(i + 1).padStart(2, '0')}.jpg`, thumb: `${BASE}covers/${String(i + 1).padStart(2, '0')}_s.jpg` }));
 const fileName = (t) => `${String(t.n).padStart(2, '0')} ${t.title} (${t.tech}) - ThinkforBetter.mp3`;
 
 const CSS = `
@@ -55,6 +55,8 @@ const CSS = `
 .ost-row{display:grid;grid-template-columns:34px 1fr auto auto 40px;gap:12px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer}
 .ost-row:hover{background:rgba(67,214,232,.07)}.ost-row.on{background:rgba(67,214,232,.13)}
 .ost-row .nn{color:var(--m);text-align:center;font-variant-numeric:tabular-nums}.ost-row.on .nn{color:var(--a)}
+.ost-row .tr{display:flex;align-items:center;gap:12px;min-width:0}.ost-row .tr img{width:42px;height:42px;border-radius:6px;flex:none;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.4)}.ost-row .tr span{min-width:0}
+.ost-card .gcv{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center 60%;border-radius:10px;margin-bottom:4px}
 .ost-row b{display:block;font-weight:600}.ost-row.on b{color:var(--a)}.ost-row small{color:var(--m);font:500 11.5px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.02em}
 .ost-ty{font-size:10px;font-weight:800;letter-spacing:.12em;padding:3px 8px;border-radius:999px;border:1px solid var(--c);color:var(--c)}
 .ost-du{color:var(--m);font-variant-numeric:tabular-nums}
@@ -119,7 +121,7 @@ function play(i) {
   IDX = (i + TRACKS.length) % TRACKS.length; const t = TRACKS[IDX]; A.src = t.src; A.play().catch(() => {});
   logPlay(t.n, false); COUNTS[String(t.n)] = (+COUNTS[String(t.n)] || 0) + 1; paintCounts();
   clearInterval(BEAT); BEAT = setInterval(() => { if (A && !A.paused && IDX >= 0) logPlay(TRACKS[IDX].n, true); }, 60000);
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: ALBUM.cover, sizes: '600x600', type: 'image/jpeg' }] });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: ALBUM.artist, album: ALBUM.title, artwork: [{ src: t.art, sizes: '1200x1200', type: 'image/jpeg' }] });
   paint(true);
 }
 function next(auto) {
@@ -135,7 +137,7 @@ function paint(full) {
   if (OPEN) {
     const q = (s) => OPEN.querySelector(s);
     if (full !== false) OPEN.querySelectorAll('.ost-row').forEach((r) => r.classList.toggle('on', +r.dataset.i === IDX));
-    q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; q('.ost-now small').textContent = IDX < 0 ? ALBUM.title : t.tech;
+    q('.ost-now b').textContent = IDX < 0 ? 'Press play' : t.title; const ni = q('.ost-now img'); if (ni && IDX >= 0 && ni.dataset.t !== t.art) { ni.src = t.thumb; ni.dataset.t = t.art; } q('.ost-now small').textContent = IDX < 0 ? ALBUM.title : t.tech;
     q('[data-k=pp]').innerHTML = ic(on ? 'pause' : 'play', 20); q('[data-k=pp]').title = on ? 'Pause' : 'Play';
     const sk = q('.ost-seek input'); if (!sk.matches(':active')) { sk.value = pc; sk.style.setProperty('--v', pc + '%'); }
     q('.ost-seek .a').textContent = mmss(ct); q('.ost-seek .b').textContent = mmss(du);
@@ -144,12 +146,12 @@ function paint(full) {
     const mu = q('[data-k=mu]'); if (mu) mu.innerHTML = ic(A && (A.muted || A.volume === 0) ? 'volume-x' : 'volume-2', 18);
   }
   if (MINI) {
-    MINI.querySelector('b').textContent = t.title; MINI.querySelector('small').textContent = t.tech;
+    MINI.querySelector('b').textContent = t.title; const mi = MINI.querySelector('img'); if (mi && mi.dataset.t !== t.art) { mi.src = t.thumb; mi.dataset.t = t.art; } MINI.querySelector('small').textContent = t.tech;
     MINI.querySelector('[data-k=pp]').innerHTML = ic(on ? 'pause' : 'play', 18); MINI.querySelector('.pg i').style.width = pc + '%';
   }
 }
 function rowsHTML() {
-  return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span>
+  return TRACKS.map((t, i) => `<div class="ost-row" data-i="${i}" role="button" tabindex="0"><span class="nn">${t.n}</span><span class="tr"><img src="${esc(t.thumb)}" alt="" loading="lazy"><span><b>${esc(t.title)}</b><small>${esc(t.tech)}</small></span></span>
     <span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><span class="ost-pc" title="Plays"></span><span class="ost-du">${mmss(t.dur)}</span>
     ${CAN ? `<a class="ost-dl" href="${esc(t.src)}" download="${esc(fileName(t))}" title="Download this track" data-dl>${ic('download', 16)}</a>` : '<span></span>'}</div>`).join('');
 }
@@ -177,7 +179,7 @@ function guideHTML() {
 Story events (glass breaks, puzzle solved, potion, death) → Play Sound 2D (sting) once</div>
     <p><b>Pro way (later):</b> start all layers together at volume 0 and only change their volumes, so the beat never jumps. That needs loops cut to the same bar length. Ask the Academic Head for the Unreal pack (48 kHz WAV loops plus short sting cuts).</p>
     <h3>2 · Every track, its job, and the scene to imagine</h3>
-    <div class="ost-gg">${TRACKS.map((t, i) => `<div class="ost-card"><header><span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><b>${t.n} · ${esc(t.title)}</b></header><span class="tc">${esc(t.tech)}</span>
+    <div class="ost-gg">${TRACKS.map((t, i) => `<div class="ost-card"><img class="gcv" src="${esc(t.thumb)}" data-big="${esc(t.art)}" alt="" loading="lazy"><header><span class="ost-ty" style="--c:${TY[t.type][1]}">${TY[t.type][0]}</span><b>${t.n} · ${esc(t.title)}</b></header><span class="tc">${esc(t.tech)}</span>
       <dl><dt>When it plays</dt><dd>${esc(t.use)}</dd><dt>Blueprint</dt><dd>${esc(t.bp)}</dd><dt>Imagine</dt><dd class="im">${esc(t.imagine)}</dd></dl><button class="ost-btn ost-pl" data-play="${i}">${ic('headphones', 16)} Listen while you read</button></div>`).join('')}</div>
     <h3>3 · The opening scene, in order</h3>
     <div class="ost-code">Emergency Release (wake in the pod)
