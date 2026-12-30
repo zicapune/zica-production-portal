@@ -1,8 +1,8 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=83';
-import { ic } from './icons.js?v=83';
+import { openCampfire, mountFlame } from './campfire.js?v=84';
+import { ic } from './icons.js?v=84';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -10,7 +10,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=83`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=84`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -55,8 +55,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=83').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=83">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=84').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=84">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -460,12 +460,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
   const canDl = () => CAP !== 'viewer' && !PV;
-  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=83').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=84').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
   const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
   async function bulk(btn, name, files) {
     if (!files.length) return toast('Nothing to download here yet.');
     const t = btn.textContent; btn.disabled = true;
-    try { const m = await import('./ost.js?v=83'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    try { const m = await import('./ost.js?v=84'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
     catch (e) { toast('The download failed. Check the connection and try again.'); }
     btn.disabled = false; btn.textContent = t;
   }
@@ -474,6 +474,48 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const pic = (i) => ({ name: `${CODE[i.id] || 'IDEA'}_${slug(i.t)}_by_${slug(first(i.who?.name || ''))}.${String(i.path).split('.').pop().slice(0, 4) || 'webp'}`, url: url(i.path) });
     const ideas = ITEMS.filter((i) => i.cat === k && i.path && !String(i.path).startsWith('gd:'));
     return [['refs', 'Reference sheets', refs], ['ideas', 'All ideas', ideas.map(pic)], ['fav', 'Favourite + approved ideas', ideas.filter((i) => isFav(i) || i.ok).map(pic)]];
+  }
+  function assignBoard() {   // staff: every asset in one list, filter by interest / nobody yet / branch, assign in one tap
+    if (!['faculty', 'admin'].includes(CAP) || PV) return;
+    const d = document.createElement('div'); d.className = 'rqp apn catp asb'; let F = 'want', B = 'all', Q = '';
+    const due0 = new Date(Date.now() + 5.5 * 3600e3 + 3 * 864e5).toISOString().slice(0, 10);
+    const real = () => ASSETS.filter((a) => a.id !== 'NEW');
+    const cnt = (f) => real().filter((a) => pass(a, f)).length;
+    const pass = (a, f) => { const t = (a.team || []).length, w = (a.interest || []).length, { all, done } = stepInfo(a);
+      return f === 'all' ? true : f === 'want' ? !t && w > 0 : f === 'nobody' ? !t && !w : f === 'open' ? !t : f === 'team' ? t > 0 && done < all.length : f === 'late' ? t > 0 && a.due && new Date(a.due) < new Date(new Date().toDateString()) && done < all.length : f === 'done' ? all.length && done === all.length : true; };
+    const avatar = (p) => `<img src="assets/lz/avp${p.hero || 0}.webp" alt="">`;
+    const rowH = (a) => { const want = a.interest || [], team = a.team || [], { all, done, now } = stepInfo(a), wE = new Set(want.map((x) => x.email));
+      const others = ELIG.filter((p) => !wE.has(p.email) && !team.some((m) => m.email === p.email));
+      return `<div class="asr" data-a="${esc(a.id)}"><button class="asi" data-open="${esc(a.id)}" title="Open the asset"><span class="apimg sm" style="background-image:url('${esc(assetThumb(a))}')"></span><span><b>${esc(a.id)} · ${esc(shortName(a))}</b><small style="color:${CATS[a.cat].c}">${esc(CATS[a.cat].n)}</small><small>${team.length ? (done === all.length && all.length ? '✓ Complete' : `${done}/${all.length} steps${now ? ' · now ' + esc(now) : ''}`) : 'Nobody assigned'}${a.due ? ' · ⏱ ' + esc(fmtD(a.due)) : ''}</small></span></button>
+        <div class="asw">${team.length ? `<span class="asl">Team</span>${team.map((m) => `<span class="asp on">${avatar(m)}${esc(first(m.name))}</span>`).join('')}` : ''}
+          ${want.length && !team.length ? `<span class="asl">🙋 Want it</span>${want.map((x) => `<button class="asp want" data-pick="${esc(x.email)}" aria-pressed="false" title="Select ${esc(x.name)}">${avatar(x)}${esc(first(x.name))}</button>`).join('')}` : ''}
+          ${!team.length ? `<select class="aso" aria-label="Pick another student"><option value="">${want.length ? '+ someone else' : '+ pick a student'}</option>${others.map((p) => `<option value="${esc(p.email)}">${esc(p.name)}${(p.paths || []).length ? ' · ' + esc(p.paths.join(', ')) : ''}</option>`).join('')}</select>` : ''}</div>
+        ${team.length ? `<button class="btn sm" data-open="${esc(a.id)}">Open</button>` : `<div class="asg"><input type="date" class="asd" value="${esc(a.due || due0)}" aria-label="Deadline"><button class="btn sm pri" data-go="${esc(a.id)}" disabled>Assign</button></div>`}</div>`; };
+    const paint = () => {
+      const L = real().filter((a) => pass(a, F) && (B === 'all' || a.cat === B) && (!Q || (a.id + ' ' + shortName(a)).toLowerCase().includes(Q)));
+      const chip = (f, t) => `<button class="asf${F === f ? ' on' : ''}" data-f="${f}">${t} <i>${cnt(f)}</i></button>`;
+      d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/step_assets.webp" alt=""><div><h3>Assign board</h3><p class="hello-s">Every Level Zero asset in one list. Tap the students who want it (or pick anyone), set the deadline, press Assign. All steps go to them.</p></div></div>
+        <div class="asfl">${chip('want', '🙋 Has interest')}${chip('nobody', 'Nobody yet')}${chip('open', 'All unassigned')}${chip('team', 'In progress')}${chip('late', '⏰ Overdue')}${chip('done', '✓ Complete')}${chip('all', 'Everything')}</div>
+        <div class="asfl"><select class="asb2" aria-label="Branch"><option value="all">All branches</option>${Object.keys(CATS).filter((k) => real().some((a) => a.cat === k)).map((k) => `<option value="${k}"${B === k ? ' selected' : ''}>${esc(CATS[k].n)}</option>`).join('')}</select><input class="asq" placeholder="Search P014, screen, pod…" value="${esc(Q)}" aria-label="Search"></div>
+        <div class="asl2">${L.length ? L.map(rowH).join('') : `<p class="cpempty">Nothing here${F === 'want' ? ' yet: no student has asked for an unassigned asset. Their chat message is posted, give them a little time.' : '.'}</p>`}</div></div>`;
+      const qi = d.querySelector('.asq'); if (Q) { qi.focus(); qi.setSelectionRange(Q.length, Q.length); }
+    };
+    const picks = (r) => [...r.querySelectorAll('[data-pick][aria-pressed="true"]')].map((b) => b.dataset.pick).concat(r.querySelector('.aso')?.value ? [r.querySelector('.aso').value] : []);
+    const sync = (r) => { const b = r.querySelector('[data-go]'); if (b) { const n = picks(r).length; b.disabled = !n; b.textContent = n > 1 ? `Assign ${n}` : 'Assign'; } };
+    d.addEventListener('click', async (e) => {
+      if (e.target === d || e.target.closest('[data-x]')) return d.remove();
+      const f = e.target.closest('[data-f]'); if (f) { F = f.dataset.f; sfx.hover(); return paint(); }
+      const o = e.target.closest('[data-open]'); if (o) { d.remove(); return assetPanel(ASSETS.find((x) => x.id === o.dataset.open)); }
+      const pk = e.target.closest('[data-pick]'); if (pk) { pk.setAttribute('aria-pressed', pk.getAttribute('aria-pressed') !== 'true'); return sync(pk.closest('.asr')); }
+      const go = e.target.closest('[data-go]'); if (go) { const r = go.closest('.asr'), em = picks(r); if (!em.length) return; go.disabled = true; go.textContent = 'Assigning…';
+        const { data } = await rpc('prod_lz_assign', { p_event: event.id, p_asset: go.dataset.go, p_emails: em, p_stages: [], p_due: r.querySelector('.asd').value || null });
+        if (!data?.ok) { toast(data?.error || 'Could not assign'); go.disabled = false; go.textContent = 'Assign'; return; }
+        sfx.rise(); toast(`${go.dataset.go} assigned to ${(data.done || []).join(' and ')}.`); await fetchAssets(); paint(); }
+    });
+    d.addEventListener('change', (e) => { if (e.target.matches('.aso')) sync(e.target.closest('.asr')); if (e.target.matches('.asb2')) { B = e.target.value; paint(); } });
+    d.addEventListener('input', (e) => { if (e.target.matches('.asq')) { Q = e.target.value.trim().toLowerCase(); clearTimeout(d._t); d._t = setTimeout(paint, 180); } });
+    if (!cnt('want')) F = 'open';
+    paint(); R.appendChild(d); sfx.hover();
   }
   function catPanel(k) {   // everything happening inside one branch, for everyone
     seen('assets');
@@ -754,6 +796,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     if (k === 'live') { if (TOUCH || !LVL?.classList.contains('on')) liveList(true); else LVL.classList.remove('on'); return; }
     if (k === 'forge') { openCF('forge'); return; }
     if (k === 'next') { nextPanel(); return; }
+    if (k === 'need' && ['faculty', 'admin'].includes(CAP) && !PV) return assignBoard();
     if (k === 'need') { const a = ASSETS.find((x) => x.id !== 'NEW' && !(x.team || []).length && !(CAP === 'student' && (x.interest || []).some((y) => y.me))); if (a) assetPanel(a); return; }
     if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
     try { sessionStorage.setItem('lz-tab', k === 'daily' ? 'daily' : 'prod'); } catch (er) { /* ok */ }
@@ -930,7 +973,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=83').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=84').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
