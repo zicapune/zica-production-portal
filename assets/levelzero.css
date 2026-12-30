@@ -998,3 +998,4 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 #top .tools .btn .ico{vertical-align:-3px}#ctl button .ico{display:block;margin:auto}
 
 .blab{z-index:6}
+.want{position:absolute;right:-10px;top:-11px;padding:2px 8px;border-radius:99px;background:#43d6e8;color:#03222a;font:800 10.5px Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 0 0 2px rgba(3,34,42,.6),0 4px 12px rgba(67,214,232,.35)}
