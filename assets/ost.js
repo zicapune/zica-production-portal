@@ -1,6 +1,6 @@
 /* LEVEL ZERO · Original Soundtrack player (album page, game guide, floating mini-player, share page, bulk zips).
    Lives on document.body so the music keeps playing while people move around the portal. */
-import { ic } from './icons.js?v=86';
+import { ic } from './icons.js?v=87';
 const BASE = new URL('./ost/', import.meta.url).href;
 export const ALBUM = {
   title: 'Path to Oblivion', sub: 'Original Game Soundtrack',

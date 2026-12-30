@@ -1,8 +1,8 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=86';
-import { ic } from './icons.js?v=86';
+import { openCampfire, mountFlame } from './campfire.js?v=87';
+import { ic } from './icons.js?v=87';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -10,7 +10,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=86`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=87`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -55,8 +55,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=86').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=86">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=87').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=87">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -108,6 +108,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   let STORIES = [], ASSETS = [], ELIG = [], VOICE = {}, SAYAS = {}, ISLE = {}, CLIPS = {}, MY_ISLE = null, MY_CLIP = null, CODE = {};   // production assets on the tree, students who can be assigned (staff only), hello voice per creator
   const myTopics = () => ACK[S?.roster_me] || [];
   const pathLv = (tp, k) => 1 + (TOPIC_PATHS[k] || []).filter((t) => tp.includes(t)).length;
+  let BLD = { rows: [] }; const hmm = (m) => { m = Math.round(+m || 0); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
   let OSTL = { now: [], day: [], n: 0 }; const OSTN = ['', 'Steel Perimeter', 'Emergency Release', 'Beneath the Steel', 'Perimeter Breach', 'The Unlocked Bulkhead', 'Waiting For The Lock', 'Secondary Security', 'The Heavy Bolt', 'The Sterile Corridor', 'Gravity of Iron', 'Concrete Under Tension', 'The Iron Breach', 'Iron Pursuit', 'Breath In The Dark', 'Under The Iron Weight'];
   let S = null, CAP = 'student', CREATORS = [], ITEMS = [], FOCUS = null, FILTER = 'all', TICK = null, barT = 0, onBar = false, LIVEI = 0, liveT = 0, HC = null, hcT = 0, FEED = { events: [], online: [], working: [] }, beatN = 0;
   const PODS = {}; CK.forEach((k) => { PODS[k] = []; });
@@ -308,7 +309,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   const assetThumb = (a) => (a.th ? url(a.th) : (ITEMS.find((x) => x.id === a.idea) ? thumb(ITEMS.find((x) => x.id === a.idea)) : ''));
   const shortName = (a) => String(a.name || '').replace(/^[A-Z]\d{3}_?/, '').replace(/_/g, ' ');
   function addPod(a, fromIt) {
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'pod'; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'pod'; el.dataset.aid = a.id; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
     const team = (a.team || []).slice(0, 2);
     el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : (a.interest || []).length ? `<span class="want" title="Wants to build it: ${esc((a.interest || []).map((x) => first(x.name || '')).join(', '))}">🙋 ${(a.interest || []).length} want${(a.interest || []).length === 1 ? 's' : ''} it</span>` : '<span class="open">open</span>'}`;
     el.onclick = () => assetPanel(a);
@@ -460,12 +461,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
   const canDl = () => CAP !== 'viewer' && !PV;
-  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=86').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=87').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
   const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
   async function bulk(btn, name, files) {
     if (!files.length) return toast('Nothing to download here yet.');
     const t = btn.textContent; btn.disabled = true;
-    try { const m = await import('./ost.js?v=86'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    try { const m = await import('./ost.js?v=87'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
     catch (e) { toast('The download failed. Check the connection and try again.'); }
     btn.disabled = false; btn.textContent = t;
   }
@@ -474,6 +475,29 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const pic = (i) => ({ name: `${CODE[i.id] || 'IDEA'}_${slug(i.t)}_by_${slug(first(i.who?.name || ''))}.${String(i.path).split('.').pop().slice(0, 4) || 'webp'}`, url: url(i.path) });
     const ideas = ITEMS.filter((i) => i.cat === k && i.path && !String(i.path).startsWith('gd:'));
     return [['refs', 'Reference sheets', refs], ['ideas', 'All ideas', ideas.map(pic)], ['fav', 'Favourite + approved ideas', ideas.filter((i) => isFav(i) || i.ok).map(pic)]];
+  }
+  function liveMarks() {   // live builders glow on their asset tiles in the tree
+    const L = new Map(BLD.rows.filter((r) => r.live).map((r) => [r.asset, r]));
+    R.querySelectorAll('.pod[data-aid]').forEach((el) => { const r = L.get(el.dataset.aid); el.classList.toggle('live', !!r); let b = el.querySelector('.plive'); if (r && !b) { b = document.createElement('span'); b.className = 'plive'; el.appendChild(b); } if (b) { if (r) b.textContent = `▶ ${first(r.n)} · ${r.stage || 'working'}`; else b.remove(); } });
+  }
+  function buildBoard() {   // everyone on a mission: who is live, which step, today's time, total, deadline
+    const d = document.createElement('div'); d.className = 'rqp apn catp ndb'; let tk = 0;
+    const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    const card = (r) => { let st = {}; try { st = typeof r.steps === 'string' ? JSON.parse(r.steps) : (r.steps || {}); } catch (e) { st = {}; }
+      const S = Object.entries(st), dn = S.filter(([, v]) => v.status === 'done').length, cur = S.find(([, v]) => v.status === 'in_progress')?.[0] || r.stage || '';
+      const dl = r.due ? Math.ceil((new Date(r.due) - new Date(today)) / 864e5) : null, dt = dl === null ? '' : dl < 0 ? `<span class="ndd bad">Overdue ${-dl}d</span>` : dl === 0 ? '<span class="ndd warn">Due today</span>' : `<span class="ndd${dl <= 2 ? ' warn' : ''}">Due in ${dl}d</span>`;
+      const th = /^gh:/.test(r.thumb || '') ? r.thumb.slice(3) : assetThumb({ id: r.asset, thumb: r.thumb });
+      return `<div class="ndc${r.live ? ' live' : ''}"><div class="ndh"><img class="nda" src="assets/lz/avp${r.hero || 0}.webp" alt=""><div><b>${esc(first(r.n))}</b><small>${r.live ? `<span class="ndl">● LIVE</span> · ${esc(cur)}` : r.last ? `Last worked ${esc(ago(Date.parse(r.last)))}` : 'Not started yet'}</small></div>${dt}</div>
+        ${r.live ? `<div class="ndtm">⏱ <span class="ndt" data-since="${Date.parse(r.since)}">0:00:00</span><small>on this session</small></div>` : ''}
+        <button class="ndx" data-open="${esc(r.asset)}"><span class="apimg sm" style="background-image:url('${esc(th)}')"></span><span><b>${esc(r.asset)} · ${esc(shortName({ name: r.name, id: r.asset }))}</b><small>${esc(r.cat || '')}</small></span></button>
+        <div class="nds">${S.map(([k, v]) => `<i class="${v.status === 'done' ? 'd' : v.status === 'in_progress' ? 'p' : ''}" title="${esc(k)}"></i>`).join('')}<em>${dn}/${S.length} steps</em></div>
+        <div class="ndm"><span>Today <b>${hmm(r.today)}</b></span><span>Total <b>${hmm(r.mins)}</b></span></div></div>`; };
+    const paint = () => { const L = BLD.rows, lv = L.filter((r) => r.live).length;
+      d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/step_assets.webp" alt=""><div><h3>Now building</h3><p class="hello-s">${lv ? `${lv} working right now · ` : ''}${L.length} on missions. Every hour here becomes part of the game.</p></div></div>
+        <div class="ndg">${L.length ? L.map(card).join('') : '<p class="cpempty">No missions yet.</p>'}</div></div>`; };
+    const tick = () => { d.querySelectorAll('.ndt[data-since]').forEach((e) => { const s = Math.max(0, (Date.now() - +e.dataset.since) / 1000 | 0); e.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }); };
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) { clearInterval(tk); return d.remove(); } const o = e.target.closest('[data-open]'); if (o) { clearInterval(tk); d.remove(); const a = ASSETS.find((x) => x.id === o.dataset.open); if (a) assetPanel(a); } });
+    paint(); tick(); tk = setInterval(() => { if (!d.isConnected) return clearInterval(tk); tick(); }, 1000); R.appendChild(d); sfx.hover();
   }
   function assignBoard() {   // staff: every asset in one list, filter by interest / nobody yet / branch, assign in one tap
     if (!['faculty', 'admin'].includes(CAP) || PV) return;
@@ -652,7 +676,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   let HUDM = null, HUDD = null, HUDG = null;
   liveSpin(); setTimeout(dock, 600); addEventListener('resize', () => { if (alive) dock(); });
   const seen = (sec) => { if (!PV) rpc('prod_lz_seen', { p_event: event.id, p_sec: sec }).catch(() => {}); };
-  async function feedLoad() { if (!alive || document.hidden || PV) return; try { if (beatN++ % 2 === 0) rpc('prod_lz_beat', { p_event: event.id }); const { data } = await rpc('prod_lz_feed', { p_event: event.id }); try { const o = await rpc('prod_ost_live', { p_event: event.id }); if (o?.data) OSTL = o.data; } catch (e) { /* ok */ } if (data?.ok) { FEED = data; dock(); } } catch (e) { /* the feed is a bonus */ } }
+  async function feedLoad() { if (!alive || document.hidden || PV) return; try { if (beatN++ % 2 === 0) rpc('prod_lz_beat', { p_event: event.id }); const { data } = await rpc('prod_lz_feed', { p_event: event.id }); try { const o = await rpc('prod_ost_live', { p_event: event.id }); if (o?.data) OSTL = o.data; } catch (e) { /* ok */ } try { const b = await rpc('prod_lz_builders', { p_event: event.id }); if (b?.data?.ok) { const was = JSON.stringify(BLD.rows.map((r) => [r.asset, r.live])); BLD = b.data; liveMarks(); if (was !== JSON.stringify(BLD.rows.map((r) => [r.asset, r.live]))) hud(); } } catch (e) { /* ok */ } if (data?.ok) { FEED = data; dock(); } } catch (e) { /* the feed is a bonus */ } }
   feedLoad(); const feedT = setInterval(() => { if (!alive) return clearInterval(feedT); feedLoad(); }, 30000);
   async function hudLoad() {
     try { const [m, d, g] = await Promise.all([sb.rpc('prod_lz_p3', { p_event: event.id }), sb.rpc('prod_lz_daily', { p_event: event.id, p_days: 1 }), sb.rpc('prod_lz_gdd', { p_event: event.id })]); HUDM = m.data?.ok ? m.data : null; HUDD = d.data?.ok ? d.data : null;
@@ -676,6 +700,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       ${stu ? `<button class="mh bd" data-h="badge"><span class="mk">ACHIEVEMENTS</span><b><span class="mki">${ic('trophy', 16)}</span> ${nb}/${BADGES.length}<span class="lg"> badges</span></b></button>` : ''}
       ${(() => { const P = STORIES.flatMap((x) => ['world', 'hero', 'goal', 'wall', 'twist', 'end'].map((k) => { const q = (x.parts || {})[k] || {}; return { k, sc: 2 * (q.up || 0) + (q.may || 0) - (q.down || 0) - 2 * (q.rej || 0) }; })).filter((x) => x.sc > 0), n = new Set(P.map((x) => x.k)).size;
         return STORIES.length ? `<button class="mh fg" data-h="forge"><span class="mk">STORY FORGE</span><b><span class="mki">${ic('flask-conical', 16)}</span> ${n ? `${ic('crown', 14)} ${n} top part${n > 1 ? 's' : ''}` : 'mix the stories'}<span class="lg"> · play</span></b></button>` : ''; })()}
+      ${BLD.rows.length ? (() => { const lv = BLD.rows.filter((r) => r.live).length; return `<button class="mh nw${lv ? ' on' : ''}" data-h="bld"><span class="mk">NOW BUILDING</span><b><span class="mki">${ic('hammer', 16)}</span> ${lv ? `${lv} live` : `${BLD.rows.length} on missions`}<span class="lg">${lv ? ` · ${BLD.rows.length} on missions` : ' · see who is building'}</span></b></button>`; })() : ''}
       ${need.length ? `<button class="mh nb" data-h="need"><span class="mk">BUILDERS WANTED</span><b><span class="mki">${ic('hard-hat', 16)}</span> ${need.length}<span class="lg"> ${stu ? 'to opt in' : 'unassigned'}</span></b></button>` : ''}
       ${myBugs || (!stu && openBugs.length) ? `<button class="mh bg" data-h="bugs"><span class="mk">BUG BOARD</span><b><span class="mki">${ic('bug', 16)}</span> ${stu ? myBugs : openBugs.length}<span class="lg"> ${stu ? 'for you' : 'open'}</span></b></button>` : ''}`;
   }
@@ -796,6 +821,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     if (k === 'live') { if (TOUCH || !LVL?.classList.contains('on')) liveList(true); else LVL.classList.remove('on'); return; }
     if (k === 'forge') { openCF('forge'); return; }
     if (k === 'next') { nextPanel(); return; }
+    if (k === 'bld') return buildBoard();
     if (k === 'need' && ['faculty', 'admin'].includes(CAP) && !PV) return assignBoard();
     if (k === 'need') { const a = ASSETS.find((x) => x.id !== 'NEW' && !(x.team || []).length && !(CAP === 'student' && (x.interest || []).some((y) => y.me))); if (a) assetPanel(a); return; }
     if (k === 'badge') { const me = S.roster.find((r) => r.mine), mc = me && CREATORS.find((c) => c.id === 'r' + me.id); if (mc) profilePanel(mc); else openAvatar(); return; }
@@ -973,7 +999,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=86').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=87').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
