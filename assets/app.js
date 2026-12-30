@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=87';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=88';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -939,7 +939,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=87" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=88" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -959,7 +959,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=87" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=88" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1160,6 +1160,10 @@ async function refreshEvent(id) { const y = scrollY; delete HOMES[id]; await vie
 const STATUS_UI = { Complete: ['ok', 'Approved'], Submitted: ['br', 'In review'], 'In Progress': ['br', 'In progress'], Assigned: ['', 'Not started'], 'Send Back': ['warn', 'Sent back'], Rejected: ['bad', 'Not accepted'] };
 const MOT = {"h0": ["Fresh timer, fresh vertices. Let's make the reference sheet proud.", "Every great game asset started exactly like this: one clean box.", "Recording on, focus on. This is where portfolios are born.", "Start simple, think big. The details will follow you.", "Good shapes first. Fancy details can wait their turn.", "Today's hour is tomorrow's showreel.", "The best artists you admire once opened a blank scene too.", "Small steps, clean topology, big future.", "Breathe in, block out. You've got this.", "Make it read from far away first. Then make it beautiful up close."], "h1": ["One hour in. Your future portfolio just looked up.", "Edge loops don't place themselves. Luckily, you do.", "Steady progress beats perfect plans. Keep going.", "Halfway to something you'll be proud to show.", "Check your silhouette, then smile at it.", "You're building a piece of a real game. That's rare. Enjoy it.", "Quick check: does it still match the reference sheet? Good.", "Focus mode suits you.", "Every clean edge is a promise kept to the player.", "Keep the triangles honest and the ideas bold."], "h2": ["Two hours. Stretch, sip some water, then show that UV map who's in charge.", "Somewhere, a studio recruiter just felt a good disturbance.", "This is the part where average artists stop. You're not average.", "Rest your eyes for 20 seconds. Your asset will wait for you.", "Name your files properly today, thank yourself tomorrow.", "Your consistency is quietly becoming your superpower.", "Save now. Seriously. Then carry on being brilliant.", "Great work is mostly patience wearing headphones.", "Look at it from a fresh angle. Literally: orbit around it.", "You're closer to done than it feels."], "h3": ["Three hours of focus. That's not a timer, that's a reputation.", "Legendary stamina. Take a short break, you've earned it.", "Save. Save again. Then continue being brilliant.", "Quality like this is why players notice the little things.", "Long sessions build real skill. Short breaks keep it sharp.", "Water, stretch, quick walk. Then finish strong.", "The game is lucky to have you building this.", "Hard work today, easy confidence on submission day.", "Proud of the effort. Make sure the file is backed up too.", "You've put in serious hours. Let the work show it."], "late": ["It's getting late. Save your file, the timer stops at 9 pm.", "Evening shift hero. Save, back up, and wrap up by 9.", "Great day's work. Save it before 9 pm and rest well.", "Night mode: steady hands, saved files, early finish."]};
 function motLine(key, started, now) { const ist = new Date(now + 5.5 * 3600e3), h = Math.floor((now - started) / 3600e3), pool = ist.getUTCHours() >= 20 ? MOT.late : MOT[h <= 0 ? 'h0' : h === 1 ? 'h1' : h === 2 ? 'h2' : 'h3'], seed = [...String(key)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) + h * 7 + (ist.getUTCHours() >= 20 ? 3 : 0); return pool[seed % pool.length]; }   // one line per hour of the running timer, different per student and asset
+const LZPH = { Modelling: ['Blockout', 'High-poly Modelling', 'Low-poly & Retopology', 'UV Unwrap', 'Sculpt / High-poly', 'Sculpt', 'Retopology', 'Hair Blockout', 'Hair Sculpt / Groom', 'Hair Cards'], 'Texturing & Materials': ['Bake Maps', 'PBR Texturing', 'Material Setup', 'Hair Textures'],
+  'Rigging & Animation': ['Pivots & Rig', 'Open / Close Animation', 'Rigging & Skinning', 'Animation', 'Facial Blendshapes', 'Skin to Rig', 'Fit to Sockets', 'Skeleton & Control Rig', 'Assemble All Parts', 'Skin Weights & Physics', 'Animation Set'], 'In-Engine': ['In-Engine Setup', 'In-Engine Character Blueprint'] };
+const LZPHE = { Modelling: '🧱', 'Texturing & Materials': '🎨', 'Rigging & Animation': '🦴', 'In-Engine': '🎮' };
+const lzPhase = (st) => Object.keys(LZPH).find((p) => LZPH[p].includes(st)) || null;
 function stageHtml(c, s, locked) {
   const mine = !c.mine.length || c.mine.includes(s.name), holder = c.holders?.[s.name];
   const redo = s.status === 'done' && s.reopened && mine && !locked, run = !!s.running;
@@ -1181,7 +1185,9 @@ function cardsHtml(cards, work, k, canUp, dt) {
   if (!cards.length) return `<div class="card" style="grid-column:1/-1;text-align:center;padding:30px 20px"><img src="${k === '2d' ? `${W2D}mithu_sleep.webp?${W2V}` : 'assets/art/vr3d.webp'}" alt="" width="100" style="margin-bottom:8px"><h3>Nothing assigned to you yet</h3><p class="muted" style="margin:6px 0 0">When your faculty gives you a scene or an asset, it shows up here.</p></div>`;
   return cards.map((c, i) => {
     const st = STATUS_UI[c.status] || ['', c.status], w = work[c.asset_id] || { subs: [] }, subs = w.subs || [];
-    const locked = c.status === 'Submitted' || c.status === 'Complete', total = c.stages.length, done = c.stages.filter((s) => s.status === 'done' && !s.reopened).length, auto = total ? Math.round(done / total * 100) : 0;
+    const SH = k === 'lz' && c.mine.length ? c.stages.filter((s) => c.mine.includes(s.name)) : c.stages;   // Level Zero: you see only the steps of your phase
+    const myPh = k === 'lz' && c.mine.length ? [...new Set(SH.map((s) => lzPhase(s.name)).filter(Boolean))] : [], restPh = k === 'lz' && c.mine.length ? [...new Set(c.stages.filter((s) => !c.mine.includes(s.name)).map((s) => lzPhase(s.name)).filter((p) => p && !myPh.includes(p)))] : [];
+    const locked = c.status === 'Submitted' || c.status === 'Complete', total = SH.length, done = SH.filter((s) => s.status === 'done' && !s.reopened).length, auto = total ? Math.round(done / total * 100) : 0;
     const sumMin = c.stages.reduce((a, s) => a + (+s.minutes || 0), 0);
     const due = c.due ? new Date(c.due) : null, dl = due && !isNaN(due) ? Math.ceil((due - Date.now()) / 86400000) : null;
     const dueHtml = dl === null ? '' : `<span class="chip ${dl < 0 ? 'bad' : dl <= 2 ? 'warn' : ''}">📅 ${dl < 0 ? 'Overdue since ' : dl === 0 ? 'Due today ' : dl === 1 ? 'Due tomorrow ' : 'Due '}${esc(dt(c.due))}</span>`;
@@ -1192,7 +1198,9 @@ function cardsHtml(cards, work, k, canUp, dt) {
           <div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">${esc(c.asset_id)} · ${esc(c.category || '')}</div>
           <div class="row wrapx" style="gap:6px;margin-top:8px">${dueHtml}${sumMin > 0 ? `<span class="chip">⏱ ${fmtMin(sumMin)} so far</span>` : ''}</div></div></div>
       ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
-      <div class="stg">${c.stages.map((s) => stageHtml(c, s, locked)).join('')}</div>
+      ${myPh.length ? `<p class="phmine">Your part: ${myPh.map((p) => `<b>${LZPHE[p]} ${esc(p)}</b>`).join(' + ')}</p>` : ''}
+      <div class="stg">${SH.map((s) => stageHtml(c, s, locked)).join('')}</div>
+      ${restPh.length ? `<p class="phnext">After QA, this asset continues with ${restPh.map((p) => `${LZPHE[p]} ${esc(p)}`).join(' · ')}. Want one of them? Open the asset on the map and ask for it.</p>` : ''}
       <div class="plab"><span>Progress from steps done</span><b>${auto}%</b></div><div class="bar"><b data-w="${auto}"></b></div>
       ${c.status === 'Complete' ? '' : mediaHtml(c)}
       ${c.status === 'Submitted' ? '<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">With faculty for review. You will see the result here.</div>' : ''}
@@ -2094,7 +2102,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=87'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=88'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

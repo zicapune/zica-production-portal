@@ -1033,3 +1033,15 @@ img[src*="/avp"]{flex:none;aspect-ratio:1;object-fit:cover}
 .pod.live{box-shadow:0 0 0 2px #43d6e8,0 0 26px rgba(67,214,232,.55)!important}
 .pod .plive{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);padding:2px 8px;border-radius:999px;background:#ff4d6d;color:#fff;font:800 10px Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 12px rgba(255,77,109,.4);animation:bdpulse 2s ease-in-out infinite}
 .ndtm{display:flex;align-items:baseline;gap:8px;font:800 22px/1 Inter,system-ui,sans-serif;color:#eaf6fc}.ndtm small{font:600 11px Inter,system-ui,sans-serif;color:var(--mut)}
+/* production phases: modelling first, then texturing, rigging, in-engine */
+.stp li.phh,.apn .stp li.phh{background:none;box-shadow:none;padding:10px 2px 0;grid-template-columns:1fr auto}
+.stp li.phh b{font:800 11px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#bfe9f2}
+.stp li.phh span{font-size:11px}
+.phn{display:block;width:100%;margin-top:4px;color:var(--mut);font-size:12px;line-height:1.4}
+.phsel{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.phsel button{border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--ink);border-radius:999px;padding:6px 11px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.phsel button[aria-pressed="true"]{background:rgba(67,214,232,.18);border-color:#43d6e8;color:#dffaff}
+.phsel button:disabled{opacity:.4;cursor:not-allowed}
+.stsel label.off{opacity:.5}
+.asp .asphi{font-style:normal;margin-left:4px;font-size:12px}
+.asph{background:rgba(255,255,255,.06);border:1px solid var(--ln);color:var(--ink);border-radius:8px;padding:5px 6px;font:600 12px Inter,system-ui,sans-serif;max-width:170px}
