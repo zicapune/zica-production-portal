@@ -1158,3 +1158,5 @@ body.dark .stamp2d{mix-blend-mode:normal;opacity:.85}
 .recg .aplist li{margin-bottom:6px}
 
 .cimg.cwait{display:block;width:180px;max-width:100%;aspect-ratio:4/3;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:cwait 1.2s linear infinite}@keyframes cwait{to{background-position:-200% 0}}
+
+.stage .fixt{display:block;margin:6px auto 0;background:none;border:0;color:var(--mut,#9ab);font:600 11px Inter,system-ui,sans-serif;text-decoration:underline dotted;cursor:pointer;padding:2px 4px}.stage .fixt:hover{color:#ff9a3c}

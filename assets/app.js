@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=82';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=83';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -938,7 +938,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=82" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=83" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -958,7 +958,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=82" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=83" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1170,6 +1170,7 @@ function stageHtml(c, s, locked) {
   else if (!mine) ctl = `<span class="hint">${holder ? 'With ' + esc(firstName(holder)) : 'Open · not assigned'}</span>`;
   else if (run) ctl = A('pause', 'Pause', 'ghost') + A('done', 'Done', 'ok');
   else ctl = A('start', s.status === 'in_progress' ? 'Resume' : 'Start') + (s.status === 'in_progress' ? A('done', 'Done', 'ok') : '');
+  if (mine && !locked && s.status !== 'locked' && !run) ctl += `<button class="fixt" data-fixt="${esc(c.asset_id)}" data-stage="${esc(s.name)}" title="Timer paused by itself or forgot to start it? Add the time here">✎ Correct my time</button>`;
   return `<div class="${cls}"><div class="sn">${esc(s.name)}</div><div class="tclock" data-base="${Math.round((+s.minutes || 0) * 60000)}"${run ? ` data-start="${+s.started}"` : ''}>00:00:00</div>${run ? '<span class="recdot" title="Is your screen recording on?">● REC?</span>' : ''}<div class="sc">${ctl}</div></div>`;
 }
 function cardsHtml(cards, work, k, canUp, dt) {
@@ -1195,7 +1196,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
       ${c.status === 'Complete' ? '' : `<details class="subs sbx"${auto >= 100 || c.qa ? ' open' : ''}><summary>Update progress &amp; submit work</summary>
         <div class="plab" style="margin-top:8px"><span>Your own estimate</span><b class="pval">${Math.round(c.progress || 0)}%</b></div>
         <div class="row" style="gap:8px"><input type="range" class="prog" min="0" max="100" value="${Math.round(c.progress || 0)}" aria-label="Your own estimate"><button class="btn sm ghost" data-prog>Update</button></div>
-        <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${canUp ? esc(hintFor(c.category)) : 'Uploads switch on soon'}</span>
+        <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${(k === 'lz' || k === '3d') && done < total ? 'Upload work in progress' : subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${!canUp ? 'Uploads switch on soon' : (k === 'lz' || k === '3d') && done < total ? 'Saves your progress for faculty. Your steps stay open; the upload after your last step goes to QA.' : esc(hintFor(c.category))}</span>
           <div class="upprog" hidden><div class="bar"><b></b></div><div class="upt"></div></div></div></details>`}
       <div class="alinks">${c.lzrefs?.image ? `<a class="lnk" href="${esc(gdDown(c.lzrefs.image.id))}" target="_blank" rel="noopener">⬇ Reference sheet (full quality${c.lzrefs.image.v > 1 ? ', v' + c.lzrefs.image.v : ''})</a> <a class="lnk" href="${esc(driveView(c.lzrefs.image.id))}" target="_blank" rel="noopener">View ↗</a>` : ''}${c.lzrefs?.pdf ? ` <a class="lnk" href="${esc(gdDown(c.lzrefs.pdf.id))}" target="_blank" rel="noopener">⬇ Brief PDF${c.lzrefs.pdf.v > 1 ? ' v' + c.lzrefs.pdf.v : ''}</a>` : ''}${c.ref && !c.lzrefs?.image ? `<button class="lnk" data-dlref="${esc(c.ref)}" data-nm="${esc(c.asset_id + '_' + nice(c.name, c.asset_id).replace(/\s+/g, '_') + '_reference')}">⬇ Reference sheet</button>` : ''}
         ${subs.length ? `<details class="subs"><summary>📁 My uploads (${subs.length})</summary>${subs.map((u) => `<div class="sub"><span>v${u.v || 1} · ${esc(dt(u.at))}${u.size ? ' · ' + fmtSize(u.size) : ''}</span><span><button class="lnk" data-pv="${esc(u.file_id)}" data-nm="${esc(u.name || 'Upload')}">Preview</button> <a href="${esc(driveView(u.file_id))}" target="_blank" rel="noopener">Download ↗</a></span></div>`).join('')}</details>` : ''}</div>
@@ -1515,14 +1516,15 @@ function nudgeModal(id, p, kind) {
 }
 
 /* students add time they already spent before starting the timer (marked self-reported) */
-document.addEventListener('click', (e) => { if (e.target.closest('[data-logt]') && CUR_EV) logTimeModal(CUR_EV); });
-async function logTimeModal(id) {
+document.addEventListener('click', (e) => { if (e.target.closest('[data-logt]') && CUR_EV) logTimeModal(CUR_EV); const fx = e.target.closest('[data-fixt]'); if (fx && CUR_EV) { e.preventDefault(); e.stopPropagation(); logTimeModal(CUR_EV, fx.dataset.fixt, fx.dataset.stage); } });
+async function logTimeModal(id, preA, preS) {
+  const TT = preA ? '✎ Correct my time' : '＋ Log time I already spent';
   const o = modal('<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="font-size:13px;margin:0">Loading your assets…</p>');
   const { data } = await sb.rpc('prod_my_time_detail', { p_event: id }); const box = $('.mbox', o), as = data?.ok ? data.assets : [];
   const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), min = new Date(Date.now() + 5.5 * 3600e3 - 45 * 864e5).toISOString().slice(0, 10);
   if (!as.length) { box.innerHTML = '<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div><p class="muted" style="margin:0">Nothing is assigned to you yet. When faculty assign you an asset or a scene, you can log the time you already spent on it here.</p>'; return; }
-  box.innerHTML = `<div class="row" style="margin-bottom:8px"><b style="flex:1">＋ Log time I already spent</b><button class="btn sm" data-x>Close</button></div>
-    <p class="muted" style="font-size:13px;margin:0 0 12px">Worked on it before you started the timer? Add that time here, one day at a time. It counts on the hours board and is marked <b>self-reported</b> so faculty can see it. From now on, press <b>▶ Start</b> while you work.</p>
+  box.innerHTML = `<div class="row" style="margin-bottom:8px"><b style="flex:1">${TT}</b><button class="btn sm" data-x>Close</button></div>
+    <p class="muted" style="font-size:13px;margin:0 0 12px">${preA ? 'Did the timer pause by itself, or did you forget to start it? Add the missing time for this step.' : 'Worked on it before you started the timer?'} Add that time here, one day at a time. It counts on the hours board and is marked <b>self-reported</b> so faculty can see it. From now on, press <b>▶ Start</b> while you work.</p>
     <div class="lgf"><label>Asset or scene<select id="lgA">${as.map((a) => `<option value="${esc(a.assetId)}">${esc(a.name)}</option>`).join('')}</select></label>
     <label>Step<select id="lgS"></select></label>
     <label>Day<input id="lgD" type="date" value="${today}" min="${min}" max="${today}"></label>
@@ -1530,7 +1532,7 @@ async function logTimeModal(id) {
     <textarea id="lgN" rows="2" maxlength="200" placeholder="What did you do? (required) e.g. cleaned up the key poses" style="width:100%;margin:10px 0"></textarea>
     <button class="btn" id="lgGo">Add this time</button><p class="muted" id="lgOk" style="font-size:12.5px;margin:10px 0 0"></p>`;
   const fill = () => { const a = as.find((x) => x.assetId === $('#lgA', o).value); $('#lgS', o).innerHTML = (a?.stages || []).map((st) => `<option>${esc(st.name)}</option>`).join(''); };
-  fill(); $('#lgA', o).addEventListener('change', fill);
+  if (preA && as.some((x) => x.assetId === preA)) $('#lgA', o).value = preA; fill(); if (preS) $('#lgS', o).value = preS; $('#lgA', o).addEventListener('change', fill);
   $('#lgGo', o).addEventListener('click', async () => {
     const v = String($('#lgT', o).value || '').trim(), m = /^(\d{1,2}):(\d{1,2})$/.exec(v), mins = m ? +m[1] * 60 + +m[2] : (/^\d+(\.\d+)?$/.test(v) ? Math.round(+v * 60) : NaN);
     if (!(mins >= 5)) { toast('Type the time as h:mm, for example 2:30.'); return; }
@@ -1949,7 +1951,7 @@ function wireEvent(id, k, FS) {
     const card = inp.closest('[data-asset]'), file = inp.files[0]; inp.value = ''; if (!file || !card) return;
     const up = inp.closest('.up'), btn = $('.upBtn', up); btn.disabled = true;
     try { await uploadUi(up, file, (onP) => doUpload({ kind: 'asset', event: id, asset: card.dataset.asset, file, onP }));
-      const r = btn.getBoundingClientRect(); confetti(r.left + 40, r.top); toast('Uploaded. Your faculty has been alerted.'); refreshEvent(id);
+      const r = btn.getBoundingClientRect(); confetti(r.left + 40, r.top); toast(/Upload work in progress/.test(btn.textContent) ? 'Saved. Your steps stay open, keep going.' : 'Uploaded. Your faculty has been alerted.'); refreshEvent(id);
     } catch (er) { btn.disabled = false; $('.upprog', up).hidden = true; toast(er.message); }
   });
 }
@@ -2089,7 +2091,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=82'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=83'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
