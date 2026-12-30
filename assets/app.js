@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=88';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=89';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -939,7 +939,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=88" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=89" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -959,7 +959,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=88" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=89" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1188,7 +1188,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
     const SH = k === 'lz' && c.mine.length ? c.stages.filter((s) => c.mine.includes(s.name)) : c.stages;   // Level Zero: you see only the steps of your phase
     const myPh = k === 'lz' && c.mine.length ? [...new Set(SH.map((s) => lzPhase(s.name)).filter(Boolean))] : [], restPh = k === 'lz' && c.mine.length ? [...new Set(c.stages.filter((s) => !c.mine.includes(s.name)).map((s) => lzPhase(s.name)).filter((p) => p && !myPh.includes(p)))] : [];
     const locked = c.status === 'Submitted' || c.status === 'Complete', total = SH.length, done = SH.filter((s) => s.status === 'done' && !s.reopened).length, auto = total ? Math.round(done / total * 100) : 0;
-    const sumMin = c.stages.reduce((a, s) => a + (+s.minutes || 0), 0);
+    const sumMin = SH.reduce((a, s) => a + (+s.minutes || 0), 0);   // time on your own phase
     const due = c.due ? new Date(c.due) : null, dl = due && !isNaN(due) ? Math.ceil((due - Date.now()) / 86400000) : null;
     const dueHtml = dl === null ? '' : `<span class="chip ${dl < 0 ? 'bad' : dl <= 2 ? 'warn' : ''}">📅 ${dl < 0 ? 'Overdue since ' : dl === 0 ? 'Due today ' : dl === 1 ? 'Due tomorrow ' : 'Due '}${esc(dt(c.due))}</span>`;
     const shot = k === '2d' ? ((c.name || '').match(/SH\d{3}/) || [])[0] : null, stp = k === '2d' ? { Complete: 'approved', Approved: 'approved', Submitted: 'in_review', 'Send Back': 'revisions', Rejected: 'revisions' }[c.status] : null;
@@ -2102,7 +2102,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=88'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=89'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

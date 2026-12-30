@@ -1,8 +1,8 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=88';
-import { ic } from './icons.js?v=88';
+import { openCampfire, mountFlame } from './campfire.js?v=89';
+import { ic } from './icons.js?v=89';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -10,7 +10,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=88`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=89`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -55,8 +55,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=88').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=88">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=89').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=89">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -308,10 +308,15 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   function layoutPods(k) { PODS[k].forEach((p, j) => { const q = podPos(k, j); p.q = q; p.el.style.transform = `translate(${q.x}px,${q.y}px)`; }); }
   const assetThumb = (a) => (a.th ? url(a.th) : (ITEMS.find((x) => x.id === a.idea) ? thumb(ITEMS.find((x) => x.id === a.idea)) : ''));
   const shortName = (a) => String(a.name || '').replace(/^[A-Z]\d{3}_?/, '').replace(/_/g, ' ');
+  function phStrip(a) {   // one coloured bar per phase: how far it is and who holds it
+    const P = phasesOf(a); if (!P.length) return ''; const ss = stepState(a), cm = claimMap(a);
+    return `<span class="phb">${P.map((p) => { const st = phSteps(a, p), dn = st.filter((x) => (ss[x] || {}).status === 'done').length, who = [...new Set(st.map((x) => cm[x]?.name).filter(Boolean))].map(first);
+      return `<i style="--pc:${PHC[p]};--pf:${Math.round(dn / st.length * 100)}%" class="${who.length ? 'own' : ''}" title="${esc(p)} · ${dn}/${st.length} steps${who.length ? ' · ' + esc(who.join(', ')) : ' · open'}"></i>`; }).join('')}</span>`;
+  }
   function addPod(a, fromIt) {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'pod'; el.dataset.aid = a.id; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
     const team = (a.team || []).slice(0, 2);
-    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : (a.interest || []).length ? `<span class="want" title="Wants to build it: ${esc((a.interest || []).map((x) => first(x.name || '')).join(', '))}">🙋 ${(a.interest || []).length} want${(a.interest || []).length === 1 ? 's' : ''} it</span>` : '<span class="open">open</span>'}`;
+    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${phStrip(a)}${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : (a.interest || []).length ? `<span class="want" title="Wants to build it: ${esc((a.interest || []).map((x) => first(x.name || '')).join(', '))}">🙋 ${(a.interest || []).length} want${(a.interest || []).length === 1 ? 's' : ''} it</span>` : '<span class="open">open</span>'}`;
     el.onclick = () => assetPanel(a);
     const pod = { a, el }; PODS[a.cat].push(pod); world.appendChild(el); layoutPods(a.cat);
     const q = pod.q;
@@ -371,6 +376,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- asset panel: see the asset, its steps and its team; staff assign from here ---------- */
   const stepsOf = (a) => { try { return Object.keys(JSON.parse(a.sp || '{}')); } catch (e) { return []; } };
   const stepState = (a) => { try { return JSON.parse(a.sp || '{}'); } catch (e) { return {}; } };
+  const PHC = { Modelling: '#ffb35c', 'Texturing & Materials': '#d29bff', 'Rigging & Animation': '#ff6f91', 'In-Engine': '#43d6e8' };
   const PH = ['Modelling', 'Texturing & Materials', 'Rigging & Animation', 'In-Engine'], PHE = { Modelling: '🧱', 'Texturing & Materials': '🎨', 'Rigging & Animation': '🦴', 'In-Engine': '🎮' };
   const PHM = { Modelling: ['Blockout', 'High-poly Modelling', 'Low-poly & Retopology', 'UV Unwrap', 'Sculpt / High-poly', 'Sculpt', 'Retopology', 'Hair Blockout', 'Hair Sculpt / Groom', 'Hair Cards'], 'Texturing & Materials': ['Bake Maps', 'PBR Texturing', 'Material Setup', 'Hair Textures'],
     'Rigging & Animation': ['Pivots & Rig', 'Open / Close Animation', 'Rigging & Skinning', 'Animation', 'Facial Blendshapes', 'Skin to Rig', 'Fit to Sockets', 'Skeleton & Control Rig', 'Assemble All Parts', 'Skin Weights & Physics', 'Animation Set'], 'In-Engine': ['In-Engine Setup', 'In-Engine Character Blueprint'] };
@@ -396,9 +402,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   function assetPanel(a) {
     if (a && /_OST$/.test(a.name || '')) return ost();
     const d = document.createElement('div'); d.className = 'rqp apn'; const all = stepsOf(a), ss = stepState(a), staff = isStaff();
-    const fits = (p) => (p.paths || []).some((k) => (CAT_PATHS[a.cat] || []).includes(k));
+    const PHPATH = { Modelling: ['model', 'char', 'env'], 'Texturing & Materials': ['tex', 'concept'], 'Rigging & Animation': ['rig', 'anim'], 'In-Engine': ['bp', 'level'] };
+    const fits = (p) => (p.paths || []).some((k) => ((selPh && PHPATH[selPh]) || CAT_PATHS[a.cat] || []).includes(k));   // fit for the phase being assigned
     let showAll = false; const pick = new Set();
-    const P = phasesOf(a); let selPh = null;
+    const P = phasesOf(a); let selPh = freePh(a)[0] || null;
     const wantBtns = (meIn, iWant) => {   // students ask phase by phase: modelling first, the next phase once the previous one passed QA
       const team = a.team || [], mineH = team.filter((m) => m.me).flatMap((m) => holds(m, all)), my = (a.interest || []).find((x) => x.me), myPh = my ? askPh(my) : null;
       if (!P.length) return meIn ? '' : `<button class="btn ${iWant ? '' : 'pri'}" data-want="All steps" ${iWant ? 'disabled' : ''}>${iWant ? 'You asked to build this ✓' : 'I want to build this'}</button>`;
@@ -414,15 +421,15 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
           <div><span class="chip" style="--c:${CATS[a.cat].c}"><i></i>${esc(CATS[a.cat].n)}</span><h3>${esc(a.id)} · ${esc(shortName(a))}</h3>
           <p class="hello-s">${a.due ? `Deadline <b>${esc(fmtD(a.due))}</b> · ` : ''}${team.length ? `${team.length} on it` : 'Nobody assigned yet'}${(a.interest || []).length ? ` · ${(a.interest || []).length} interested` : ''}</p>
           <div class="row">${a.ref && !(a.refs || {}).image ? `<a class="btn" href="${esc(url(a.ref))}" target="_blank" rel="noopener" download>Idea picture</a>` : ''}${meIn ? '<button class="btn pri" data-work>Open my production room</button>' : ''}${!staff && CAP === 'student' && !a.preview ? wantBtns(meIn, iWant) : ''}</div></div></div>
-        ${refBox(a, staff)}<p class="fl"><b>Step 1 is the reference sheet from the Academic Head.</b> The moment it is uploaded it ticks itself and the next step opens. Follow the steps in order; each one is checked before the next.${!team.length ? ' <b>Want it?</b> Press <b>I want to build this</b>. If faculty do not pick anyone within 24 hours, the best-fitting students who opted in get it automatically (max 2, steps split).' : ''}</p><div class="apcols ${staff && !a.preview ? 'two' : ''}"><div><p class="ah">Steps</p><ol class="stp">${all.map((st, i) => { const who = team.filter((m) => holds(m, all).includes(st)), sv = (ss[st] || {}).status || 'locked', ph = phaseOf(st), hd = ph && (i === 0 || phaseOf(all[i - 1]) !== ph) ? `<li class="phh"><b>${PHE[ph]} ${esc(ph)}</b><span>${phOpen(a, ph) ? (phSteps(a, ph).every((x) => (ss[x] || {}).status === 'done') ? '✓ Phase done' : 'Open') : '🔒 After the previous phase passes QA'}</span></li>` : ''; return `${hd}<li class="${sv}"><b>${esc(st)}${all.indexOf(st) === 0 ? '<i class="flk">From the Academic Head</i>' : ''}</b><span>${sv === 'done' ? '✓ Done' : sv === 'available' ? '● Open now' : '🔒 Locked'}</span><em>${who.map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="">${esc(m.name.split(' ')[0])}`).join(' ') || '—'}</em></li>`; }).join('') || '<li><span>Steps appear once it is approved.</span></li>'}</ol>
+        ${refBox(a, staff)}<p class="fl">${CAP === 'student' && !PV ? '<button class="btn sm ghost" data-rules style="float:right;margin:0 0 6px 10px">📜 Studio rules</button>' : ''}<b>Step 1 is the reference sheet from the Academic Head.</b> The moment it is uploaded it ticks itself and the next step opens. Follow the steps in order; each one is checked before the next.${!team.length ? ' <b>Want it?</b> Press <b>I want to build this</b>. If faculty do not pick anyone within 24 hours, the best-fitting students who opted in get it automatically (max 2, steps split).' : ''}</p><div class="apcols ${staff && !a.preview ? 'two' : ''}"><div><p class="ah">Steps</p><ol class="stp">${all.map((st, i) => { const who = team.filter((m) => holds(m, all).includes(st)), sv = (ss[st] || {}).status || 'locked', ph = phaseOf(st), hd = ph && (i === 0 || phaseOf(all[i - 1]) !== ph) ? `<li class="phh" style="--pc:${PHC[ph]}"><b>${PHE[ph]} ${esc(ph)}</b><span>${phOpen(a, ph) ? (phSteps(a, ph).every((x) => (ss[x] || {}).status === 'done') ? '✓ Phase done' : 'Open') : '🔒 After the previous phase passes QA'}</span></li>` : ''; return `${hd}<li class="${sv}"><b>${esc(st)}${all.indexOf(st) === 0 ? '<i class="flk">From the Academic Head</i>' : ''}</b><span>${sv === 'done' ? '✓ Done' : sv === 'available' ? '● Open now' : '🔒 Locked'}</span><em>${who.map((m) => `<img src="assets/lz/avp${m.hero || 0}.webp" alt="">${esc(m.name.split(' ')[0])}`).join(' ') || '—'}</em></li>`; }).join('') || '<li><span>Steps appear once it is approved.</span></li>'}</ol>
         ${team.length ? `<p class="ah">Team guarding this asset</p><div class="team">${team.map((m) => `<div><img src="assets/lz/av${m.hero || 0}.webp" alt=""><b>${esc(m.name)}</b><small>${esc(holdsPh(m, all))}</small>${a.due ? `<em class="due">⏱ ${esc(fmtD(a.due))}</em>` : ''}${CAP === 'admin' && m.aid ? `<button class="btn sm" data-rel="${esc(m.aid)}">Release</button>` : ''}</div>`).join('')}</div>` : ''}
-        </div><div>${staff && !a.preview ? `<p class="ah">Assign <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">· shown: students whose avatar paths fit ${esc(CATS[a.cat].n)}, plus anyone who asked</span></p>
+        </div><div>${staff && !a.preview ? `<p class="ah">Assign <span style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut)">· shown: students whose avatar paths fit ${esc(selPh || CATS[a.cat].n)}, plus anyone who asked</span></p>
           <div class="elig">${elig.map((p) => `<button data-e="${esc(p.email)}" aria-pressed="${pick.has(p.email)}"><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><b>${esc(p.name)}</b><small>${(() => { const x = (a.interest || []).find((y) => y.email === p.email); return x ? 'Asked: ' + esc(askPh(x) || P[0] || 'it') : fits(p) ? 'Fits their paths' : 'Other paths'; })()}</small></button>`).join('') || '<p class="hello-s">Nobody fits yet. Students appear here once they join Level Zero and pick paths.</p>'}</div>
           <label class="hello-s" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="apAll" ${showAll ? 'checked' : ''} style="width:auto"> Show every joined student</label>
           ${(() => { if (!P.length) return `<p class="ah">Which steps</p><div class="stsel">${all.map((st) => `<label><input type="checkbox" data-st="${esc(st)}" checked> ${esc(st)}</label>`).join('')}</div>`;
             const cm = claimMap(a), asked = [...pick].map((em) => askPh((a.interest || []).find((x) => x.email === em) || {})).find(Boolean); const fp = freePh(a);
             if (!selPh || !P.includes(selPh)) selPh = asked && fp.includes(asked) ? asked : fp[0] || P[0];
-            return `<p class="ah">Which phase</p><div class="phsel">${P.map((p) => `<button data-phs="${esc(p)}" aria-pressed="${p === selPh}" ${fp.includes(p) ? '' : 'disabled title="Already taken or done"'}>${PHE[p]} ${esc(p)}</button>`).join('')}</div>
+            return `<p class="ah">Which phase</p><div class="phsel">${P.map((p) => `<button data-phs="${esc(p)}" style="--pc:${PHC[p]}" aria-pressed="${p === selPh}" ${fp.includes(p) ? '' : 'disabled title="Already taken or done"'}>${PHE[p]} ${esc(p)}</button>`).join('')}</div>
               <div class="stsel">${phSteps(a, selPh).map((st) => `<label${cm[st] ? ' class="off"' : ''}><input type="checkbox" data-st="${esc(st)}" ${cm[st] ? 'disabled' : 'checked'}> ${esc(st)}${cm[st] ? ' · ' + esc(first(cm[st].name)) : ''}</label>`).join('')}</div>
               <p class="hello-s" style="font-size:12px;margin:2px 0 6px">Students start with Modelling. Texturing & Materials, Rigging & Animation and In-Engine are given per asset when a student asks for them after QA. One Surfacing Lead keeps every texture consistent.</p>`; })()}
           <div class="row"><label class="hello-s">Deadline <input type="date" id="apDue" value="${esc(a.due || '')}" style="width:auto"></label><button class="btn pri" data-go ${pick.size ? '' : 'disabled'}>Assign ${pick.size > 1 ? 'together (' + pick.size + ')' : ''}</button></div>
@@ -444,6 +451,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       if (e.target.closest('[data-work]')) { exit(); location.hash = '#/lz-work'; return; }
       const ru = e.target.closest('[data-rup]'); if (ru) { if (PV) return toast('Preview only. Nothing is saved.'); if (!refUp) return toast('Uploads are not available here.'); d.querySelector(`[data-rf="${ru.dataset.rup}"]`).click(); return; }
       const wb = e.target.closest('[data-want]'); if (wb) { const ph = wb.dataset.want || P[0] || 'All steps'; wb.disabled = true; const { data } = await rpc('prod_interest', { p_event: event.id, p_asset: a.id, p_skills: [ph], p_collab: false }); wb.disabled = false; if (data && data.ok === false) return toast(data.error || 'Could not save'); sfx.love(); toast(`Noted: ${ph}. Your request is in the chat and the faculty see your name first.`); a.interest = (a.interest || []).filter((x) => !x.me); a.interest.push({ me: true, name: 'You', ph: JSON.stringify([ph]) }); paint(); return; }
+      if (e.target.closest('[data-rules]')) { d.remove(); return rulesCard(true); }
       const pb = e.target.closest('[data-phs]'); if (pb) { selPh = pb.dataset.phs; sfx.hover(); paint(); return; }
       const rl = e.target.closest('[data-rel]'); if (rl) { const { data } = await rpc('prod_unassign', { p_assignment: rl.dataset.rel }); if (!data?.ok) return toast(data?.error || 'Could not release'); toast('Released.'); await fetchAssets(); Object.assign(a, ASSETS.find((x) => x.id === a.id) || {}); podsFromAssets(); paint(); return; }
       const go = e.target.closest('[data-go]'); if (go) {
@@ -454,6 +462,35 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
         sfx.rise(); toast(`Assigned to ${(data.done || []).join(' and ')}.`); pick.clear(); await fetchAssets(); Object.assign(a, ASSETS.find((x) => x.id === a.id) || {}); podsFromAssets(); paint();
       }
     });
+  }
+  const PATHROLE = { model: '🧱 Modelling: props, room pieces and character parts', char: '🧱 Character modelling: heads, bodies and outfits for Kaizan and Dr. Silas', env: '🧱 Environment modelling: walls, floors, doors and lights of each room',
+    tex: '🎨 Texturing & Materials, and the Surfacing Lead role (P024 Master Material Library)', concept: '🎨 Look and colour: texturing passes that keep the reference sheet\'s style', rig: '🦴 Rigging & skinning: characters and moving props',
+    anim: '🦴 Animation: Kaizan, Dr. Silas, AxoN, the pod and the doors', light: '💡 Room lighting owner (L001 Room 01 Lighting)', vfx: '✨ Lighting & VFX: screens, holograms and effects',
+    bp: '🎮 In-Engine & Blueprints: bringing assets into Unreal and making them work', level: '🎮 In-Engine & level: placing, dressing and testing the rooms in Unreal', ui: '🖥 UI & Audio: HUD, menus and the soundtrack in the game' };
+  let RULES = null;
+  async function rulesCard(force) {   // studio rules, version 1: every student reads and accepts once
+    if (CAP !== 'student' || PV) return; if (!RULES) { try { const { data } = await rpc('prod_lz_rules', { p_event: event.id }); RULES = data || {}; } catch (e) { return; } }
+    if (RULES.mine && !force) return; if (R.querySelector('.rules')) return;
+    const paths = (S.me && S.me.paths) || [], fit = paths.map((k) => PATHROLE[k]).filter(Boolean), d = document.createElement('div'); d.className = 'rqp apn rules';
+    const PD = { Modelling: 'Blockout → high-poly or sculpt → low-poly → UV', 'Texturing & Materials': 'Bake → PBR texture → Unreal material', 'Rigging & Animation': 'Characters and moving props only', 'In-Engine': 'Into Unreal: collision, LODs, sockets, placement' };
+    d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><span class="eyebrow">LEVEL ZERO · STUDIO RULES</span><h3>We now work the way game studios work</h3>
+      <p class="hello-s">Level Zero has been rebuilt on the game-industry pipeline: every asset has its own reference sheet, and each one moves through phases that can be given to you one at a time. This is how production trackers in game studios organise assets: one asset, one step after another, each step with its own artist.</p>
+      <div class="rph">${PH.map((p) => `<span style="--pc:${PHC[p]}"><b>${PHE[p]} ${esc(p)}</b><small>${esc(PD[p])}</small></span>`).join('')}</div>
+      ${fit.length ? `<p class="ah">From the paths you chose with your avatar, you fit</p><ul class="rfit">${fit.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="hello-s" style="font-size:12px">You can still ask for anything. Your paths just show the faculty where you shine.</p>` : ''}
+      <p class="ah">The rules</p><ol class="rlist">
+        <li>You are given <b>Modelling first</b>. Your production room shows only your phase.</li>
+        <li>When your phase passes QA, the next phase opens on that asset. Open it on the map and <b>ask for it</b>; the faculty approve.</li>
+        <li>The <b>reference sheet is the brief</b>: sizes, mesh names, triangle budget, cyan as the only glow.</li>
+        <li>Textures use the <b>Master Material Library (P024)</b>. Lighting is done <b>per room by one owner (L001)</b>, so the whole game looks like one place.</li>
+        <li>Tick <b>screen recording ON</b> before Start. The timer pauses after 2 hours with no click; fix missed time honestly with ✎ Correct my time.</li>
+        <li>Upload work in progress any time. When every step of your phase is done, submit it for QA.</li>
+        <li><b>Deadlines are real.</b> If you cannot make one, tell the faculty before the date, not after.</li>
+        <li>Respect your teammates' phases: ask, never take. Say thank you in the chat.</li></ol>
+      ${RULES.mine ? '<p class="hello-s">✓ You accepted these rules.</p>' : `<label class="recok"><input type="checkbox" id="ruOk"> I have read the studio rules and I'm in</label><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="ruGo" disabled>👍 I'm in</button></div>`}</div>`;
+    R.appendChild(d);
+    d.addEventListener('click', async (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove();
+      const b = e.target.closest('#ruGo'); if (b) { b.disabled = true; const { data } = await rpc('prod_lz_rules', { p_event: event.id, p_ack: 1 }); if (!data?.ok) { b.disabled = false; return toast('Could not save. Try again.'); } RULES = data; sfx.love(); toast('Welcome to the studio. Let\'s build this game.'); d.remove(); } });
+    d.addEventListener('change', (e) => { if (e.target.id === 'ruOk') d.querySelector('#ruGo').disabled = !e.target.checked; });
   }
   function sayPanel() {   // admins fix how each name is spoken in the hellos (stored, used on every device)
     const d = document.createElement('div'); d.className = 'rqp';
@@ -487,12 +524,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
   const canDl = () => CAP !== 'viewer' && !PV;
-  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=88').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=89').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
   const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
   async function bulk(btn, name, files) {
     if (!files.length) return toast('Nothing to download here yet.');
     const t = btn.textContent; btn.disabled = true;
-    try { const m = await import('./ost.js?v=88'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    try { const m = await import('./ost.js?v=89'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
     catch (e) { toast('The download failed. Check the connection and try again.'); }
     btn.disabled = false; btn.textContent = t;
   }
@@ -544,11 +581,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const paint = () => {
       const L = real().filter((a) => pass(a, F) && (B === 'all' || a.cat === B) && (!Q || (a.id + ' ' + shortName(a)).toLowerCase().includes(Q)));
       const chip = (f, t) => `<button class="asf${F === f ? ' on' : ''}" data-f="${f}">${t} <i>${cnt(f)}</i></button>`;
-      d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/step_assets.webp" alt=""><div><h3>Assign board</h3><p class="hello-s">Every Level Zero asset in one list. Tap the students who asked (or pick anyone), choose the phase, set the deadline, press Assign. Modelling goes first; texturing, rigging and in-engine are given per asset after QA.</p></div></div>
+      d.innerHTML = `<div><button class="btn x" data-x aria-label="Close">✕</button><div class="cph"><img src="assets/lz/step_assets.webp" alt=""><div><h3>Assign board</h3><p class="rul" data-rul>📜 Studio rules: loading…</p><p class="hello-s">Every Level Zero asset in one list. Tap the students who asked (or pick anyone), choose the phase, set the deadline, press Assign. Modelling goes first; texturing, rigging and in-engine are given per asset after QA.</p></div></div>
         <div class="asfl">${chip('want', '🙋 Has interest')}${chip('nobody', 'Nobody yet')}${chip('open', 'All unassigned')}${chip('team', 'In progress')}${chip('late', '⏰ Overdue')}${chip('done', '✓ Complete')}${chip('all', 'Everything')}</div>
         <div class="asfl"><select class="asb2" aria-label="Branch"><option value="all">All branches</option>${Object.keys(CATS).filter((k) => real().some((a) => a.cat === k)).map((k) => `<option value="${k}"${B === k ? ' selected' : ''}>${esc(CATS[k].n)}</option>`).join('')}</select><input class="asq" placeholder="Search P014, screen, pod…" value="${esc(Q)}" aria-label="Search"></div>
         <div class="asl2">${L.length ? L.map(rowH).join('') : `<p class="cpempty">Nothing here${F === 'want' ? ' yet: no student has asked for an unassigned asset. Their chat message is posted, give them a little time.' : '.'}</p>`}</div></div>`;
       const qi = d.querySelector('.asq'); if (Q) { qi.focus(); qi.setSelectionRange(Q.length, Q.length); }
+      rpc('prod_lz_rules', { p_event: event.id }).then(({ data }) => { const L = data?.list || [], y = L.filter((x) => x.at), n = L.filter((x) => !x.at), el = d.querySelector('[data-rul]'); if (el) el.innerHTML = L.length ? `📜 Studio rules accepted: <b>${y.length}/${L.length}</b>${n.length ? ` · waiting for ${n.map((x) => esc(first(x.name))).join(', ')}` : ' · everyone is in 🎉'}` : ''; }).catch(() => {});
     };
     const picks = (r) => [...r.querySelectorAll('[data-pick][aria-pressed="true"]')].map((b) => b.dataset.pick).concat(r.querySelector('.aso')?.value ? [r.querySelector('.aso').value] : []);
     const sync = (r) => { const b = r.querySelector('[data-go]'); if (b) { const n = picks(r).length; b.disabled = !n; b.textContent = n > 1 ? `Assign ${n}` : 'Assign'; } };
@@ -1026,7 +1064,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=88').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=89').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
@@ -1317,7 +1355,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
   $('#lzload').classList.add('off');
   hudLoad(); setInterval(() => { if (alive) hudLoad(); }, 300000);
-  if (!S.me && CAP === 'student') openAvatar();   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
+  if (!S.me && CAP === 'student') openAvatar(); else setTimeout(() => rulesCard(false), 2500);   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
   if (CAP === 'admin') { requests(); viewAsSetup(); }
   raf = requestAnimationFrame(frame);
   poll = setInterval(() => { if (!document.hidden && !$('#ov').classList.contains('on') && !$('#upv').classList.contains('on') && !ITEMS.some((x) => x.hv)) refresh(true); if (CAP === 'admin' && !PV) requests(); }, 20000);
