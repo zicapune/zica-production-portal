@@ -1,5 +1,5 @@
 // ZICA Production Portal · front end (GitHub Pages + Supabase). No data lives in this file.
-import { sceneFx, tiltAll, sound } from './nexus.js?v=89';
+import { sceneFx, tiltAll, sound } from './nexus.js?v=90';
 const CFG = {
   url: 'https://nyqqfzdxzelweyztqoad.supabase.co',
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im55cXFmemR4emVsd2V5enRxb2FkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5NTU5MDMsImV4cCI6MjEwODUzMTkwM30.1o1oSCLwLcVigSszc-LmFhotoifcVcjjScff7kjn5a4',
@@ -297,17 +297,23 @@ function viewHome() {
     nxProgress(); if (ME.role === 'admin') nxRequests();
   });
 }
+// access requests: the Academic Head picks how someone gets in (student, faculty, or look-only guest), or says no
+const DECIDE = [['approve_student', 'Approve as Student'], ['approve_faculty', 'Approve as Faculty'], ['approve_viewer', 'Approve as Viewer (guest, look only)'], ['reject', 'Reject'], ['ignore', 'Ignore']];
+const decHtml = (r) => { const w = /faculty/i.test(r.role || r.role_wanted || '') ? 'approve_faculty' : 'approve_student';
+  return `<div class="row wrapx dec" style="gap:6px;align-items:center"><select class="dsel" aria-label="Decision">${DECIDE.map(([v, l]) => `<option value="${v}"${v === w ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn ok sm" data-act="go">Confirm</button></div>`; };
+const decAct = (b) => (b.dataset.act === 'go' ? b.closest('[data-id], .rq')?.querySelector('.dsel')?.value : b.dataset.act) || 'ignore';
+const decMsg = (a) => ({ approve_student: 'Approved as a student. They can open it now.', approve_faculty: 'Approved as faculty.', approve_viewer: 'Approved as a viewer: they can look around but not change anything.', reject: 'Rejected.', ignore: 'Ignored.' }[a] || 'Done.');
 async function nxRequests() {   // the Academic Head sees who is waiting the moment NEXUS opens, and decides right here
   const { data } = await sb.rpc('prod_admin_overview'); const L = data?.requests || [], b = $('#nxReq'); if (!b) return;
   b.hidden = !L.length; $('#nxReqN').textContent = L.length;
-  b.onclick = () => modal(`<h3 style="margin:0 0 10px">Waiting for you · <span id="rqN">${L.length}</span></h3><div id="rqL" style="display:grid;gap:10px">${L.map((r) => `<div class="rq" data-id="${r.id}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:200px"><b>${esc(r.name || r.email)}</b><div class="muted" style="font-size:13px;word-break:break-all">${esc(r.email)}</div><div style="font-size:13px;margin-top:2px">Wants <b>${esc(r.role)}</b> access to <b>${esc(r.event_name || 'a production')}</b>${r.note ? ` · “${esc(r.note)}”` : ''}</div></div><div class="row wrapx" style="gap:6px"><button class="btn ok sm" data-act="approve">Approve</button><button class="btn ghost sm" data-act="reject">Reject</button><button class="btn ghost sm" data-act="ignore">Ignore</button></div></div>`).join('')}</div><p class="muted" style="font-size:13px;margin:12px 0 0">Everything else is in the <a href="#/admin">Control room</a>.</p>`, (o) => {
+  b.onclick = () => modal(`<h3 style="margin:0 0 10px">Waiting for you · <span id="rqN">${L.length}</span></h3><div id="rqL" style="display:grid;gap:10px">${L.map((r) => `<div class="rq" data-id="${r.id}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:200px"><b>${esc(r.name || r.email)}</b><div class="muted" style="font-size:13px;word-break:break-all">${esc(r.email)}</div><div style="font-size:13px;margin-top:2px">Wants <b>${esc(r.role)}</b> access to <b>${esc(r.event_name || 'a production')}</b>${r.note ? ` · “${esc(r.note)}”` : ''}</div></div>${decHtml(r)}</div>`).join('')}</div><p class="muted" style="font-size:13px;margin:12px 0 0">Everything else is in the <a href="#/admin">Control room</a>.</p>`, (o) => {
     $$('[data-act]', o).forEach((x) => x.addEventListener('click', async () => {
-      const row = x.closest('[data-id]'); $$('button', row).forEach((y) => { y.disabled = true; });
-      const { data: r, error } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: x.dataset.act });
-      if (error || !r?.ok) { toast(r?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((y) => { y.disabled = false; }); return; }
-      if (x.dataset.act === 'approve') { const bb = x.getBoundingClientRect(); confetti(bb.left + 30, bb.top); }
+      const row = x.closest('[data-id]'), act = decAct(x); $$('button,select', row).forEach((y) => { y.disabled = true; });
+      const { data: r, error } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: act });
+      if (error || !r?.ok) { toast(r?.error || 'Something went wrong. Please try again.'); $$('button,select', row).forEach((y) => { y.disabled = false; }); return; }
+      if (act.startsWith('approve')) { const bb = x.getBoundingClientRect(); confetti(bb.left + 30, bb.top); }
       row.remove(); const n = $$('[data-id]', o).length; $('#rqN', o).textContent = n; $('#nxReqN') && ($('#nxReqN').textContent = n); if (!n && $('#nxReq')) $('#nxReq').hidden = true;
-      toast(x.dataset.act === 'approve' ? 'Approved. They can open it now.' : x.dataset.act === 'reject' ? 'Rejected.' : 'Ignored.');
+      toast(decMsg(act));
     }));
   });
 }
@@ -939,7 +945,7 @@ async function lzGdd(id, staff, box) {
   const why = `<section class="card gwhy"><div class="gwl"><span class="eyebrow">WHY THE GDD MATTERS</span><h3>One plan the whole batch builds from</h3>
       <p>Studios plan a game before they build it. The Game Design Doc turns the approved story into that plan: the levels, the hero, what the player does, the look and the sound. <b>Every asset and reference sheet comes from it</b>, so read it before you start, and build what it says.</p>
       <div class="gwf">${[['step_story', 'Story', 'approved at the Campfire'], ['step_gdd', 'GDD', 'the plan we follow'], ['step_assets', 'Assets', 'a reference sheet each'], ['step_build', 'Build', 'in Unreal, step by step']].map(([i, t, s2], n) => `${n ? '<i>›</i>' : ''}<span><img src="assets/lz/${i}.webp" alt=""><b>${t}</b><small>${s2}</small></span>`).join('')}</div></div>
-      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=89" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
+      <div class="gwr"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=90" target="_blank" rel="noopener" download>⬇ GDD guide (PDF)</a><small>4 pages · what each section means, with examples, a checklist and a glossary</small></div></section>`;
   box.innerHTML = lzHelp('gdd') + why + `<section class="card gddhead"><div class="lzh"><span class="eyebrow">GAME DESIGN DOC · ${done} OF ${G.sections.length} WRITTEN · ${locked} AGREED</span></div>
     <div class="gbar"><i style="width:${Math.round(done / G.sections.length * 100)}%"></i><i class="lk" style="width:${Math.round(locked / G.sections.length * 100)}%"></i></div>
     <p class="muted">One document the whole batch writes together. Anyone can write or improve a section; every version is kept. Faculty lock a section when the batch agrees on it.</p></section>
@@ -959,7 +965,7 @@ async function lzGdd(id, staff, box) {
   try { if (G.cap === 'student' && !localStorage.getItem('lz-gdd-why1')) { localStorage.setItem('lz-gdd-why1', '1');
     const m = document.createElement('div'); m.className = 'gwmodal'; m.innerHTML = `<div class="gwbox" role="dialog" aria-label="Why the GDD matters"><img src="assets/lz/step_gdd.webp" alt=""><span class="eyebrow">BEFORE YOU BUILD</span><h3>This is the plan we all follow</h3>
       <p>The Game Design Doc is filled from the approved story. Every asset and reference sheet comes from it, so a quick read now saves you from building the wrong thing later.</p>
-      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=89" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
+      <div class="row"><a class="btn pri" href="assets/lz/Level_Zero_GDD_Guide.pdf?v=90" target="_blank" rel="noopener" download>⬇ Read the GDD guide</a><button class="btn" data-ok>Got it, show me the GDD</button></div></div>`;
     document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-ok]')) m.remove(); }); } } catch (e) { /* storage off: no popup */ }
   box.onclick = async (e) => {
     if (box.dataset.tab !== 'gdd') return;
@@ -1200,7 +1206,7 @@ function cardsHtml(cards, work, k, canUp, dt) {
       ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
       ${myPh.length ? `<p class="phmine">Your part: ${myPh.map((p) => `<b>${LZPHE[p]} ${esc(p)}</b>`).join(' + ')}</p>` : ''}
       <div class="stg">${SH.map((s) => stageHtml(c, s, locked)).join('')}</div>
-      ${restPh.length ? `<p class="phnext">After QA, this asset continues with ${restPh.map((p) => `${LZPHE[p]} ${esc(p)}`).join(' · ')}. Want one of them? Open the asset on the map and ask for it.</p>` : ''}
+      ${restPh.length ? `<p class="phnext">🔒 <b>Don't start ${esc(restPh[0])} on your own.</b> ${restPh.map((p) => `${LZPHE[p]} ${esc(p)}`).join(' · ')} ${restPh.length > 1 ? 'are separate jobs' : 'is a separate job'}: once your part passes QA, open this asset on the map and press <b>Ask for ${esc(restPh[0])}</b>.${restPh.includes('Texturing & Materials') ? ' Texturing follows the ⭐ Master Material Library (P024): one of you leads it, ask for that job on the map.' : ''}</p>` : ''}
       <div class="plab"><span>Progress from steps done</span><b>${auto}%</b></div><div class="bar"><b data-w="${auto}"></b></div>
       ${c.status === 'Complete' ? '' : mediaHtml(c)}
       ${c.status === 'Submitted' ? '<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">With faculty for review. You will see the result here.</div>' : ''}
@@ -1996,7 +2002,7 @@ async function viewAdmin() {
   const rq = data.requests.length ? data.requests.map((r) => `<div class="rq pop" data-id="${r.id}"><span class="av" style="cursor:default">${esc(initials(r.name || r.email))}</span>
     <div style="flex:1;min-width:200px"><b>${esc(r.name || r.email)}</b><div class="muted" style="font-size:13px;word-break:break-all">${esc(r.email)}</div>
     <div style="font-size:13px;margin-top:4px">Wants <b>${esc(r.role)}</b> access to <b>${esc(r.event_name || 'a production')}</b>${r.note ? ` · “${esc(r.note)}”` : ''}</div></div>
-    ${can ? `<div class="row wrapx" style="gap:8px"><button class="btn ok sm" data-act="approve">Approve</button><button class="btn ghost sm" data-act="reject">Reject</button><button class="btn ghost sm" data-act="ignore">Ignore</button></div>` : ''}</div>`).join('')
+    ${can ? decHtml(r) : ''}</div>`).join('')
     : `<p class="muted" style="margin:0;font-weight:700">Nobody is waiting. New sign-ins that ask for access appear here.</p>`;
   const facOf = (eid) => P.faculty.filter((u) => u.status === 'Active' && u.events.includes(eid));
   const prods = (ME.events || []).map((e) => { const ov2 = data.events.find((x) => x.id === e.id) || {}; return `<div class="pcard" data-ev="${esc(e.id)}">
@@ -2050,12 +2056,12 @@ async function viewAdmin() {
     };
     paintPeople();
     $$('#rqs [data-act]').forEach((b) => b.addEventListener('click', async () => {
-      const row = b.closest('.rq'); const act = b.dataset.act; $$('button', row).forEach((x) => { x.disabled = true; });
+      const row = b.closest('.rq'); const act = decAct(b); $$('button,select', row).forEach((x) => { x.disabled = true; });
       const { data: r, error: er } = await sb.rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: act });
-      if (er || !r?.ok) { toast(r?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((x) => { x.disabled = false; }); return; }
-      const bb = b.getBoundingClientRect(); if (act === 'approve') confetti(bb.left + 30, bb.top);
+      if (er || !r?.ok) { toast(r?.error || 'Something went wrong. Please try again.'); $$('button,select', row).forEach((x) => { x.disabled = false; }); return; }
+      const bb = b.getBoundingClientRect(); if (act.startsWith('approve')) confetti(bb.left + 30, bb.top);
       row.style.transition = '.4s'; row.style.opacity = '0'; row.style.transform = 'translateX(30px)'; setTimeout(() => row.remove(), 400);
-      toast(act === 'approve' ? 'Approved. They can open it now.' : act === 'reject' ? 'Rejected.' : 'Ignored.');
+      toast(decMsg(act));
     }));
     $('#prods').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-save]'); if (!b) return;
@@ -2102,7 +2108,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=89'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=90'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

@@ -1,8 +1,8 @@
 /* LEVEL ZERO · the Unreal batch's idea map.
    Rendered inside a shadow root, so its look never leaks into the rest of the portal (and the portal's styles never leak in).
    Data lives in Supabase (prod.lz_* tables, prod_lz_* functions); pictures and videos in the public portal-media bucket under lz/<event>/. */
-import { openCampfire, mountFlame } from './campfire.js?v=89';
-import { ic } from './icons.js?v=89';
+import { openCampfire, mountFlame } from './campfire.js?v=90';
+import { ic } from './icons.js?v=90';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const G = { leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l8-8"/>', face: '<circle cx="12" cy="9" r="4.5"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/>', cube: '<path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/>', check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>', bone: '<path d="M8 8l8 8"/><circle cx="6" cy="7" r="2"/><circle cx="7" cy="5" r="2"/><circle cx="18" cy="17" r="2"/><circle cx="17" cy="19" r="2"/>', run: '<circle cx="14" cy="4.5" r="2"/><path d="M9 21l3-6-3-3 3-4 3 3h3M12 15l3 2v4M3 11h4M2 15h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', spark: '<path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z"/>', nodes: '<rect x="2.5" y="4" width="7" height="5" rx="1"/><rect x="14.5" y="15" width="7" height="5" rx="1"/><path d="M9.5 6.5H12v11h2.5"/>', grid: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>', win: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M6 7h1"/>', pen: '<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>', clap: '<path d="M4 10h16v10H4zM4 10l2-5h14l-2 5M9 5l-2 5M14 5l-2 5"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10.4A4.1 4.1 0 0 1 12 7.2a4.1 4.1 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>', wave: '<path d="M3 12c2.2-4 4.4 4 6.6 0s4.4 4 6.6 0 2.6-2 4.8-1"/>', nope: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', note: '<path d="M4 5h16v11H9l-5 4z"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' };
 const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
@@ -10,7 +10,7 @@ const ico = (g) => `<svg class="i" viewBox="0 0 24 24">${G[g]}</svg>`;
 const WORLD_ON = (() => { try { const m = location.search.match(/[?&]world=([01])/); if (m) localStorage.setItem('zw-world', m[1]); return localStorage.getItem('zw-world') === '1'; } catch (e) { return false; } })();
 const LITDIM = { island: [640, 475], island_crystal: [558, 560], island_desert: [556, 560], island_ice: [560, 560], island_jungle: [560, 560], island_lava: [557, 560], island_tech: [551, 560], av0: [489, 900], av1: [350, 900], av2: [528, 900], av3: [373, 900], av4: [376, 900], av5: [440, 900], av6: [420, 900], av7: [530, 900], av8: [490, 900], av9: [384, 900] };
 const LITON = WORLD_ON && !(matchMedia('(hover:none)').matches || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4);
-const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=89`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
+const litHTML = (cls, n) => { const d = LITDIM[n]; if (!LITON || !d) return ''; const st = `aspect-ratio:${d[0]}/${d[1]};--li:url('${new URL(`lz/lit/${n}.webp?v=90`, import.meta.url).href}')`; return `<i class="${cls} lit l" style="${st}"></i><i class="${cls} lit r" style="${st}"></i>`; };
 const CATS = { env: { n: 'Environment', c: '#4be39a', g: 'leaf', k: 'corridor lab hall room environment level forest atrium jungle island tree world terrain interior station bay floor waterfall observatory hub city ruin cave street house village temple' },
   chr: { n: 'Characters & animation', c: '#ff7ab6', g: 'face', k: 'character hero bust head sculpt anatomy animation run cycle rig rigging cloth cape mannequin pose creature face walk villain npc' },
   prp: { n: 'Props & materials', c: '#ffb35c', g: 'cube', k: 'prop jetpack table desk crate weapon gun sword vehicle car gadget robot companion material texture sphere armor armour' },
@@ -55,8 +55,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=89').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=89">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=90').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=90">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -116,6 +116,10 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* the production tree is built from parts (base, trunk, branches, crown, rings) so it can grow taller with the work and stay narrow on phones */
   const TS = PORT ? 0.8 : 1, TB = -360, WT = 130 * TS, RGR = 92 * TS, RB = (PORT ? 230 : 300) * TS;
   let TREE_CY = -900, TREE_TOP = -1800;
+  /* production phase: ideas rest folded on each island; "Open ideas" fans them out and the islands make room */
+  const OPENI = new Set(); let ALLI = false; try { ALLI = sessionStorage.getItem('lz-ideas') === 'all'; JSON.parse(sessionStorage.getItem('lz-open') || '[]').forEach((x) => OPENI.add(x)); } catch (e) { /* ok */ }
+  const isOpen = (c) => ALLI || OPENI.has(c.id), PREVP = {};
+  const saveOpen = () => { try { sessionStorage.setItem('lz-ideas', ALLI ? 'all' : ''); sessionStorage.setItem('lz-open', JSON.stringify([...OPENI])); } catch (e) { /* ok */ } };
   const BR = CK.map((k) => ({ k, x: 0, y: 0, side: 0 }));
   const KIT = {   // measured on the source pictures (pixels of the full-size PNGs)
     trunk: { w: 887, h: 1774, l: 130, r: 755 }, base: { w: 1600, h: 900, stump: [616, 963], top: 6, socket: [760, 615] }, crown: { w: 1254, h: 1254, bot: 1230, l: 347, r: 883, tip: 29 },
@@ -148,12 +152,13 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     let PAIR = 0;
     { const ak = (S.others.find((o) => /Academic Head/.test(o.name || '')) || {}).key, a = L.find((c) => c.id === ak) || L.find((c) => /Academic Head|^Chaitanya Jadkar/i.test(c.name || '')), b = L.find((c) => /^Srija\b/i.test(c.name || ''));
       if (b) { L.splice(L.indexOf(b), 1); if (a) L.splice(L.indexOf(a), 1); L.unshift(...(a ? [b, a] : [b])); PAIR = a ? 2 : 0; } }
-    const per = PORT ? 5 : 4, hw = (c) => (PORT ? 118 : 146) + Math.max(1, Math.ceil(Math.ceil(c.items.length / 2) / per)) * (170 + 44) + 40;
+    const per = PORT ? 5 : 4, hw = (c) => (PORT ? 118 : 146) + (isOpen(c) ? Math.max(1, Math.ceil(Math.ceil(c.items.length / 2) / per)) * (170 + 44) + 40 : 70);
     if (PORT) L.forEach((c, i) => { c.x = i % 2 ? 300 : -300; c.y = 360 + Math.floor(i / 2) * 800; });
     else { const rows = []; let i = 0; if (PAIR) { rows.push(L.slice(0, PAIR)); i = PAIR; } for (; i < L.length; i += 3) rows.push(L.slice(i, i + 3));
       const W0 = rows.map((row) => row.map(hw).reduce((a, h) => a + 2 * h, 0) + (row.length - 1) * 90), Wmax = Math.max(...W0);
       rows.forEach((row, r) => { const H = row.map(hw); let x = PAIR && r === 0 ? -Wmax / 2 : -W0[r] / 2;   // the first pair starts at the far left edge of the map
         row.forEach((c, k) => { x += H[k]; c.x = Math.round(x); c.y = 420 + r * 880; x += H[k] + 90; }); }); }
+    L.forEach((c) => { const p = PREVP[c.id]; c.ax = p ? p[0] : c.x; c.ay = p ? p[1] : c.y; });   // islands glide to their new place
     return L;
   }
   function cardSize(it) { const a = (it.w || 4) / (it.h || 3), w = a > 1.25 ? 170 : a > 0.9 ? 132 : 108; const h = Math.min(170, Math.round(w / a)); return [Math.round(h * a), h]; }
@@ -165,25 +170,26 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     : `<img src="${esc(big ? url(it.path) : thumb(it))}" alt="${esc(it.t)}" draggable="false" loading="lazy" decoding="async">`);
 
   let SEEN = new Set();
-  function clearWorld() { ITEMS.forEach((i) => SEEN.add(i.id)); $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
+  function clearWorld() { CREATORS.forEach((c) => { PREVP[c.id] = [c.ax ?? c.x, c.ay ?? c.y]; }); ITEMS.forEach((i) => SEEN.add(i.id)); $$('.cr,.it,.plate,.islw', world).forEach((e) => e.remove()); ITEMS = []; CK.forEach((k) => { PODS[k] = []; }); }
   function render(keepCam) {
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
     podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
-    if (!keepCam) fitTo(bounds(1));
+    if (!keepCam) fitTo(ALLI ? bounds(1) : treeB());
   }
   function addCreator(c) {
     const el = document.createElement('div'); el.className = 'cr' + (c.star ? ' star' : ''); c.el = el;
     const ka = KEYART[c.name] || (c.items.find((x) => x.kind === 'image') ? thumb(c.items.find((x) => x.kind === 'image')) : '');
-    if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
+    if (ka) { const pl = document.createElement('div'); pl.className = 'plate'; c.pl = pl; pl.style.cssText = `background-image:url('${ka}');transform:translate(${c.x}px,${c.y}px)` + (KEYART[c.name] ? '' : ';filter:blur(6px) saturate(1.2);opacity:.3'); world.insertBefore(pl, world.firstChild.nextSibling); }
     const iw = document.createElement('div'); iw.className = 'islw'; iw.className = 'islw' + (c.av.isle ? ' new' : ''); iw.innerHTML = `<span class="isl"></span><img class="isle" src="assets/lz/${c.av.isle ? 'island_' + c.av.isle : 'island'}.webp" alt="">${litHTML('isle', c.av.isle ? 'island_' + c.av.isle : 'island')}`; world.insertBefore(iw, world.firstChild.nextSibling); c.isl = iw; const ph = (-Math.random() * 7).toFixed(2) + 's'; iw.style.setProperty('--ph', ph); el.style.setProperty('--ph', ph); if (c.av.isle) el.classList.add('onisle');
     const lv = ACK[c.id.slice(1)] && c.id[0] === 'r' ? 1 + ACK[c.id.slice(1)].length : 0;
-    el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div></div>
+    el.innerHTML = `<div class="cr-in"><div class="nplate"><div class="cr-n">${esc(c.name)}</div><div class="cr-p">${esc(c.title || '')}</div><div class="chips">${c.star ? '<span class="chip g">' + ico('star') + 'Spotlight · most loved</span>' : ''}<span class="chip">${c.items.length} idea${c.items.length === 1 ? '' : 's'}</span>${lv ? `<span class="chip g">Level ${lv}</span>` : ''}${c.av.hero ? '' : '<span class="chip">Avatar pending</span>'}</div>${c.items.length ? `<button type="button" class="ideab${isOpen(c) ? ' on' : ''}" data-ideas="${esc(c.id)}" aria-expanded="${isOpen(c)}"><span class="ib-g"></span>${isOpen(c) ? `✕ Fold ideas` : `<i>💡</i> Open ideas <b>${c.items.length}</b>`}</button>` : ''}</div>
       <div class="stand" data-c="${esc(c.id)}" style="--a:${accOf(c.av)}"><span class="aura"></span><span class="aring"></span>${c.av.hero ? `<img class="fig" src="assets/lz/av${c.av.hero}.webp" alt="${esc(c.name)}">${litHTML('fig', 'av' + c.av.hero)}` : `<img class="fig holo" src="assets/lz/av0.webp" alt=""><b class="ini">${esc(initials(c.name))}</b>`}<span class="bub"></span></div></div>`;
     el.querySelector('.stand').addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { greet(c); heroCard(c, el.querySelector('.stand')); } });
     el.querySelector('.stand').addEventListener('pointerleave', () => heroCardOff());
+    el.querySelector('.ideab')?.addEventListener('click', (e) => { e.stopPropagation(); if (moved) return; if (isOpen(c)) { if (ALLI) { ALLI = false; CREATORS.forEach((o) => o !== c && OPENI.add(o.id)); } OPENI.delete(c.id); } else OPENI.add(c.id); saveOpen(); sfx.rise(); render(true); paintIdeasAll(); flyTo(c.x, c.y, Math.min(cam.z, PORT ? 0.45 : 0.6)); });
     world.appendChild(el);
     const SZ = c.items.map((d) => cardSize(d)), per = PORT ? 5 : 4, slots = [];   // ideas stand in columns beside the hero, never over the face
     [-1, 1].forEach((sd) => { const idx = c.items.map((_, i) => i).filter((i) => (i % 2 ? -1 : 1) === sd), cols = [];
@@ -197,7 +203,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       Object.assign(it, { ph: Math.random() * 6.28, fq: 0.5 + Math.random() * 0.4, s: 1, sv: 0, ts: 1, dx: 0, dy: 0, vx: 0, vy: 0, iz: 1, born: SEEN.has(it.id) ? 0 : performance.now() + 300 + ITEMS.length * 40 });
       const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.style.setProperty('--c', CATS[it.cat].c); b.setAttribute('aria-label', `${it.t} by ${c.name}`);
       b.innerHTML = `<span class="rip"></span><span class="card" style="width:${it.cw}px;height:${it.ch}px">${mediaHTML(it)}<span class="sh" style="animation-delay:${(-Math.random() * 8).toFixed(1)}s"></span><span class="bdg"></span><span class="qr"><i data-q="1" title="Love it">${ico('heart')}</i><i data-q="2" title="Maybe">${ico('wave')}</i><i data-q="3" title="Not for us">${ico('nope')}</i></span><span class="cap">${esc(it.t)}<small>${CODE[it.id] ? esc(CODE[it.id]) + ' · ' : ''}${esc(CATS[it.cat].n)} · ${esc(it.src)}</small></span></span>`;
-      b.style.transform = `translate(${c.x}px,${c.y}px) scale(.01)`; it.el = b; world.appendChild(b); ITEMS.push(it); wireItem(it); paintCard(it);
+      b.style.transform = `translate(${c.x}px,${c.y}px) scale(.01)`; it.el = b; it.tuck = !isOpen(c); if (it.tuck) b.classList.add('tuck'); else if (OPENI.has(c.id) || ALLI) it.born = performance.now() + 60 + i * 45; world.appendChild(b); ITEMS.push(it); wireItem(it); paintCard(it);
     });
   }
   function wireItem(it) {
@@ -308,6 +314,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   function layoutPods(k) { PODS[k].forEach((p, j) => { const q = podPos(k, j); p.q = q; p.el.style.transform = `translate(${q.x}px,${q.y}px)`; }); }
   const assetThumb = (a) => (a.th ? url(a.th) : (ITEMS.find((x) => x.id === a.idea) ? thumb(ITEMS.find((x) => x.id === a.idea)) : ''));
   const shortName = (a) => String(a.name || '').replace(/^[A-Z]\d{3}_?/, '').replace(/_/g, ' ');
+  const LEADS = ['P024', 'L001'];   // one-owner lead jobs: the material library and the room lighting
+  function leadRibbon() {
+    let b = $('#leadJob'); const open = ASSETS.filter((a) => LEADS.includes(a.id) && !(a.team || []).length);
+    if (!open.length || CAP === 'viewer') { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'leadJob'; b.type = 'button'; b.className = 'hud leadjob'; R.appendChild(b);
+      b.addEventListener('click', () => { const a = ASSETS.find((x) => LEADS.includes(x.id) && !(x.team || []).length); if (a) assetPanel(a); }); }
+    b.innerHTML = `<span class="lj-s">⭐</span><span><b>Lead job${open.length > 1 ? 's' : ''} open</b><small>${open.map((a) => esc(a.id + ' ' + shortName(a))).join(' · ')}</small><em>${open.some((a) => a.id === 'P024') ? 'Everyone who models will need materials. One of you leads them: ask for it.' : 'One owner lights every room. Ask for it.'}</em></span>`;
+  }
   function phStrip(a) {   // one coloured bar per phase: how far it is and who holds it
     const P = phasesOf(a); if (!P.length) return ''; const ss = stepState(a), cm = claimMap(a);
     return `<span class="phb">${P.map((p) => { const st = phSteps(a, p), dn = st.filter((x) => (ss[x] || {}).status === 'done').length, who = [...new Set(st.map((x) => cm[x]?.name).filter(Boolean))].map(first);
@@ -316,7 +330,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   function addPod(a, fromIt) {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'pod'; el.dataset.aid = a.id; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
     const team = (a.team || []).slice(0, 2);
-    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${phStrip(a)}${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : (a.interest || []).length ? `<span class="want" title="Wants to build it: ${esc((a.interest || []).map((x) => first(x.name || '')).join(', '))}">🙋 ${(a.interest || []).length} want${(a.interest || []).length === 1 ? 's' : ''} it</span>` : '<span class="open">open</span>'}`;
+    el.innerHTML = `<span class="pod-i"><span class="pimg" style="background-image:url('${esc(assetThumb(a))}')"></span><b>${esc(a.id)}</b><small>${esc(shortName(a))}</small>${phStrip(a)}${a.due ? `<em>⏱ ${esc(fmtD(a.due))}</em>` : ''}</span>${team.map((m, i) => `<img class="grd g${i}" src="assets/lz/av${m.hero || 0}.webp" alt="${esc(m.name)}" title="${esc(m.name)}">`).join('')}${(a.team || []).length ? '' : (a.interest || []).length ? `<span class="want" title="Wants to build it: ${esc((a.interest || []).map((x) => first(x.name || '')).join(', '))}">🙋 ${(a.interest || []).length} want${(a.interest || []).length === 1 ? 's' : ''} it</span>` : LEADS.includes(a.id) ? '<span class="open lead">⭐ Lead job</span>' : '<span class="open">open</span>'}`;
     el.onclick = () => assetPanel(a);
     const pod = { a, el }; PODS[a.cat].push(pod); world.appendChild(el); layoutPods(a.cat);
     const q = pod.q;
@@ -326,7 +340,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     setTimeout(() => { el.classList.remove('fly'); el.style.transform = `translate(${q.x}px,${q.y}px)`; }, 1300);
     flyTo((fromIt.x + q.x) / 2, (fromIt.y + q.y) / 2, Math.min(cam.z, PORT ? 0.3 : 0.4));
   }
-  function podsFromAssets(flyFrom) {
+  function podsFromAssets(flyFrom) { try { leadRibbon(); } catch (e) { /* ok */ }
     $$('.pod', world).forEach((e) => e.remove()); CK.forEach((k) => { PODS[k] = []; });
     const L = [...ASSETS]; if (PV) ITEMS.filter((it) => it.ok && !L.some((a) => a.idea === it.id)).forEach((it) => L.push({ id: 'NEW', idea: it.id, name: it.t, cat: it.cat, team: [], interest: [], sp: null, preview: 1 }));
     const cnt = {}; L.forEach((a) => { cnt[a.cat] = (cnt[a.cat] || 0) + 1; }); const sig = JSON.stringify(cnt); if (sig !== drawTree.sig) { drawTree.sig = sig; drawTree(cnt); }
@@ -492,6 +506,16 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       const b = e.target.closest('#ruGo'); if (b) { b.disabled = true; const { data } = await rpc('prod_lz_rules', { p_event: event.id, p_ack: 1 }); if (!data?.ok) { b.disabled = false; return toast('Could not save. Try again.'); } RULES = data; sfx.love(); toast('Welcome to the studio. Let\'s build this game.'); d.remove(); } });
     d.addEventListener('change', (e) => { if (e.target.id === 'ruOk') d.querySelector('#ruGo').disabled = !e.target.checked; });
   }
+  function paintIdeasAll() {   // one switch for every island's ideas
+    let b = $('#ideasAll'); if (!b) { b = document.createElement('button'); b.id = 'ideasAll'; b.type = 'button'; b.className = 'hud ideasall'; R.appendChild(b);
+      b.addEventListener('click', () => { ALLI = !ALLI; if (!ALLI) OPENI.clear(); saveOpen(); sfx.rise(); render(true); paintIdeasAll(); if (ALLI) fitTo(bounds(1)); else fitTo(treeB()); }); }
+    const n = CREATORS.filter((c) => c.items.length).length, any = ALLI || CREATORS.some((c) => OPENI.has(c.id));
+    b.innerHTML = `<span class="ia-i">💡</span><span><b>${ALLI ? 'Fold all ideas' : 'Show all ideas'}</b><small>${ALLI ? 'Back to the production view' : any ? 'Some islands are open' : `${n} islands · tap 💡 on an island to open one`}</small></span>`; b.setAttribute('aria-pressed', String(ALLI));
+  }
+  function treeB() {   // the production tree: branches and every asset tile
+    const xs = [], ys = []; BR.forEach((b) => { xs.push(b.x); ys.push(b.y - 300); }); CK.forEach((k) => (PODS[k] || []).forEach((p) => { if (p.q) { xs.push(p.q.x); ys.push(p.q.y); } }));
+    if (!xs.length) return bounds(); return { x0: Math.min(...xs) - 160, x1: Math.max(...xs) + 160, y0: Math.min(...ys) - 140, y1: Math.max(...ys) + 160 };
+  }
   function sayPanel() {   // admins fix how each name is spoken in the hellos (stored, used on every device)
     const d = document.createElement('div'); d.className = 'rqp';
     d.innerHTML = `<div><h3>How names are spoken</h3><p class="hello-s">Type the name the way it sounds (for example <b>Shree-ja</b>), press ▶ to hear it, then Save. Every hello uses it.</p>${S.roster.map((r) => `<div class="rqr"><div><b>${esc(r.name)}</b><input data-sa="${r.id}" value="${esc(SAYAS['r' + r.id] || '')}" placeholder="${esc(r.name.split(' ')[0])}" maxlength="60" style="margin-top:4px"></div><div class="row"><button class="btn" data-tt="${r.id}" aria-label="Hear it">▶</button><button class="btn pri" data-sv="${r.id}">Save</button></div></div>`).join('')}<div class="row" style="justify-content:flex-end"><button class="btn" data-x>Close</button></div></div>`;
@@ -524,12 +548,12 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const r = el.getBoundingClientRect(), W = 270; RT.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px'; RT.style.top = Math.max(150, r.top - 118) + 'px'; RT.classList.add('on');
   }
   const canDl = () => CAP !== 'viewer' && !PV;
-  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=89').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
+  const ost = (o = {}) => { seen('ost'); return import('./ost.js?v=90').then((m) => m.open({ canDownload: canDl(), rpc: (f, a) => rpc(f, a), ...o })); };
   const slug = (t) => String(t || '').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '_').slice(0, 48) || 'file';
   async function bulk(btn, name, files) {
     if (!files.length) return toast('Nothing to download here yet.');
     const t = btn.textContent; btn.disabled = true;
-    try { const m = await import('./ost.js?v=89'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
+    try { const m = await import('./ost.js?v=90'); const r = await m.zipDownload(name, files, (i, n, ph) => { btn.textContent = ph ? 'Zipping…' : `Collecting ${Math.min(i + 1, n)} of ${n}…`; }); toast(`${r.ok} file${r.ok === 1 ? '' : 's'} downloaded as one zip${r.miss ? ` · ${r.miss} on Google Drive are listed inside` : ''}.`); }
     catch (e) { toast('The download failed. Check the connection and try again.'); }
     btn.disabled = false; btn.textContent = t;
   }
@@ -715,7 +739,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       <div class="apcols two"><div><p class="ah">Students · ranked by loves on their ideas and stories</p><div class="btbl">${P.map((p) => `<div class="brow ${p.joined ? '' : 'off'}"><em class="bk">${p.joined ? P.indexOf(p) + 1 : '–'}</em><img src="assets/lz/avp${p.hero || 0}.webp" alt=""><div><b>${esc(p.name)}</b><small>${p.joined ? `${p.hero ? esc(HEROES[p.hero - 1][1]) : 'no hero yet'} · ${p.paths} paths${p.island ? ' · ' + esc(ISL[p.island]?.[0] || '') + ' island' : ''}${p.hello ? ' · own hello' : ''}${p.check ? ` · hero check: ${p.check === 'kept' ? 'kept' : 'changed'}${p.check === 'changed' && p.hero_before && p.hero_before !== p.hero ? ' (was ' + esc(HEROES[p.hero_before - 1][1]) + ')' : ''}` : ''}` : 'not joined yet'}</small></div><span title="Ideas dropped">💡 ${p.ideas}</span><span title="Ideas they reacted to">♥ ${p.reacted}/${Math.max(0, tot - p.ideas)}</span><span title="Stories told">🔥 ${p.stories}</span></div>`).join('')}</div></div>
       <div><p class="ah">Waiting for approval · most loved first</p><div class="alist">${wait.slice(0, 30).map((it) => `<button class="arow" data-it="${esc(it.id)}"><span class="apimg sm" style="background-image:url('${esc(thumb(it))}')"></span><span class="ainf"><b>${esc(CODE[it.id] || '')} · ${esc(it.t)}</b><small>${esc(it.who.name)} · ${esc(CATS[it.cat].n)}</small></span><span class="votes"><i style="color:var(--love)">♥ ${it.love}</i> <i>〜 ${it.may}</i> <i>⊘ ${it.no}</i></span></button>`).join('') || '<p class="hello-s">Nothing waiting.</p>'}</div></div></div><div class="mbx" id="mbx"></div></div>`;
     R.appendChild(d); mailBox(d);
-    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const mk = e.target.closest('[data-mk]'); if (mk) { if (!mk.disabled) mailBox(d, { [mk.dataset.mk]: !mk.classList.contains('on') }); return; } if (e.target.closest('[data-cf]')) { d.remove(); openCF(); return; } const r = e.target.closest('[data-it]'); if (r) { d.remove(); const it = ITEMS.find((x) => String(x.id) === r.dataset.it); if (it) { flyTo(it.bx, it.by, PORT ? 0.7 : 0.9); setFocus(it); } } });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.remove(); const mk = e.target.closest('[data-mk]'); if (mk) { if (!mk.disabled) mailBox(d, { [mk.dataset.mk]: !mk.classList.contains('on') }); return; } if (e.target.closest('[data-cf]')) { d.remove(); openCF(); return; } const r = e.target.closest('[data-it]'); if (r) { d.remove(); let it = ITEMS.find((x) => String(x.id) === r.dataset.it); if (it && it.tuck) { OPENI.add(it.who.id); saveOpen(); render(true); paintIdeasAll(); it = ITEMS.find((x) => String(x.id) === r.dataset.it); } if (it) { flyTo(it.bx, it.by, PORT ? 0.7 : 0.9); setFocus(it); } } });
   }
   const MK = [['welcome', 'Welcome', 'Approved but not on the map yet · once'], ['assign', 'New mission', 'The moment an asset is assigned'], ['deadline', 'Deadline set', 'When a deadline is set or moved'], ['remind', 'Reminders', '2 days before and on the day · 9 am'],
     ['celebrate', 'Celebrations', 'Idea greenlit, story locked, idea loved by 3+'], ['digest', 'Monday briefing', 'Every Monday · 9 am'], ['nudge', 'React nudge', 'Polite · max every 4 days · 3+ ideas waiting'],
@@ -841,7 +865,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   }
   function liveText() { const L = LIVE(); if (!L.length) return ''; const x = L[LIVEI % L.length]; return `${ago(x.at)} · ${x.t}`; }
   function liveSpin() { clearInterval(liveT); liveT = setInterval(() => { if (!alive) return clearInterval(liveT); const el = $('#mhud .lvm'); if (!el || document.hidden) return; LIVEI++; el.classList.remove('in'); void el.offsetWidth; el.textContent = liveText(); el.classList.add('in'); }, 4500); }
-  function liveGo(x) { if (!x) return; if (x.go[0] === 'ost') return ost(); if (x.go[0] === 'idea') { const it = ITEMS.find((i) => i.id === x.go[1]); if (it) { flyTo(it.bx, it.by, Math.max(0.8, cam.z)); setFocus(it); setTimeout(() => { if (alive) openView(it); }, 650); } return; } if (x.go[0] === 'who') { const c = CREATORS.find((y) => y.name === x.go[1]); if (c) flyTo(c.x, c.y, Math.max(0.55, cam.z)); return; } if (x.go[0] === 'story') { openCF(); return; } if (x.go[0] === 'asset') { const a = ASSETS.find((y) => y.id === x.go[1]); if (a) assetPanel(a); } }
+  function liveGo(x) { if (!x) return; if (x.go[0] === 'ost') return ost(); if (x.go[0] === 'idea') { let it = ITEMS.find((i) => i.id === x.go[1]); if (it && it.tuck) { OPENI.add(it.who.id); saveOpen(); render(true); paintIdeasAll(); it = ITEMS.find((i) => i.id === x.go[1]); } if (it) { flyTo(it.bx, it.by, Math.max(0.8, cam.z)); setFocus(it); setTimeout(() => { if (alive) openView(it); }, 650); } return; } if (x.go[0] === 'who') { const c = CREATORS.find((y) => y.name === x.go[1]); if (c) flyTo(c.x, c.y, Math.max(0.55, cam.z)); return; } if (x.go[0] === 'story') { openCF(); return; } if (x.go[0] === 'asset') { const a = ASSETS.find((y) => y.id === x.go[1]); if (a) assetPanel(a); } }
   let LVL = null, lvlT = 0;
   function dock() {   // docked on the right: always there, collapsible, scrollable
     if (!alive || !R) return;
@@ -1031,7 +1055,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const low = CK.slice().sort((a, b) => cnt[a] - cnt[b]).slice(0, 2).map((k) => CATS[k].n);
     const todo = ITEMS.filter((i) => !i.mine && !i.my).length, base = [['all', 'All ideas'], ...(CAP === 'viewer' ? [] : [['todo', `♥ Not reacted yet ${todo}`]]), ['fav', 'Batch favourites'], ['ok', 'In production'], ['vid', 'Videos'], ['mine', 'Mine']];
     const curL = (base.find((x) => x[0] === FILTER) || [0, CATS[FILTER]?.n || 'All ideas'])[1];
-    $('#chips').innerHTML = `<button class="fbtn" data-ff title="Filter the ideas or the production"><b><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Filter</b><span class="fsep"></span><span class="fval">Showing: <em>${esc(String(curL).replace(/\s\d+$/, ''))}</em> ▾</span></button>` + base.map(([k, l]) => `<button data-f="${k}" aria-pressed="${FILTER === k}">${l}</button>`).join('') + CK.map((k) => `<button data-f="${k}" aria-pressed="${FILTER === k}" style="--c:${CATS[k].c}"><i></i>${esc(CATS[k].n)} ${cnt[k]}</button>`).join('') + `<button class="radar" tabindex="-1">Needs ideas: ${esc(low.join(', '))}</button>`;
+    $('#chips').innerHTML = `<button class="fbtn" data-ff title="Filter the ideas or the production"><b><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Filter</b><span class="fsep"></span><span class="fval">Showing: <em>${esc(String(curL).replace(/\s\d+$/, ''))}</em> ▾</span></button>` + base.map(([k, l]) => `<button data-f="${k}" aria-pressed="${FILTER === k}">${l}</button>`).join('') + CK.map((k) => `<button data-f="${k}" aria-pressed="${FILTER === k}" style="--c:${CATS[k].c}"><i></i>${esc(CATS[k].n)} ${cnt[k]}</button>`).join('') + `<button class="radar" tabindex="-1">Needs ideas: ${esc(low.join(', '))}</button>`; paintIdeasAll();
   }
   $('#chips').addEventListener('click', (e) => { if (e.target.closest('[data-ff]')) { $('#chips').classList.toggle('open'); return; } const b = e.target.closest('[data-f]'); if (!b) return; FILTER = b.dataset.f; chips(); applyFilter(); if (TOUCH) $('#chips').classList.remove('open'); });
   $('#chips').addEventListener('pointerleave', () => { if (!TOUCH) $('#chips').classList.remove('open'); });
@@ -1047,7 +1071,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   function zoomAt(f, cx, cy) { const z = Math.min(2.4, Math.max(0.1, tgt.z * f)), k = z / tgt.z, ox = cx - innerWidth / 2, oy = cy - innerHeight / 2; tgt = { x: ox - (ox - tgt.x) * k, y: oy - (oy - tgt.y) * k, z }; }
   stage.addEventListener('wheel', (e) => { e.preventDefault(); const t = e.target.closest('.it'), it = t && ITEMS.find((x) => x.el === t);
     if (it && it.hv) { it.iz = Math.min(5, Math.max(1, it.iz * Math.exp(-e.deltaY * 0.002))); const m = it.el.querySelector('img,video'); if (m) m.style.transform = `scale(${it.iz.toFixed(3)})`; return; }
-    if (!e.ctrlKey && e.deltaMode === 0 && (Math.abs(e.deltaX) > 0.5 || !Number.isInteger(e.deltaY) || Math.abs(e.deltaY) < 40)) { tgt.x -= e.deltaX; tgt.y -= e.deltaY; cam.x -= e.deltaX; cam.y -= e.deltaY; return; }   // trackpad scroll moves the map
+    if (!e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY) + 1) { tgt.x -= e.deltaX; tgt.y -= e.deltaY; cam.x -= e.deltaX; cam.y -= e.deltaY; return; }   // sideways trackpad swipe pans; every mouse wheel zooms, on every PC
     zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
   const ptr = new Map(); let last = null, pinch = 0;
   const mouse = { x: innerWidth / 2, y: innerHeight / 2, on: 0 };
@@ -1064,7 +1088,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   /* ---------- living loop ---------- */
   let px = 0, py = 0;
   let WORLD = null, WORLD_SUN = 9;
-  if (WORLD_ON) import('./world.js?v=89').then(({ createWorld, PLACES }) => {
+  if (WORLD_ON) import('./world.js?v=90').then(({ createWorld, PLACES }) => {
     if (!alive) return; const cv = document.createElement('canvas'); cv.id = 'zgl'; cv.setAttribute('aria-hidden', 'true'); $('#bg').after(cv);
     WORLD = createWorld(cv, { ...PLACES.map, arrive: true, input: () => ({ px, py, ox: cam.x * 0.02, oy: cam.y * 0.02 }), paused: () => !!R.querySelector('#cfo:not(.out)'),
       onReady: () => host.classList.add('gl'), onFail: () => host.classList.remove('gl'),
@@ -1084,7 +1108,8 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     const wt = `translate(${cam.x.toFixed(1)}px,${cam.y.toFixed(1)}px) scale(${cam.z.toFixed(4)})`; if (wt !== wT) { world.style.transform = wt; wT = wt; }
     if (FLAMEDRAW) FLAMEDRAW(T, 0.62 + Math.min(5, STORIES.length) * 0.06 + Math.sin(T * 7) * 0.015);
     world.classList.toggle('far', cam.z < 0.38);
-    const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { const tr = `translate(${c.x}px,${c.y}px) scale(${inv.toFixed(3)})`; if (c._t !== tr) { c._t = tr; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; } });
+    const inv = Math.min(PORT ? 1.5 : 2.2, Math.max(1, 0.62 / cam.z)); CREATORS.forEach((c) => { c.ax += (c.x - c.ax) * 0.09; c.ay += (c.y - c.ay) * 0.09; if (Math.abs(c.x - c.ax) < 0.5) c.ax = c.x; if (Math.abs(c.y - c.ay) < 0.5) c.ay = c.y;
+      const tr = `translate(${c.ax.toFixed(1)}px,${c.ay.toFixed(1)}px) scale(${inv.toFixed(3)})`; if (c._t !== tr) { c._t = tr; c.el.style.transform = tr; if (c.isl) c.isl.style.transform = tr; if (c.pl) c.pl.style.transform = `translate(${c.ax.toFixed(1)}px,${c.ay.toFixed(1)}px)`; } });
     if (CFCALL) CFCALL.el.style.transform = `translate(${CFCALL.x}px,${CFCALL.y}px) translate(-50%,-100%) scale(${Math.min(1.7, Math.max(0.5, 0.7 / cam.z)).toFixed(3)})`;
     const linv = Math.min(2.2, Math.max(0.3, 0.9 / cam.z)); BR.forEach((b) => { b.el.style.transform = `translate(${b.x}px,${b.y + RGR + 6}px) translate(-50%,0) scale(${linv.toFixed(3)})`; });
     if (!LINV0 || Math.abs(linv - LINV0) / LINV0 > 0.06) { LINV0 = linv; let ch = false; BR.forEach((b) => { if (!b.side || !b.el) return; const w = (b.el.offsetWidth || 0) / 2 * linv; if (Math.abs((LHW[b.k] || 0) - w) > 4) { LHW[b.k] = w; ch = true; } }); if (ch) CK.forEach((k) => { if (PODS[k] && PODS[k].length) layoutPods(k); }); }
@@ -1095,14 +1120,15 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     if (!LG || !LG.isConnected) { lnk = R.getElementById('lnk'); if (lnk) { lnk.innerHTML = '<g></g><g></g>'; LG = lnk.firstChild; LS = lnk.lastChild; LI = null; } }
     if (LG && LI !== ITEMS) { LG.textContent = ''; ITEMS.forEach((it) => { it.pe = document.createElementNS('http://www.w3.org/2000/svg', 'path'); it.pe.setAttribute('class', 'dots'); it.pe.setAttribute('stroke', CATS[it.cat].c); LG.appendChild(it.pe); it._d = ''; }); LI = ITEMS; }
     ITEMS.forEach((it) => {
-      const age = Math.min(1, Math.max(0, (now - it.born) / 900)), e = 1 - Math.pow(1 - age, 3);
+      if (it.tuck) { if (it.pe && it._d !== '0') { it._d = '0'; it.pe.setAttribute('opacity', '0'); } return; }
+      const age = Math.min(1, Math.max(0, (now - it.born) / 900)), e = 1 - Math.pow(1 - age, 3), gx = it.who.ax - it.who.x, gy = it.who.ay - it.who.y;
       let fx = 0, fy = 0; if (mouse.on && !RM && !it.hv) { const ddx = it.bx + it.dx - mwx, ddy = it.by + it.dy - mwy, dd = Math.hypot(ddx, ddy); if (dd < RR && dd > 1) { const f = (1 - dd / RR) * 800; fx = ddx / dd * f; fy = ddy / dd * f; } }
       it.vx += (fx - it.dx * 38 - it.vx * 5.5) * dt; it.vy += (fy - it.dy * 38 - it.vy * 5.5) * dt; it.dx += it.vx * dt; it.dy += it.vy * dt;
       it.sv += ((it.ts - it.s) * 160 - it.sv * 10) * dt; it.s += it.sv * dt;
       const fl = RM || it.hv ? 0 : LITE ? 0.6 : 1, ox = Math.sin(T * it.fq + it.ph) * 5 * fl, oy = Math.cos(T * it.fq * 0.8 + it.ph) * 6 * fl, rot = Math.sin(T * it.fq * 0.7 + it.ph) * 1.2 * fl;
-      const x = it.who.x + (it.bx + it.dx + ox - it.who.x) * e, y = it.who.y + (it.by + it.dy + oy - it.who.y) * e; it.x = x; it.y = y;
+      const x = it.who.ax + (it.bx + it.dx + ox - it.who.x) * e, y = it.who.ay + (it.by + it.dy + oy - it.who.y) * e; it.x = x; it.y = y;
       const tr = `translate(${(x - it.cw / 2).toFixed(1)}px,${(y - it.ch / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${(Math.max(0.01, e) * it.s).toFixed(3)})`; if (it._t !== tr) { it._t = tr; it.el.style.transform = tr; }
-      const c = it.who; const sx0 = c.x + Math.sign(x - c.x || 1) * 62, sy0 = c.y + 78, d = `M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}|${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}`; if (it.pe && it._d !== d) { it._d = d; const k = d.indexOf('|'); it.pe.setAttribute('d', d.slice(0, k)); it.pe.setAttribute('opacity', d.slice(k + 1)); }
+      const c = it.who; const sx0 = c.ax + Math.sign(x - c.ax || 1) * 62, sy0 = c.ay + 78, d = `M${sx0},${sy0} Q${((sx0 + x) / 2).toFixed(0)},${((sy0 + y) / 2 + 30).toFixed(0)} ${x.toFixed(0)},${y.toFixed(0)}|${(e * (it.dim ? 0.12 : 0.75)).toFixed(2)}`; if (it.pe && it._d !== d) { it._d = d; const k = d.indexOf('|'); it.pe.setAttribute('d', d.slice(0, k)); it.pe.setAttribute('opacity', d.slice(k + 1)); }
     });
     let L = ''; if (FOCUS && !FOCUS.dim) ITEMS.forEach((o) => { if (o !== FOCUS && o.cat === FOCUS.cat && !o.dim) L += `<path class="sim" d="M${FOCUS.x.toFixed(0)},${FOCUS.y.toFixed(0)} L${o.x.toFixed(0)},${o.y.toFixed(0)}" stroke="${CATS[o.cat].c}" opacity=".5"/>`; });
     if (LS && L !== simK) { simK = L; LS.innerHTML = L; }
@@ -1295,14 +1321,14 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   }
   function reqPanel() {
     const d = document.createElement('div'); d.className = 'rqp';
-    const paint = () => { d.innerHTML = `<div><h3>Waiting for you · ${RQ.length}</h3>${RQ.map((r) => `<div class="rqr" data-id="${r.id}"><div><b>${esc(r.name || r.email)}</b><small>${esc(r.email)}</small><small>Wants ${esc(r.role)} access to ${esc(r.event_name || 'a production')}${r.note ? ' · “' + esc(r.note) + '”' : ''}</small></div><div class="row"><button class="btn ok" data-act="approve">Approve</button><button class="btn" data-act="reject">Reject</button><button class="btn" data-act="ignore">Ignore</button></div></div>`).join('') || '<p class="hello-s">All clear. Nobody is waiting.</p>'}<div style="display:flex;justify-content:flex-end;padding:0;background:none;box-shadow:none;width:auto"><button class="btn" data-x>Close</button></div></div>`; };
+    const paint = () => { d.innerHTML = `<div><h3>Waiting for you · ${RQ.length}</h3>${RQ.map((r) => `<div class="rqr" data-id="${r.id}"><div><b>${esc(r.name || r.email)}</b><small>${esc(r.email)}</small><small>Wants ${esc(r.role)} access to ${esc(r.event_name || 'a production')}${r.note ? ' · “' + esc(r.note) + '”' : ''}</small></div><div class="row"><select class="dsel" aria-label="Decision">${[['approve_student', 'Approve as Student'], ['approve_faculty', 'Approve as Faculty'], ['approve_viewer', 'Approve as Viewer (look only)'], ['reject', 'Reject'], ['ignore', 'Ignore']].map(([v, l]) => `<option value="${v}"${v === (/faculty/i.test(r.role || '') ? 'approve_faculty' : 'approve_student') ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn ok" data-act="go">Confirm</button></div></div>`).join('') || '<p class="hello-s">All clear. Nobody is waiting.</p>'}<div style="display:flex;justify-content:flex-end;padding:0;background:none;box-shadow:none;width:auto"><button class="btn" data-x>Close</button></div></div>`; };
     paint(); R.appendChild(d);
     d.addEventListener('click', async (e) => {
       if (e.target === d || e.target.closest('[data-x]')) { d.remove(); return; }
-      const b = e.target.closest('[data-act]'); if (!b) return; const row = b.closest('[data-id]'); $$('button', row).forEach((x) => { x.disabled = true; });
-      const { data, error } = await rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: b.dataset.act });
-      if (error || !data?.ok) { toast(data?.error || 'Something went wrong. Please try again.'); $$('button', row).forEach((x) => { x.disabled = false; }); return; }
-      if (b.dataset.act === 'approve') sfx.rise(); toast(b.dataset.act === 'approve' ? 'Approved. They can open it now.' : b.dataset.act === 'reject' ? 'Rejected.' : 'Ignored.');
+      const b = e.target.closest('[data-act]'); if (!b) return; const row = b.closest('[data-id]'), act = row.querySelector('.dsel')?.value || 'ignore'; $$('button,select', row).forEach((x) => { x.disabled = true; });
+      const { data, error } = await rpc('prod_admin_decide', { p_id: +row.dataset.id, p_decision: act });
+      if (error || !data?.ok) { toast(data?.error || 'Something went wrong. Please try again.'); $$('button,select', row).forEach((x) => { x.disabled = false; }); return; }
+      if (act.startsWith('approve')) sfx.rise(); toast({ approve_student: 'Approved as a student.', approve_faculty: 'Approved as faculty.', approve_viewer: 'Approved as a viewer: look only.', reject: 'Rejected.' }[act] || 'Ignored.');
       RQ = RQ.filter((r) => String(r.id) !== row.dataset.id); paint(); $('#lzReq').hidden = !RQ.length; $('#lzReqN').textContent = RQ.length;
     });
   }
@@ -1352,7 +1378,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
   try { const { data: { session } } = await sb.auth.getSession(); GN = session?.user?.user_metadata?.full_name || ''; } catch (e) { /* ok */ }
   render.sig = ''; await refresh(false);
   flyTo(0, TREE_CY + 200, PORT ? 0.3 : 0.4); cam = { ...tgt };
-  setTimeout(() => { const s = CREATORS.find((c) => c.star) || CREATORS[0]; if (s && PORT) flyTo(s.x, s.y + 40, 0.5); else fitTo(bounds(1)); }, 900);
+  setTimeout(() => { fitTo(ALLI ? bounds(1) : treeB()); }, 900);   // we are in production now: open on the tree
   $('#lzload').classList.add('off');
   hudLoad(); setInterval(() => { if (alive) hudLoad(); }, 300000);
   if (!S.me && CAP === 'student') openAvatar(); else setTimeout(() => rulesCard(false), 2500);   // only students meet the hero screen on arrival; staff go straight in (My avatar stays optional)
