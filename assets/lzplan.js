@@ -59,21 +59,28 @@ const BEATS = [
   ['21', 'SEA OF DOMES', 'OUT', 'REAL. He bursts out into a windy desert full of domes. Credits roll as he walks toward the far signal.', 1],
 ];
 // rough prop placement inside rooms (plan pixels, height in metres, y = height above the floor)
-const PROPS = [
+const PROPS = [   // wake-up room, placed from the approved room look (B-4 Recovery Cell 01) and the pod layout
   { z: 'R1', id: 'P020', n: 'Sleeping Pod (head to the wall)', r: [188, 1003, 214, 1038], h: 1.3, c: 0x7fe8ff },
-  { z: 'R1', id: 'P021', n: 'Bedside Console', r: [217, 1022, 227, 1036], h: 1.0 },
-  { z: 'R1', id: 'P001', n: 'Vitals Monitor', r: [186, 984, 189, 999], y: 1.3, h: 0.6 },
-  { z: 'R1', id: 'E008', n: 'Sliding Door (exit)', r: [251, 953, 259, 979], h: 2.6, c: 0xff5a4a },
-  { z: 'R1', id: 'E009', n: 'Door Access Panel', r: [248, 982, 251, 986], y: 1.1, h: 0.35, c: 0xff5a4a },
-  { z: 'R1', id: 'P014', n: 'Wall Screen (EVACUATE)', r: [208, 945, 234, 948], y: 1.5, h: 0.8, c: 0xff5a4a },
-  { z: 'R1', id: 'P003', n: 'Desk', r: [193, 949, 212, 958], h: 0.75 },
-  { z: 'R1', id: 'P004', n: 'Chair', r: [199, 960, 206, 967], h: 0.9 },
-  { z: 'R1', id: 'P010', n: 'Computer Monitor', r: [197, 950, 208, 952], y: 0.75, h: 0.45 },
-  { z: 'R1', id: 'P005', n: 'Cupboard', r: [186, 961, 191, 980], h: 2.0 },
-  { z: 'R1', id: 'P007', n: 'Lab Counter', r: [222, 948, 245, 956], h: 0.95 },
-  { z: 'R1', id: 'P012', n: 'Microscope', r: [226, 949, 231, 954], y: 0.95, h: 0.4 },
+  { z: 'R1', id: 'P021', n: 'Bedside Console', r: [216, 1022, 226, 1036], h: 1.0 },
+  { z: 'R1', id: 'P001', n: 'Vitals Monitor', r: [187, 984, 197, 1000], h: 1.5 },
+  { z: 'R1', id: 'P014', n: 'Wall Screen (EVACUATE)', r: [185, 960, 187, 980], y: 1.5, h: 0.8, c: 0xff5a4a },
+  { z: 'R1', id: 'P007', n: 'Lab Counter', r: [188, 947, 216, 953], h: 0.95 },
+  { z: 'R1', id: 'P013', n: 'Lab Analyser', r: [191, 948, 197, 952], y: 0.95, h: 0.35 },
+  { z: 'R1', id: 'P017', n: 'Containers', r: [204, 947, 212, 951], y: 0.95, h: 0.3 },
+  { z: 'R1', id: 'P008', n: 'Wall Shelves', r: [199, 945, 215, 948], y: 1.25, h: 0.35 },
+  { z: 'R1', id: 'P006', n: 'Overhead Cabinets', r: [188, 945, 214, 949], y: 1.75, h: 0.7 },
+  { z: 'R1', id: 'P022', n: 'Medical Dispenser Kiosk', r: [213, 956, 221, 963], h: 1.5 },
+  { z: 'R1', id: 'P005', n: 'Tall Locker', r: [219, 946, 232, 953], h: 2.1 },
+  { z: 'R1', id: 'P009', n: 'Softboard', r: [236, 945, 250, 946], y: 1.3, h: 0.9 },
+  { z: 'R1', id: 'P003', n: 'Desk', r: [233, 947, 252, 955], h: 0.75 },
+  { z: 'R1', id: 'P010', n: 'Computer Monitor', r: [238, 948, 246, 950], y: 0.75, h: 0.45 },
+  { z: 'R1', id: 'P019', n: 'Hydroponic Planter', r: [234, 948, 237, 951], y: 0.75, h: 0.45, c: 0x4be39a },
+  { z: 'R1', id: 'P016', n: 'Folders', r: [247, 948, 251, 951], y: 0.75, h: 0.3 },
+  { z: 'R1', id: 'P004', n: 'Chair', r: [240, 958, 247, 965], h: 0.9 },
+  { z: 'R1', id: 'E008', n: 'Sliding Door (exit)', r: [251, 959, 259, 984], h: 2.6, c: 0xff5a4a },
+  { z: 'R1', id: 'E009', n: 'Door Access Panel', r: [248, 986, 251, 990], y: 1.1, h: 0.35, c: 0xff5a4a },
 ];
-const ROUTE = [[218, 1015], [238, 985], [255, 966], [282, 958], [282, 925], [270, 860], [170, 840], [132, 898], [75, 770], [45, 772], [75, 770], [101, 662], [172, 591], [270, 568], [340, 585], [452, 690], [482, 679], [452, 690], [340, 585], [340, 470], [268, 470], [340, 460], [440, 450], [575, 450], [700, 450], [805, 465], [920, 465]];   // same order as plan 1.01
+const ROUTE = [[218, 1015], [238, 990], [255, 971], [282, 968], [282, 925], [270, 860], [170, 840], [132, 898], [75, 770], [45, 772], [75, 770], [101, 662], [172, 591], [270, 568], [340, 585], [452, 690], [482, 679], [452, 690], [340, 585], [340, 470], [268, 470], [340, 460], [440, 450], [575, 450], [700, 450], [805, 465], [920, 465]];   // same order as plan 1.01
 const FLIGHT = [[920, 465], [1060, 450], [1185, 440], [1320, 450], [1430, 455]];
 
 const CSS = `
@@ -101,7 +108,10 @@ const CSS = `
 .lzp .lb{position:absolute;left:0;top:0;z-index:2;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer;padding:3px 8px 3px 4px;border-radius:8px;background:rgba(2,14,22,.72);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);color:#e6fbff;font:700 11px Inter,sans-serif;display:flex;gap:6px;align-items:center;transition:opacity .3s,box-shadow .2s}
 .lzp .lb b{display:grid;place-items:center;min-width:20px;height:18px;padding:0 4px;border-radius:5px;background:var(--c);color:#02121b;font:900 10.5px Inter,sans-serif}
 .lzp .lb.hot,.lzp .lb:hover{box-shadow:0 0 0 1px var(--c),0 0 16px var(--c)}.lzp .lb.mini span{display:none}.lzp .lb.off{opacity:0;pointer-events:none}
-.lzp .lb.pl{font-size:10px;padding:2px 6px 2px 3px;opacity:.95}.lzp .lb.pl b{min-width:0;height:15px;font-size:9.5px}
+.lzp .lb.pl{font-size:10px;padding:2px 6px 2px 3px;opacity:.95}.lzp .lb.pl.off{opacity:0;pointer-events:none}.lzp .lb.pl b{min-width:0;height:15px;font-size:9.5px}
+.lzp .ptip{position:absolute;z-index:7;max-width:min(280px,calc(100vw - 24px));padding:10px 12px;border-radius:12px;background:rgba(3,16,26,.95);border:1px solid rgba(127,232,255,.55);box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;font-size:clamp(12px,1vw + 6px,14px)}
+.lzp .ptip small{color:#43d6e8;font:800 10.5px Inter,sans-serif;letter-spacing:.14em}.lzp .ptip h5{margin:3px 0 5px;font:800 1.05em Inter,sans-serif}.lzp .ptip p{margin:0 0 5px;color:#c9e3ec;line-height:1.45}.lzp .ptip p b{color:#ffd36b}.lzp .ptip em{font-style:normal;color:#6f93a3;font-size:.85em}
+.lzp .card .rtog{position:static;display:block;margin-top:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(67,214,232,.45);background:rgba(67,214,232,.08);color:#bff3ff;font:800 12px Inter,sans-serif;cursor:pointer}
 .lzp .lb.far{background:transparent;border-color:transparent;color:#ffd2a0;font-weight:800;letter-spacing:.14em}
 .lzp .rl{position:absolute;z-index:2;transform:translate(-100%,-50%);color:#7fb3c6;font:700 10.5px Inter,sans-serif;letter-spacing:.08em;pointer-events:none;transition:opacity .4s}
 .lzp .card{position:absolute;right:30px;top:96px;z-index:4;width:min(320px,calc(100vw - 60px));padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.92),rgba(2,12,20,.92));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--c) 30%,transparent);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
@@ -123,10 +133,10 @@ export function open(root, opts = {}) {
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
   <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · chasm 45 m deep · dome 15.5 m · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
   <button class="x" type="button" aria-label="Close">✕</button>${opts.admin ? '<button class="shr" type="button">👥 Who can see this</button><div class="acc" hidden></div>' : ''}
-  <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em></div>
+  <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div>
   <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">‹</button><button type="button" data-w="p" aria-label="Play or pause">❚❚</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
   <div class="hint">Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · tap a room</div>
-  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3D</button><button type="button" data-v="top">TOP</button><button type="button" data-v="side">SIDE</button><button type="button" data-v="walk">WALK</button><span class="sep"></span><button type="button" class="real" data-real aria-pressed="false">REAL</button></div>
+  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3D</button><button type="button" data-v="top">TOP</button><button type="button" data-v="side">SIDE</button><button type="button" data-v="walk">WALK</button><span class="sep"></span><button type="button" data-props aria-pressed="true" title="Show or hide the props inside rooms">PROPS</button><button type="button" class="real" data-real aria-pressed="false">REAL</button></div>
   <div class="boot">INITIALISING HOLOGRAM</div>`;
   host.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   const q = (s) => el.querySelector(s);
@@ -142,7 +152,8 @@ export function open(root, opts = {}) {
   const add = (o, p = scene) => { p.add(o); return o; };
   const fillM = (c, o = 0.07) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const lineM = (c, o = 0.9) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
-  const mats = [], PLANTS = [];   // every line material (for the REAL tint) and every plant (for the sway)
+  const mats = [], PLANTS = [], propPick = [], OFFR = new Set(); let PROPSON = true;   // props can be hidden for all rooms or per room
+  const AS = {}; (opts.assets || []).forEach((x) => { AS[x.id] = x; });   // every line material (for the REAL tint) and every plant (for the sway)
   const zoneObj = {}, pick = [];
   function solid(geo, c, key) {   // translucent body + glowing edges + brighter floor outline
     const g = new THREE.Group(); const f = new THREE.Mesh(geo, fillM(c)); f.userData.z = key; pick.push(f); g.add(f);
@@ -191,7 +202,7 @@ export function open(root, opts = {}) {
 
   PROPS.forEach((p) => { const o = zoneObj[p.z]; if (!o) return; const [a, b] = P(p.r[0], p.r[1]), [c, d] = P(p.r[2], p.r[3]), col = p.c || 0xcfefff;
     const g = new THREE.BoxGeometry(Math.max(0.12, c - a), p.h, Math.max(0.12, d - b)); g.translate((a + c) / 2 - o.cx, (p.y || 0) + p.h / 2, (b + d) / 2 - o.cz);
-    o.G.add(new THREE.Mesh(g, fillM(col, 0.09))); const lm = lineM(col, 0.95); mats.push({ m: lm, c: new THREE.Color(col) }); o.G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), lm));
+    const pg = new THREE.Group(), mesh = new THREE.Mesh(g, fillM(col, 0.09)); mesh.userData.prop = p; propPick.push(mesh); pg.add(mesh); const lm = lineM(col, 0.95); mats.push({ m: lm, c: new THREE.Color(col) }); pg.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), lm)); o.G.add(pg); p.g = pg; p.mesh = mesh;
     p.v = new THREE.Vector3((a + c) / 2, (p.y || 0) + p.h + 0.25, (b + d) / 2); });
   // neon plants: stem, leaves and a glowing bulb that sway
   function plant(x, z, s = 1, y = 0) {
@@ -273,8 +284,17 @@ export function open(root, opts = {}) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let SEL = null, HOV = null;
   function select(id, fly) { SEL = id; const card = q('.card'); LB.forEach((l) => l.d.classList.toggle('hot', !!l.o && l.o.z.id === id)); if (!id) { card.classList.remove('on'); return; }
     const o = zoneObj[id], hx = '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString(); card.style.setProperty('--c', hx);
-    card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; card.classList.add('on');
+    card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; const has = PROPS.some((p) => p.z === id), rt = card.querySelector('.rtog'); rt.hidden = !has; if (has) { rt.dataset.z = id; rt.textContent = OFFR.has(id) ? '◉ Show props in this room' : '○ Hide props in this room'; } card.classList.add('on');
     if (fly && view !== 'walk') { auto = false; setGoal({ t: new THREE.Vector3(o.cx, Math.max(1, o.top * 0.3), o.cz), th: rig.th, ph: view === 'top' ? VIEWS.top.ph : view === 'side' ? VIEWS.side.ph : Math.min(rig.ph, 1.0), r: Math.max(26, Math.min(rig.r, view === 'iso' ? 60 : 120)), fov: rig.fov }, 900); } }
+  function hitProp(e) { const b = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(propPick.filter((m) => m.parent.visible && m.parent.parent.visible), false); return h.length ? h[0].object.userData.prop : null; }
+  function propInfo(p) { const a = AS[p.id]; let who;
+    if (!a) who = opts.assets ? 'Not on the production tree yet' : '';
+    else if (a.status === 'Not Built') who = '⛔ Not to be built';
+    else if ((a.team || []).length) who = a.team.map((m) => `<b>${H(m.name || '')}</b>${m.status ? ' · ' + H(m.status) : ''}`).join('<br>');
+    else who = (a.interest || []).length ? `Open · ${a.interest.length} asked for it` : 'Open · nobody assigned yet';
+    return `<small>${H(p.id)}${a && a.category ? ' · ' + H(a.category) : ''}</small><h5>${H(p.n)}</h5>${who ? `<p>${who}</p>` : ''}<em>Rough placement · to be confirmed</em>`; }
+  const H = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function tip(e, p) { const t = q('.ptip'); if (!p) { t.hidden = true; return; } t.innerHTML = propInfo(p); t.hidden = false; const W = el.clientWidth, Hh = el.clientHeight, r = t.getBoundingClientRect(), x = Math.min(W - r.width - 12, e.clientX + 16), y = Math.min(Hh - r.height - 12, e.clientY + 16); t.style.left = Math.max(12, x) + 'px'; t.style.top = Math.max(12, y) + 'px'; }
   function hit(e) { const b = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false); return h.length ? h[0].object.userData.z : null; }
 
   // ---------- input: orbit, pan, zoom, pinch ----------
@@ -282,11 +302,11 @@ export function open(root, opts = {}) {
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; moved = 0; auto = false; tw = null; if (view === 'walk') { WK.play = false; q('[data-w="p"]').textContent = '▶'; }
     if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
-  cv.addEventListener('pointermove', (e) => { if (!drag) { const id = hit(e); if (id !== HOV) { HOV = id; LB.forEach((l) => l.o && l.d.classList.toggle('hot', l.o.z.id === id || l.o.z.id === SEL)); cv.style.cursor = id ? 'pointer' : ''; } return; }
+  cv.addEventListener('pointermove', (e) => { if (!drag) { const pp = e.pointerType === 'mouse' ? hitProp(e) : null; tip(e, pp); if (pp) { cv.style.cursor = 'help'; return; } const id = hit(e); if (id !== HOV) { HOV = id; LB.forEach((l) => l.o && l.d.classList.toggle('hot', l.o.z.id === id || l.o.z.id === SEL)); cv.style.cursor = id ? 'pointer' : ''; } return; }
     const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) rig.r = THREE.MathUtils.clamp(rig.r * pinch / d, 12, 420); pinch = d; panBy(dx / 2, dy / 2); return; }
     if (drag.pan) panBy(dx, dy); else { rig.th -= dx * 0.0055; rig.ph = THREE.MathUtils.clamp(rig.ph - dy * 0.0045, 0.0008, Math.PI / 2 - 0.02); } });
-  const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (!ptr.size) { if (moved < 6) { const id = hit(e); select(id, !!id); } drag = null; } };
+  const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (!ptr.size) { if (moved < 6) { const pp = hitProp(e); if (pp) { tip(e, pp); return; } tip(e, null); const id = hit(e); select(id, !!id); } drag = null; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   function panBy(dx, dy) { const k = rig.r * 0.0016, right = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0), fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1); if (rig.ph > 0.3) { fwd.set(-Math.sin(rig.th), 0, -Math.cos(rig.th)); } rig.t.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k); }
   cv.addEventListener('wheel', (e) => { e.preventDefault(); auto = false; tw = null; rig.r = THREE.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.0011), 12, 420); }, { passive: false });
@@ -295,6 +315,9 @@ export function open(root, opts = {}) {
   $$('[data-v]').forEach((b) => (b.onclick = () => goView(b.dataset.v)));
   q('[data-real]').onclick = () => setReal(!REALW);
   q('.card button').onclick = () => select(null);
+  const paintProps = () => { PROPS.forEach((p) => { if (p.g) p.g.visible = PROPSON && !OFFR.has(p.z); }); q('[data-props]').setAttribute('aria-pressed', String(PROPSON)); };
+  q('[data-props]').onclick = () => { PROPSON = !PROPSON; paintProps(); tip({}, null); };
+  q('.rtog').onclick = (e) => { const z = e.target.dataset.z; if (OFFR.has(z)) OFFR.delete(z); else OFFR.add(z); if (!OFFR.has(z)) PROPSON = true; paintProps(); e.target.textContent = OFFR.has(z) ? '◉ Show props in this room' : '○ Hide props in this room'; };
   q('.walk').addEventListener('click', (e) => { const w = e.target.closest('[data-w]'), d = e.target.closest('[data-b]'); if (d) { WK.play = false; return beat(+d.dataset.b); } if (!w) return; if (w.dataset.w === 'p') { WK.play = !WK.play; WK.at = performance.now(); w.textContent = WK.play ? '❚❚' : '▶'; } else { WK.play = false; beat(WK.i + +w.dataset.w); } });
   const onKey = (e) => { if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
   addEventListener('keydown', onKey);
@@ -329,7 +352,7 @@ export function open(root, opts = {}) {
     realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = (0.75 - realMix * 0.15) * THREE.MathUtils.clamp(rig.r / 70, 0.3, 1);
     // labels follow their zones
     const W = el.clientWidth, H = el.clientHeight, v = new THREE.Vector3(), mini = view === 'walk' || rig.r > 118, focus = view === 'walk' ? (BEATS[WK.i] || [])[2] : null;
-    LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!((l.prop && l.prop !== hotId && l.prop !== focus) || v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; if (!l.prop) l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
+    LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!((l.prop && ((l.prop !== hotId && l.prop !== focus) || !PROPSON || OFFR.has(l.prop))) || v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; if (!l.prop) l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
     const showR = view === 'side'; RUL.forEach((r) => { v.copy(r.v).project(cam); r.d.style.opacity = showR ? 1 : 0; r.d.style.left = ((v.x + 1) / 2 * W) + 'px'; r.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }); rulerG.visible = showR;
     comp.render();
   }
