@@ -18,7 +18,7 @@ Object.assign(ICO, {   // extra Lucide icons (ISC licence, lucide.dev) for the f
 });
 
 // plan pixels (her drawing) → metres; origin at the atrium centre
-const S = 0.075, OX = 270, OY = 760, P = (x, y) => [(x - OX) * S, (y - OY) * S];
+const SURF = 45, S = 0.075, OX = 270, OY = 760, P = (x, y) => [(x - OX) * S, (y - OY) * S];
 const C = { room: 0x43d6e8, hub: 0x7fe8ff, ring: 0x5fd0ff, lvl: 0xffb35c, bay: 0xff6f91, rock: 0x7c8fa8, dome: 0x4be39a, warn: 0xff5a4a, route: 0xffd36b, jet: 0xff9f45, sand: 0xffa860 };
 const Z = [   // id, code, name, kind, shape, height, what happens, link
   { id: 'R1', code: '1', n: 'Wake-up Room', k: 'room', r: [185, 945, 255, 1040], h: 4, w: 'The pod stands in the bottom-left corner, its head against the wall. He wakes here in first person, steps out of the pod\'s right side and runs for the door on the right wall. Later he wakes here again for real, with the room aged and wrecked.', l: 'Room 01 · rough prop placement shown · 34 assets on the production tree' },
@@ -41,11 +41,11 @@ const Z = [   // id, code, name, kind, shape, height, what happens, link
   { id: 'L8', code: '8', n: 'Level 8 · Silent Sentries', k: 'lvl', r: [650, 380, 750, 490], h: 6, w: 'Security drones with vision cones. Teaches stealth.' },
   { id: 'L9', code: '9', n: 'Level 9 · Flight Trial', k: 'lvl', r: [755, 410, 860, 525], h: 9, w: 'Jet-booster trial between floating pads. Then AxoN speaks in Dr. Silas\'s voice.' },
   { id: 'B10', code: '10', n: 'Jetpack Bay 1', k: 'bay', r: [865, 320, 975, 610], h: 9, w: 'Maintenance hangar at the chasm edge. The real jetpack, the one the VR trained him for.' },
-  { id: 'CH', code: '~', n: 'The Chasm', k: 'void', r: [975, 280, 1395, 600], h: 18, w: 'A colossal cavern. The bridge has fallen, so the jetpack is the only way across.' },
+  { id: 'CH', code: '~', n: 'The Chasm', k: 'void', r: [975, 280, 1395, 600], h: 45, w: 'A colossal cavern. The bridge has fallen, so the jetpack is the only way across.' },
   { id: 'F11', code: '11', n: 'Rock Facility', k: 'rock', r: [1045, 150, 1300, 245], h: 6, y: -9, w: 'Facility cut into the rock wall of the chasm.' },
   { id: 'F12', code: '12', n: 'Rock Facility', k: 'rock', r: [1150, 605, 1330, 665], h: 5, y: -22, w: 'Facility cut into the rock wall of the chasm.' },
-  { id: 'B13', code: '13', n: 'Jetpack Bay 2', k: 'bay', r: [1395, 300, 1470, 600], h: 9, w: 'Landing bay on the far side of the chasm.' },
-  { id: 'D14', code: '14', n: 'The Glass Dome', k: 'dome', c: [1472, 455, 125], h: 7.5, w: 'A sealed biodome in the cliff face, overgrown into a jungle. Silas\'s note: "You remembered. Now find me."' },
+  { id: 'B13', code: '13', n: 'Jetpack Bay 2', k: 'bay', r: [1395, 300, 1470, 600], h: 9, y: 36, w: 'Landing bay high up on the far wall of the chasm, just under the surface. The jetpack climbs about 35 m to reach it.' },
+  { id: 'D14', code: '14', n: 'The Glass Dome', k: 'dome', c: [1472, 455, 125], h: 7.5, y: 45, w: 'On the Earth\'s surface, right above Bay 2: a sealed biodome, overgrown into a jungle. Silas\'s note: "You remembered. Now find me."' },
 ];
 const BEATS = [
   ['01', 'EMERGENCY WAKE', 'R1', 'VR · first person. He opens his eyes in the pod, head against the wall. AxoN\'s light in his face, red alarms, "SECTOR B4 – EVACUATE".'],
@@ -152,7 +152,7 @@ export function open(root, opts = {}) {
   if (LIVE) return; const host = root || document.body;
   const el = document.createElement('div'); el.className = 'lzp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Facility schematic');
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
-  <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · chasm 45 m deep · dome 15.5 m · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
+  <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · facility 45 m below the surface · chasm 90 m deep · dome on the surface · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
   <button class="x" type="button" aria-label="Close">${ic('x', 20)}</button>${opts.admin ? `<button class="shr" type="button" title="Choose who can see this floor plan"><span class="shi">${ic('users', 18)}</span><b>Who can see</b></button><div class="acc" hidden></div>` : ''}
   <div class="card"><button type="button" aria-label="Close card">${ic('x', 16)}</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div>
   <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">${ic('chevron-left', 18)}</button><button type="button" data-w="p" aria-label="Play or pause">${ic('pause', 16)}</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
@@ -190,7 +190,7 @@ export function open(root, opts = {}) {
     if (z.r) { const [a, b] = P(z.r[0], z.r[1]), [c, d] = P(z.r[2], z.r[3]); cx = (a + c) / 2; cz = (b + d) / 2;
       if (z.k === 'void') {   // the chasm: an open pit with a rough rim, deep walls and a fallen bridge
         const w = c - a, dd = d - b, rim = new THREE.Shape(), N = 40; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); const x = Math.cos(t) * w / 2 * rr, y = Math.sin(t) * dd / 2 * rr; j ? rim.lineTo(x, y) : rim.moveTo(x, y); }
-        geo = new THREE.ExtrudeGeometry(rim, { depth: 63, bevelEnabled: false, curveSegments: 4 }); geo.rotateX(Math.PI / 2); geo.translate(0, z.h, 0);
+        geo = new THREE.ExtrudeGeometry(rim, { depth: 90, bevelEnabled: false, curveSegments: 4 }); geo.rotateX(Math.PI / 2); geo.translate(0, z.h, 0);
         const S1 = solid(geo, C.rock, z.id); S1.f.material.opacity = 0.035; S1.lm.opacity = 0.35; G.add(S1.g);
         const pts = []; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); pts.push(new THREE.Vector3(Math.cos(t) * w / 2 * rr, 0.05, Math.sin(t) * dd / 2 * rr)); }
         const rm = lineM(C.jet, 1); mats.push({ m: rm, c: new THREE.Color(C.jet) }); G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rm));
@@ -210,15 +210,15 @@ export function open(root, opts = {}) {
       const m = (z.s[0]) * Math.PI / 180; cx = Math.cos(m) * 227 * S; cz = Math.sin(m) * 227 * S;
     } else if (z.c) { const [x, y] = P(z.c[0], z.c[1]), r = z.c[2] * S; cx = x; cz = y;
       if (z.k === 'dome') { const hy = 15.5 / r; geo = new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, hy, 1); const S1 = solid(geo, col, z.id); S1.g.children[1].geometry = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(r, 2).scale(1, hy, 1)); S1.g.children[1].geometry.computeBoundingSphere(); G.add(S1.g);
-        const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); S1.lm.clippingPlanes = [clip]; renderer.localClippingEnabled = true; clip.constant = 0;
+        const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); S1.lm.clippingPlanes = [clip]; renderer.localClippingEnabled = true; clip.constant = -y0;
         const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 32), fillM(col, 0.14)); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.03; G.add(fl);
         for (let k = 0; k < 16; k++) { const a = k * 2.39996, rr = Math.sqrt((k + 0.5) / 16) * r * 0.78; G.add(plant(Math.cos(a) * rr, Math.sin(a) * rr, 0.9 + (k % 4) * 0.35)); }
-        G.position.set(x, 0, y); top = r * hy;
+        G.position.set(x, y0, y); top = r * hy;
       } else { geo = new THREE.CylinderGeometry(r, r, z.h, 24, 1, true); geo.translate(0, z.h / 2 - 3, 0); const S1 = solid(geo, col, z.id); G.add(S1.g); G.position.set(x, 0, y);
         const rub = fillM(C.warn, 0.35); for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (k % 3) * 0.2), rub); b.position.set(Math.sin(k * 7) * r * 0.6, -1.5 + k * 0.35, Math.cos(k * 5) * r * 0.6); G.add(b); } }
     }
     if (z.s) G.position.set(0, 0, 0);
-    G.userData.d = i; add(G); zoneObj[z.id] = { z, G, cx, cz, top: top + y0 };
+    G.userData.d = i; add(G); zoneObj[z.id] = { z, G, cx, cz, top: top + y0, base: y0 };
   });
 
   PROPS.forEach((p) => { const o = zoneObj[p.z]; if (!o) return; const [a, b] = P(p.r[0], p.r[1]), [c, d] = P(p.r[2], p.r[3]), col = p.c || 0xcfefff;
@@ -238,8 +238,8 @@ export function open(root, opts = {}) {
   // ---------- route: the story path, with light pulses running along it ----------
   const toV = ([x, y], h = 1.1) => { const [a, b] = P(x, y); return new THREE.Vector3(a, h, b); };
   const walkC = new THREE.CatmullRomCurve3(ROUTE.map((p) => toV(p)), false, 'centripetal', 0.3);
-  const flyPts = FLIGHT.map((p, i) => toV(p, 1.5 + Math.sin(i / (FLIGHT.length - 1) * Math.PI) * 9)); const flyC = new THREE.CatmullRomCurve3(flyPts);
-  const outC = new THREE.CatmullRomCurve3([toV([1430, 455], 1.5), toV([1560, 455], 2.5), toV([1700, 470], 0.6), toV([2100, 470], 0.6)]);
+  const flyPts = FLIGHT.map((p, i) => toV(p, [1.5, 9, 22, 33, 37.5][i])); const flyC = new THREE.CatmullRomCurve3(flyPts);
+  const outC = new THREE.CatmullRomCurve3([toV([1430, 455], 37.5), toV([1472, 455], SURF + 1.5), toV([1600, 470], SURF + 3), toV([1750, 470], SURF + 0.6), toV([2100, 470], SURF + 0.6)]);
   const routeLine = (curve, c, n) => { const m = lineM(c, 0.55); mats.push({ m, c: new THREE.Color(c) }); add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(n)), m)); };
   routeLine(walkC, C.route, 300); routeLine(flyC, C.jet, 120); routeLine(outC, C.sand, 80);
   const PUL = [[walkC, C.route, 40], [flyC, C.jet, 16], [outC, C.sand, 12]].map(([curve, c, n]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -248,19 +248,23 @@ export function open(root, opts = {}) {
   // ---------- outside: cliff face, desert dunes, the sea of domes and the signal ----------
   const cliffX = P(1545, 0)[0];
   const dune = new THREE.PlaneGeometry(360, 260, 90, 64); dune.rotateX(-Math.PI / 2); const dp = dune.attributes.position;
-  for (let i = 0; i < dp.count; i++) { const x = dp.getX(i), z = dp.getZ(i); dp.setY(i, -3 + Math.sin(x * 0.045) * 1.6 + Math.sin(z * 0.07 + x * 0.02) * 1.2 + Math.sin(x * 0.11 + z * 0.05) * 0.5); }
+  for (let i = 0; i < dp.count; i++) { const x = dp.getX(i), z = dp.getZ(i); dp.setY(i, SURF - 3 + Math.sin(x * 0.045) * 1.6 + Math.sin(z * 0.07 + x * 0.02) * 1.2 + Math.sin(x * 0.11 + z * 0.05) * 0.5); }
   dune.translate(cliffX + 180, 0, -8);
   const dm = lineM(C.sand, 0.1); mats.push({ m: dm, c: new THREE.Color(C.sand) }); add(new THREE.LineSegments(new THREE.WireframeGeometry(dune), dm));
   const domes = []; for (let k = 0; k < 18; k++) { const r = 5 + (k * 37 % 9), x = cliffX + 40 + (k * 53 % 250), z = -110 + (k * 71 % 200), dead = k % 4 === 1, broken = k % 5 === 2;
     const g = new THREE.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, broken ? Math.PI / 3.2 : Math.PI / 2), c = dead ? 0x8a6a5a : broken ? C.warn : C.dome;
-    const m = new THREE.LineSegments(new THREE.WireframeGeometry(g), lineM(c, dead ? 0.3 : 0.55)); m.position.set(x, -2.5, z); add(m); domes.push(m);
+    const m = new THREE.LineSegments(new THREE.WireframeGeometry(g), lineM(c, dead ? 0.3 : 0.55)); m.position.set(x, SURF - 2.5, z); add(m); domes.push(m);
     if (!dead && !broken) { const gl = new THREE.Mesh(g, fillM(c, 0.08)); gl.position.copy(m.position); add(gl); } }
-  const spire = new THREE.Group(); spire.position.set(cliffX + 290, -3, -30); add(spire);
+  const spire = new THREE.Group(); spire.position.set(cliffX + 290, SURF - 3, -30); add(spire);
   [[14, 18, 30], [9, 12, 34], [5, 8, 40], [2, 4, 30]].reduce((y, [a, b, h]) => { const g = new THREE.CylinderGeometry(a, b, h, 6, 1, true); g.translate(0, y + h / 2, 0); spire.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), lineM(C.hub, 0.7))); spire.add(new THREE.Mesh(g, fillM(C.hub, 0.05))); return y + h; }, 0);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 400, 8, 1, true), fillM(C.hub, 0.25)); beam.position.y = 334; spire.add(beam);
-  const cliff = new THREE.PlaneGeometry(90, 60, 12, 8); const cp = cliff.attributes.position; for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 0.3) * 1.5 + Math.cos(cp.getY(i) * 0.4) * 1.2);
-  cliff.rotateY(Math.PI / 2); cliff.translate(cliffX, 4, -8); add(new THREE.LineSegments(new THREE.WireframeGeometry(cliff), lineM(C.rock, 0.12)));
+  const cliff = new THREE.PlaneGeometry(90, 95, 12, 12); const cp = cliff.attributes.position; for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 0.3) * 1.5 + Math.cos(cp.getY(i) * 0.4) * 1.2);
+  cliff.rotateY(Math.PI / 2); cliff.translate(cliffX, 0, -8); add(new THREE.LineSegments(new THREE.WireframeGeometry(cliff), lineM(C.rock, 0.12)));
 
+  const surf = new THREE.Group(); add(surf);
+  { const w = cliffX + 30, g = new THREE.PlaneGeometry(w, 110); g.rotateX(-Math.PI / 2); g.translate(w / 2 - 30, SURF, -12);
+    surf.add(new THREE.Mesh(g, fillM(C.sand, 0.035))); const gh = new THREE.GridHelper(110, 22, C.sand, C.sand); gh.scale.set(w / 110, 1, 1); gh.position.set(w / 2 - 30, SURF + 0.02, -12); gh.material.transparent = true; gh.material.opacity = 0.07; gh.material.depthWrite = false; surf.add(gh);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), lineM(C.sand, 0.45)); surf.add(e); }
   // ---------- projector base, scan sweep, dust ----------
   const baseY = -47, base = new THREE.Group(); base.position.set(38, baseY, -12); add(base);
   [50, 65, 82, 100].forEach((r, i) => { const g = new THREE.RingGeometry(r, r + (i % 2 ? 0.4 : 1.2), 96, 1, 0, i % 2 ? Math.PI * 1.6 : Math.PI * 2); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, fillM(i % 2 ? C.route : C.room, 0.35 - i * 0.05)); m.userData.spin = (i % 2 ? -1 : 1) * (0.02 + i * 0.01); base.add(m); });
@@ -269,20 +273,21 @@ export function open(root, opts = {}) {
   mats.forEach((x) => (x.o = x.m.opacity));
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(165, 100), fillM(C.room, 0.035)); sweep.rotation.x = -Math.PI / 2; sweep.position.set(38, 0, -12); add(sweep);
   const swE = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(165, 100)), lineM(C.room, 0.6)); sweep.add(swE);
-  const NP = 700, dust = new THREE.BufferGeometry(), da = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { da[i * 3] = -31 + Math.random() * 150; da[i * 3 + 1] = -45 + Math.random() * 67; da[i * 3 + 2] = -56 + Math.random() * 75; }
+  const NP = 700, dust = new THREE.BufferGeometry(), da = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { da[i * 3] = -31 + Math.random() * 150; da[i * 3 + 1] = -45 + Math.random() * 95; da[i * 3 + 2] = -56 + Math.random() * 75; }
   dust.setAttribute('position', new THREE.BufferAttribute(da, 3)); const dustM = new THREE.PointsMaterial({ color: C.room, size: 0.16, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }); add(new THREE.Points(dust, dustM));
 
   // ---------- labels (crisp HTML, clickable) and the depth ruler ----------
   const LB = Object.values(zoneObj).map((o) => { const d = document.createElement('div'); d.className = 'lb'; d.style.setProperty('--c', '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString()); d.innerHTML = `<b>${o.z.code}</b><span>${o.z.n}</span>`; d.onclick = (e) => { e.stopPropagation(); select(o.z.id, true); }; el.appendChild(d); return { d, o, v: new THREE.Vector3(o.cx, o.top + 0.8, o.cz) }; });
   PROPS.forEach((p) => { if (!p.v) return; const d = document.createElement('div'); d.className = 'lb mini pl'; d.style.setProperty('--c', '#' + new THREE.Color(p.c || 0xcfefff).getHexString()); d.innerHTML = `<b>${p.id}</b><span>${p.n}</span>`; el.appendChild(d); LB.push({ d, v: p.v, prop: p.z }); });
-  [['SEA OF DOMES', new THREE.Vector3(cliffX + 110, 14, -40)], ['THE SIGNAL', new THREE.Vector3(cliffX + 290, 150, -30)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
-  const RUL = [20, 10, 0, -10, -20, -30, -40].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-28, m, 20) }; });
-  const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, 22, 20), new THREE.Vector3(-27, -46, 20)]), rulM));
-  [20, 10, 0, -10, -20, -30, -40].forEach((m) => rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, m, 20), new THREE.Vector3(120, m, 20)]), lineM(C.rock, m ? 0.08 : 0.25))));
+  [["EARTH'S SURFACE", new THREE.Vector3(-10, SURF + 2, -60)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
+  [['SEA OF DOMES', new THREE.Vector3(cliffX + 110, SURF + 14, -40)], ['THE SIGNAL', new THREE.Vector3(cliffX + 290, 150, -30)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
+  const RUL = [45, 30, 15, 0, -15, -30, -45].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = m === SURF ? 'SURFACE' : '−' + (SURF - m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-28, m, 20) }; });
+  const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, SURF + 4, 20), new THREE.Vector3(-27, -46, 20)]), rulM));
+  [45, 30, 15, 0, -15, -30, -45].forEach((m) => rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, m, 20), new THREE.Vector3(120, m, 20)]), lineM(m === SURF ? C.sand : C.rock, m === SURF ? 0.5 : m ? 0.08 : 0.25))));
 
   // ---------- camera rig: orbit around a target, tweened between views ----------
   const rig = { t: new THREE.Vector3(38, 0, -12), th: 0.6, ph: 0.95, r: 160, fov: 42 }, goal = { ...rig, t: rig.t.clone() };
-  const VIEWS = { iso: { t: [38, 0, -12], th: 0.62, ph: 0.92, r: 155, fov: 42 }, top: { t: [38, 0, -12], th: 0, ph: 0.0008, r: 250, fov: 24 }, side: { t: [38, -11, -12], th: 0, ph: Math.PI / 2 - 0.04, r: 330, fov: 22 } };
+  const VIEWS = { iso: { t: [40, 12, -12], th: 0.62, ph: 0.92, r: 190, fov: 42 }, top: { t: [38, 0, -12], th: 0, ph: 0.0008, r: 250, fov: 24 }, side: { t: [40, 2, -12], th: 0, ph: Math.PI / 2 - 0.04, r: 380, fov: 22 } };
   let view = 'iso', auto = true, tw = null;
   function setGoal(v, dur = 1400) { tw = { from: { t: rig.t.clone(), th: rig.th, ph: rig.ph, r: rig.r, fov: rig.fov }, to: v, s: performance.now(), d: dur }; }
   function goView(v) { view = v; $$('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); q('.walk').classList.toggle('on', v === 'walk'); if (v !== 'walk') { WK.play = false; if (REALW) setReal(false); }
@@ -297,8 +302,8 @@ export function open(root, opts = {}) {
   let REALW = false; function setReal(on) { REALW = on; q('[data-real]').setAttribute('aria-pressed', String(on)); }
   function beat(i) { WK.i = (i + BEATS.length) % BEATS.length; WK.at = performance.now(); const b = BEATS[WK.i], w = q('.walk'); w.querySelector('small').textContent = `BEAT ${b[0]} / ${BEATS.length}${WK.i < 8 ? ' · JAN 15 TARGET' : ''}`; w.querySelector('h4').textContent = b[1]; w.querySelector('p').textContent = b[3]; w.classList.toggle('real', !!b[4]); setReal(!!b[4]);
     $$('.dots i').forEach((d, k) => d.classList.toggle('on', k <= WK.i)); q('[data-w="p"]').innerHTML = ic(WK.play ? 'pause' : 'play', 16); auto = false;
-    let t, r = 30, ph = 1.0, th; if (b[2] === 'OUT') { t = new THREE.Vector3(cliffX + 40, 2, -8); r = 70; ph = 1.35; th = Math.PI / 2 + 0.35; }
-    else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, Math.max(1, o.top * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : ['R1', 'PAS'].includes(b[2]) ? 19 : 20; ph = b[2] === 'CH' ? 1.05 : ['R1', 'PAS'].includes(b[2]) ? 0.62 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
+    let t, r = 30, ph = 1.0, th; if (b[2] === 'OUT') { t = new THREE.Vector3(cliffX + 40, SURF + 2, -8); r = 70; ph = 1.35; th = Math.PI / 2 + 0.35; }
+    else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, (o.base || 0) + Math.max(1, (o.top - (o.base || 0)) * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : ['R1', 'PAS'].includes(b[2]) ? 19 : 20; ph = b[2] === 'CH' ? 1.05 : ['R1', 'PAS'].includes(b[2]) ? 0.62 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
     setGoal({ t, th: nearest(rig.th, th), ph, r, fov: 46 }, 1800); select(b[2] === 'OUT' ? null : b[2], false); }
 
   // ---------- picking, info card, hover ----------
@@ -367,14 +372,14 @@ export function open(root, opts = {}) {
     PLANTS.forEach((p) => { p.rotation.z = Math.sin(t * 1.3 + p.userData.sway) * 0.06; p.rotation.x = Math.cos(t * 1.1 + p.userData.sway) * 0.04; });
     PUL.forEach(({ curve, g, n }, j) => { const a = g.attributes.position.array; for (let i = 0; i < n; i++) { const u = Math.min(0.9995, ((i / n) + t * (j === 1 ? 0.06 : 0.025)) % 1), p = curve.getPoint(u, TMPV); a[i * 3] = p.x; a[i * 3 + 1] = p.y + (j === 1 ? 0 : 0.05); a[i * 3 + 2] = p.z; } g.attributes.position.needsUpdate = true; });
     base.children.forEach((m) => { if (m.userData.spin) m.rotation.y += m.userData.spin * 0.016; });
-    const sw = (t % 7) / 7; sweep.position.y = 20 - sw * 66; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
-    const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > 22) dp2[i] = -45; } dust.attributes.position.needsUpdate = true;
+    const sw = (t % 7) / 7; sweep.position.y = SURF + 5 - sw * 95; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
+    const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > SURF + 5) dp2[i] = -45; } dust.attributes.position.needsUpdate = true;
     beam.material.opacity = 0.18 + Math.sin(t * 2) * 0.07;
     realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = (0.75 - realMix * 0.15) * THREE.MathUtils.clamp(rig.r / 70, 0.3, 1);
     // labels follow their zones
     const W = el.clientWidth, H = el.clientHeight, v = new THREE.Vector3(), mini = view === 'walk' || rig.r > 118, focus = view === 'walk' ? (BEATS[WK.i] || [])[2] : null;
     LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!((l.prop && ((l.prop !== hotId && l.prop !== focus) || !PROPSON || OFFR.has(l.prop))) || v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; if (!l.prop) l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
-    const showR = view === 'side'; RUL.forEach((r) => { v.copy(r.v).project(cam); r.d.style.opacity = showR ? 1 : 0; r.d.style.left = ((v.x + 1) / 2 * W) + 'px'; r.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }); rulerG.visible = showR;
+    const showR = view === 'side'; RUL.forEach((r) => { v.copy(r.v).project(cam); r.d.style.opacity = showR ? 1 : 0; r.d.style.left = ((v.x + 1) / 2 * W) + 'px'; r.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }); rulerG.visible = showR; surf.visible = view !== 'top';
     comp.render();
   }
   raf = requestAnimationFrame(frame); setTimeout(() => { const b = q('.boot'); if (b) b.style.opacity = 0; setTimeout(() => b && b.remove(), 700); }, 900);
