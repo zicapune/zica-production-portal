@@ -67,6 +67,12 @@ const CSS = `
 .lzp .dft{display:inline-block;margin-top:8px;padding:4px 10px;border:1px solid rgba(255,179,92,.6);border-radius:999px;color:#ffcf8f;font:700 10.5px Inter,sans-serif;letter-spacing:.12em;background:rgba(255,160,60,.08)}
 .lzp .x{position:absolute;right:30px;top:26px;z-index:4;width:42px;height:42px;border-radius:50%;border:1px solid rgba(67,214,232,.5);background:rgba(4,20,30,.7);color:#bff3ff;font-size:18px;cursor:pointer}
 .lzp .x:hover{background:rgba(67,214,232,.2)}
+.lzp .shr{position:absolute;right:84px;top:30px;z-index:4;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,211,107,.6);background:rgba(30,22,4,.7);color:#ffe3a1;font:800 12px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}.lzp .shr:hover{background:rgba(255,211,107,.15)}
+.lzp .acc{position:absolute;right:30px;top:80px;z-index:6;width:min(360px,calc(100vw - 40px));max-height:min(70vh,560px);display:flex;flex-direction:column;padding:16px;border-radius:16px;background:linear-gradient(160deg,rgba(8,30,42,.97),rgba(3,14,22,.97));border:1px solid rgba(255,211,107,.5);box-shadow:0 0 40px rgba(0,0,0,.6)}
+.lzp .acc h4{margin:0 0 4px;font:800 15px Inter,sans-serif}.lzp .acc p{margin:0 0 10px;color:#8fb3c4;font-size:12px;line-height:1.45}.lzp .acc .ev{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,211,107,.08);font-weight:800;margin-bottom:8px}
+.lzp .acc .bt{display:flex;gap:6px;margin-bottom:8px}.lzp .acc .bt button,.lzp .acc .sv{height:30px;padding:0 12px;border-radius:9px;border:1px solid rgba(67,214,232,.45);background:rgba(67,214,232,.08);color:#bff3ff;font:800 12px Inter,sans-serif;cursor:pointer}
+.lzp .acc .ls{overflow:auto;flex:1;min-height:80px;border-top:1px solid rgba(67,214,232,.15);padding-top:6px}.lzp .acc label{display:flex;gap:10px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:13px}.lzp .acc label:hover{background:rgba(67,214,232,.07)}.lzp .acc label small{margin-left:auto;color:#6f93a3;font-size:11px}.lzp .acc input{width:16px;height:16px;accent-color:#ffd36b}
+.lzp .acc .sv{margin-top:10px;background:linear-gradient(180deg,#ffd36b,#ffae3c);color:#2b1400;border:0;height:36px}
 .lzp .dock{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;padding:6px;border-radius:16px;background:rgba(3,16,26,.78);border:1px solid rgba(67,214,232,.35);backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(67,214,232,.15)}
 .lzp .dock button{min-width:74px;height:38px;border-radius:11px;border:0;background:transparent;color:#9fd9ea;font:800 12px Inter,sans-serif;letter-spacing:.14em;cursor:pointer}
 .lzp .dock button:hover{background:rgba(67,214,232,.12)}.lzp .dock button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(67,214,232,.35),rgba(67,214,232,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(127,232,255,.7),0 0 18px rgba(67,214,232,.35)}
@@ -87,16 +93,16 @@ const CSS = `
 .lzp .wr{display:flex;gap:8px;align-items:center;margin-top:10px}.lzp .wr button{height:32px;min-width:40px;border-radius:9px;border:1px solid rgba(255,211,107,.5);background:rgba(255,211,107,.08);color:#ffe3a1;font:800 13px Inter,sans-serif;cursor:pointer}
 .lzp .dots{flex:1;display:flex;gap:4px}.lzp .dots i{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.14);cursor:pointer}.lzp .dots i.on{background:#ffd36b;box-shadow:0 0 8px #ffd36b}.lzp .dots i.r{background:rgba(255,140,60,.25)}.lzp .dots i.r.on{background:#ff9f45;box-shadow:0 0 8px #ff9f45}
 .lzp .boot{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;font:800 12px Inter,sans-serif;letter-spacing:.4em;color:#43d6e8;transition:opacity .6s}
-@media (max-width:760px){.lzp .hd{left:20px;top:20px}.lzp .hd p{display:none}.lzp .dock{bottom:14px}.lzp .dock button{min-width:52px;font-size:11px;letter-spacing:.08em}.lzp .hint{display:none}.lzp .walk{bottom:70px}.lzp .card{top:auto;bottom:70px;right:50%;transform:translate(50%,30px)}.lzp .card.on{transform:translate(50%,0)}.lzp .lb span{display:none}}
+@media (max-width:760px){.lzp .shr{top:auto;bottom:74px;right:16px}.lzp .acc{top:auto;bottom:118px;right:16px}.lzp .hd{left:20px;top:20px}.lzp .hd p{display:none}.lzp .dock{bottom:14px}.lzp .dock button{min-width:52px;font-size:11px;letter-spacing:.08em}.lzp .hint{display:none}.lzp .walk{bottom:70px}.lzp .card{top:auto;bottom:70px;right:50%;transform:translate(50%,30px)}.lzp .card.on{transform:translate(50%,0)}.lzp .lb span{display:none}}
 `;
 
 let LIVE = null;
-export function open(root) {
+export function open(root, opts = {}) {
   if (LIVE) return; const host = root || document.body;
   const el = document.createElement('div'); el.className = 'lzp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Facility schematic');
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
   <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · chasm 45 m deep · dome 15.5 m · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
-  <button class="x" type="button" aria-label="Close">✕</button>
+  <button class="x" type="button" aria-label="Close">✕</button>${opts.admin ? '<button class="shr" type="button">👥 Who can see this</button><div class="acc" hidden></div>' : ''}
   <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em></div>
   <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">‹</button><button type="button" data-w="p" aria-label="Play or pause">❚❚</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
   <div class="hint">Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · tap a room</div>
@@ -268,6 +274,14 @@ export function open(root) {
   const onKey = (e) => { if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
   addEventListener('keydown', onKey);
   q('.x').onclick = close;
+  if (opts.admin) { const acc = q('.acc'); q('.shr').onclick = async () => { if (!acc.hidden) { acc.hidden = true; return; } acc.hidden = false; acc.innerHTML = '<p>Loading…</p>';
+    const { data } = await opts.rpc('prod_lz_plan', { p_event: opts.event }); if (!data?.ok) { acc.innerHTML = '<p>Could not load the list.</p>'; return; }
+    const on = new Set(data.emails || []), H = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    acc.innerHTML = `<h4>Who can see this floor plan</h4><p>You always see it. Tick people to share it for review; they get the Floor plan button on the map.</p><label class="ev"><input type="checkbox" data-all ${data.all ? 'checked' : ''}> Everyone in Level Zero</label><div class="bt"><button type="button" data-sel="1">Select all</button><button type="button" data-sel="0">Select none</button></div><div class="ls">${(data.people || []).map((p) => `<label><input type="checkbox" data-em="${H(p.email)}" ${on.has(p.email) ? 'checked' : ''}> ${H(p.name || p.email)}<small>${H(p.role)}</small></label>`).join('') || '<p>Nobody has joined yet.</p>'}</div><button type="button" class="sv">Save</button>`;
+    const all = acc.querySelector('[data-all]'), boxes = [...acc.querySelectorAll('[data-em]')], sync = () => boxes.forEach((b) => { b.disabled = all.checked; }); all.onchange = sync; sync();
+    acc.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { all.checked = false; sync(); boxes.forEach((x) => { x.checked = b.dataset.sel === '1'; }); }));
+    acc.querySelector('.sv').onclick = async (e) => { e.target.disabled = true; const r = await opts.rpc('prod_lz_plan_set', { p_event: opts.event, p_all: all.checked, p_emails: boxes.filter((b) => b.checked).map((b) => b.dataset.em) }); e.target.disabled = false;
+      e.target.textContent = r.data?.ok ? (r.data.all ? 'Saved · everyone can see it' : `Saved · shared with ${r.data.n}`) : (r.data?.error || 'Could not save'); setTimeout(() => { e.target.textContent = 'Save'; }, 2200); }; }; }
   function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   const ro = new ResizeObserver(size); ro.observe(el); size(); if (cam.aspect < 1) rig.r = 155 * Math.max(1, Math.sqrt(1.45 / cam.aspect));
 

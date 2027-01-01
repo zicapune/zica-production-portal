@@ -55,7 +55,7 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=95').then((r) => r.text());
+  const tpl = await fetch('assets/levelzero.html?v=96').then((r) => r.text());
   R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=95">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
@@ -175,7 +175,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); $('#planB').hidden = CAP !== 'admin' || !!PV; if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); $('#planB').hidden = !PLANOK || !!PV; if (!planChk.done) planChk(); if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(ALLI ? bounds(1) : treeB());
   }
@@ -327,6 +327,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     return `<span class="phb">${P.map((p) => { const st = phSteps(a, p), dn = st.filter((x) => (ss[x] || {}).status === 'done').length, who = [...new Set(st.map((x) => cm[x]?.name).filter(Boolean))].map(first);
       return `<i style="--pc:${PHC[p]};--pf:${Math.round(dn / st.length * 100)}%" class="${who.length ? 'own' : ''}" title="${esc(p)} · ${dn}/${st.length} steps${who.length ? ' · ' + esc(who.join(', ')) : ' · open'}"></i>`; }).join('')}</span>`;
   }
+  let PLANOK = false; async function planChk() { planChk.done = 1; try { const { data } = await sb.rpc('prod_lz_plan', { p_event: event.id }); PLANOK = !!data?.can; } catch (e) { PLANOK = false; } const b = $('#planB'); if (b) b.hidden = !PLANOK || !!PV; }   // floor plan: admin decides who can see it
   const NB = (a) => (a && a.status) === 'Not Built', NBWHY = 'Room lighting now comes from the LED strips built into the Wall Panel (E001) and Ceiling Panel (E004), plus hidden lights placed during the Lighting job. This separate fixture is no longer needed. It stays here for reference and can be restored if the room plan changes.';
   function addPod(a, fromIt) {
     const el = document.createElement('button'); el.type = 'button'; el.className = 'pod' + (NB(a) ? ' nb' : ''); el.dataset.aid = a.id; el.style.setProperty('--c', CATS[a.cat].c); el.setAttribute('aria-label', `${a.id} ${shortName(a)}`);
@@ -762,7 +763,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       <div><p class="ah">Recently sent</p><div class="mlist">${(data.sent || []).slice(0, 14).map((x) => `<div><b>${esc(MKN[x.kind] || x.kind)}</b><span>${esc(x.name)}</span><small>${esc(agoT(x.at))}</small></div>`).join('') || '<p class="hello-s">Nothing sent yet.</p>'}</div></div></div>`;
   }
   $('#boardB').onclick = boardPanel;
-  $('#planB').onclick = () => import('./lzplan.js?v=93').then((m) => m.open(R)).catch((e) => console.error('floor plan', e));
+  $('#planB').onclick = () => import('./lzplan.js?v=96').then((m) => m.open(R, { admin: CAP === 'admin' && !PV, event: event.id, rpc: (f, a) => sb.rpc(f, a) })).catch((e) => console.error('floor plan', e));
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
   // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
   let HUDM = null, HUDD = null, HUDG = null;
