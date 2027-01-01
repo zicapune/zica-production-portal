@@ -760,7 +760,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       <div><p class="ah">Recently sent</p><div class="mlist">${(data.sent || []).slice(0, 14).map((x) => `<div><b>${esc(MKN[x.kind] || x.kind)}</b><span>${esc(x.name)}</span><small>${esc(agoT(x.at))}</small></div>`).join('') || '<p class="hello-s">Nothing sent yet.</p>'}</div></div></div>`;
   }
   $('#boardB').onclick = boardPanel;
-  $('#planB').onclick = () => import('./lzplan.js?v=91').then((m) => m.open(R)).catch((e) => console.error('floor plan', e));
+  $('#planB').onclick = () => import('./lzplan.js?v=92').then((m) => m.open(R)).catch((e) => console.error('floor plan', e));
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
   // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
   let HUDM = null, HUDD = null, HUDG = null;
