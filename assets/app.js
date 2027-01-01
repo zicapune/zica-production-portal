@@ -1204,13 +1204,13 @@ function cardsHtml(cards, work, k, canUp, dt) {
           <div class="muted" style="font-size:12px;font-weight:700;margin-top:3px">${esc(c.asset_id)} · ${esc(c.category || '')}</div>
           <div class="row wrapx" style="gap:6px;margin-top:8px">${dueHtml}${sumMin > 0 ? `<span class="chip">⏱ ${fmtMin(sumMin)} so far</span>` : ''}</div></div></div>
       ${c.qa ? `<div class="callout"><b>${c.status === 'Rejected' ? 'Faculty note' : 'Feedback from QA'}</b>${esc(c.qa)}</div>` : ''}
-      ${myPh.length ? `<p class="phmine">Your part: ${myPh.map((p) => `<b>${LZPHE[p]} ${esc(p)}</b>`).join(' + ')}</p>` : ''}
+      ${myPh.length ? `<div class="phstrip" role="list" aria-label="Jobs on this asset">${[...myPh, ...restPh].map((p) => myPh.includes(p) ? `<span class="on" role="listitem">${LZPHE[p]} ${esc(p)} <em>YOUR JOB</em></span>` : `<span class="lk" role="listitem" title="Separate job. Locked until your part passes QA.">🔒 ${LZPHE[p]} ${esc(p)}</span>`).join('')}</div>` : ''}
       <div class="stg">${SH.map((s) => stageHtml(c, s, locked)).join('')}</div>
       ${restPh.length ? `<p class="phnext">🔒 <b>Don't start ${esc(restPh[0])} on your own.</b> ${restPh.map((p) => `${LZPHE[p]} ${esc(p)}`).join(' · ')} ${restPh.length > 1 ? 'are separate jobs' : 'is a separate job'}: once your part passes QA, open this asset on the map and press <b>Ask for ${esc(restPh[0])}</b>.${restPh.includes('Texturing & Materials') ? ' Texturing follows the ⭐ Master Material Library (P024): one of you leads it, ask for that job on the map.' : ''}</p>` : ''}
       <div class="plab"><span>Progress from steps done</span><b>${auto}%</b></div><div class="bar"><b data-w="${auto}"></b></div>
       ${c.status === 'Complete' ? '' : mediaHtml(c)}
       ${c.status === 'Submitted' ? '<div class="muted" style="font-size:13px;margin-top:10px;font-weight:700">With faculty for review. You will see the result here.</div>' : ''}
-      ${c.status === 'Complete' ? '' : `<details class="subs sbx"${auto >= 100 || c.qa ? ' open' : ''}><summary>Update progress &amp; submit work</summary>
+      ${c.status === 'Complete' ? '' : `<details class="subs sbx"${k === 'lz' || auto >= 100 || c.qa ? ' open' : ''}><summary>${k === 'lz' ? '⬆ Upload your model &amp; update progress' : 'Update progress &amp; submit work'}</summary>
         <div class="plab" style="margin-top:8px"><span>Your own estimate</span><b class="pval">${Math.round(c.progress || 0)}%</b></div>
         <div class="row" style="gap:8px"><input type="range" class="prog" min="0" max="100" value="${Math.round(c.progress || 0)}" aria-label="Your own estimate"><button class="btn sm ghost" data-prog>Update</button></div>
         <div class="up"><input type="file" hidden ${acceptFor(c.category) ? `accept="${acceptFor(c.category)}"` : ''}><button class="btn sm upBtn" ${canUp ? '' : 'disabled'}>⬆ ${(k === 'lz' || k === '3d') && done < total ? 'Upload work in progress' : subs.length ? 'Upload a new version' : 'Upload &amp; submit for QA'}</button><span class="muted" style="font-size:12px;font-weight:700">${!canUp ? 'Uploads switch on soon' : (k === 'lz' || k === '3d') && done < total ? 'Saves your progress for faculty. Your steps stay open; the upload after your last step goes to QA.' : esc(hintFor(c.category))}</span>
@@ -1915,7 +1915,7 @@ function wireEvent(id, k, FS) {
     const act = e.target.closest('[data-act]'); if (act) {
       const card = act.closest('[data-asset]'), btns = $$('.stg button', card);
       if (act.dataset.act === 'start' && !act.dataset.recok) { recGate(() => { act.dataset.recok = '1'; act.click(); }); return; }
-      if (k === 'lz' && act.dataset.act === 'done' && !act.dataset.proved) { lzProof(id, card.dataset.asset, act.dataset.stage, () => { act.dataset.proved = '1'; act.click(); }); return; }   // Level Zero: show it working in Unreal before a step is finished
+      if (k === 'lz' && act.dataset.act === 'done' && !act.dataset.proved && lzPhase(act.dataset.stage) === 'In-Engine') { lzProof(id, card.dataset.asset, act.dataset.stage, () => { act.dataset.proved = '1'; act.click(); }); return; }   // Level Zero: show it working in Unreal before a step is finished
       btns.forEach((x) => { x.disabled = true; });
       const a = act.dataset.act, rpc = a === 'start' ? sb.rpc('prod_stage_start', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage })
         : a === 'pause' ? sb.rpc('prod_stage_pause', { p_event: id }) : sb.rpc('prod_stage_done', { p_event: id, p_asset: card.dataset.asset, p_stage: act.dataset.stage });
@@ -2108,7 +2108,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=93'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=94'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }

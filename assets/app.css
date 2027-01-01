@@ -1163,6 +1163,7 @@ body.dark .stamp2d{mix-blend-mode:normal;opacity:.85}
 
 .stage .mot{margin:8px 2px 0;font:500 italic 11.5px/1.4 Inter,system-ui,sans-serif;color:#ffcf9e;text-align:center;opacity:.92}.stage .mot.in{animation:motin .6s ease}@keyframes motin{from{opacity:0;transform:translateY(4px)}}
 .phmine{margin:10px 0 4px;font-size:12.5px;color:var(--mut)}.phmine b{color:var(--ink)}
+.phstrip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.phstrip span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font:800 11.5px/1.2 inherit;border:1px solid var(--line,rgba(255,255,255,.14));color:var(--mut)}.phstrip .on{background:rgba(255,179,92,.16);border-color:rgba(255,179,92,.75);color:#ffd29a;box-shadow:0 0 14px rgba(255,179,92,.18)}.phstrip .on em{font-style:normal;font-size:10px;letter-spacing:.12em;padding:2px 6px;border-radius:6px;background:#ffb35c;color:#1b1206}.phstrip .lk{opacity:.72;border-style:dashed}
 .phnext{margin:8px 0 2px;font-size:12px;color:var(--mut);line-height:1.45}
 .dsel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:inherit;border-radius:10px;padding:7px 10px;font:600 13px Inter,system-ui,sans-serif;max-width:100%}
 .dsel option{background:#0b1a24;color:#e8f2f8}
