@@ -13,6 +13,7 @@ Object.assign(ICO, {   // extra Lucide icons (ISC licence, lucide.dev) for the f
   eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
   zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>', 'chevron-right': '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
   'user-round': '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
 });
@@ -70,6 +71,21 @@ const BEATS = [
   ['20', 'THE GLASS DOME', 'D14', 'REAL. An overgrown biodome. What he finds here is still open.', 1],
   ['21', 'SEA OF DOMES', 'OUT', 'REAL. He bursts out into a windy desert full of domes. Credits roll as he walks toward the far signal.', 1],
 ];
+// story pictures (Astra concept frames), linked to the room where they happen
+const SP = 'assets/lz/story/';
+const STORY = [
+  ['2.01a', 'Emergency wake · first person', 'His eyes open: alarms, cracks, and a strange light', 'R1'],
+  ['2.01b', 'Emergency wake · first person', 'Sitting up, he sees the warning', 'R1'],
+  ['2.02a', 'Follow the light · third person', 'He climbs out and follows AxoN', 'R1'],
+  ['2.02b', 'Follow the light · third person', 'The room breaks apart around them', 'R1'],
+  ['2.03a', 'No way back', 'They dive out as the shutter slams', 'PAS'],
+  ['2.03b', 'The corridor', 'Rubble one way, a glow the other', 'PAS'],
+  ['2.04', 'The atrium', 'Safe for now, in the calm hub', 'ATR'],
+  ['2.05', 'Health potion', 'He recovers at the medical kiosk', 'ATR'],
+  ['2.06', 'Low battery', 'AxoN loses flight, speaks in broken words, then goes dark', 'ATR'],
+  ['2.07', 'AxoN\'s battery', 'A new battery brings AxoN back', 'ATR'],
+  ['2.08', 'Audio logs', 'The PC unlocks recorded messages', 'ATR'],
+].map(([c, t, d, z]) => ({ c, t, d, z, f: `${SP}${c}.webp`, s: `${SP}${c}_s.webp` }));
 // rough prop placement inside rooms (plan pixels, height in metres, y = height above the floor)
 const PROPS = [   // wake-up room, placed from the approved room look (B-4 Recovery Cell 01) and the pod layout
   { z: 'R1', id: 'P020', n: 'Sleeping Pod (head to the wall)', r: [188, 1003, 214, 1038], h: 1.3, c: 0x7fe8ff },
@@ -133,6 +149,22 @@ const CSS = `
 .lzp .card .rtog{display:inline-flex;align-items:center;gap:7px}
 .lzp .ptip .pt{display:flex;gap:10px;align-items:flex-start}.lzp .ptip .pt>i{flex:none;width:64px;height:64px;border-radius:10px;background:#0b2130 center/cover no-repeat;border:1px solid rgba(127,232,255,.35);display:grid;place-items:center;color:#43d6e8}
 .lzp .ptip .who{display:flex;align-items:center;gap:5px;margin-top:2px}.lzp .ptip .who .ico{color:#43d6e8}
+.lzp .spn{position:absolute;left:24px;top:132px;bottom:96px;z-index:5;width:min(300px,calc(100vw - 48px));display:flex;flex-direction:column;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.93),rgba(2,12,20,.93));border:1px solid rgba(67,214,232,.4);box-shadow:0 0 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);overflow:hidden}
+.lzp .spn[hidden],.lzp .lbx[hidden]{display:none}
+.lzp .spn header{display:flex;align-items:center;gap:10px;padding:12px 12px 10px;border-bottom:1px solid rgba(67,214,232,.18)}.lzp .spn .spi{color:#43d6e8;display:grid;place-items:center}
+.lzp .spn header div{flex:1;min-width:0}.lzp .spn small{display:block;color:#43d6e8;font:800 10px Inter,sans-serif;letter-spacing:.2em}.lzp .spn b.spt{display:block;font:800 14px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lzp .spn .spall{height:26px;padding:0 10px;border-radius:8px;border:1px solid rgba(67,214,232,.45);background:rgba(67,214,232,.08);color:#bff3ff;font:800 11px Inter,sans-serif;cursor:pointer}
+.lzp .spn .spx{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#8fb3c4;cursor:pointer}.lzp .spn .spx:hover{background:rgba(255,255,255,.08);color:#fff}
+.lzp .spl{flex:1;overflow:auto;padding:10px;display:grid;gap:10px;align-content:start}
+.lzp .spc{display:block;padding:0;border:1px solid rgba(67,214,232,.25);border-radius:12px;overflow:hidden;background:rgba(3,16,26,.7);color:#e6fbff;text-align:left;cursor:zoom-in;transition:border-color .2s,transform .2s}
+.lzp .spc:hover{border-color:rgba(127,232,255,.8);transform:translateY(-2px)}.lzp .spc img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.lzp .spc span{display:block;padding:8px 10px 9px}.lzp .spc b{display:block;font:800 12px Inter,sans-serif}.lzp .spc em{display:block;font-style:normal;color:#8fb3c4;font-size:11.5px;line-height:1.35;margin-top:2px}
+.lzp .lbx{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;background:rgba(1,6,10,.88);backdrop-filter:blur(6px)}
+.lzp .lbx figure{margin:0;max-width:min(1400px,88vw);display:grid;gap:10px}.lzp .lbx img{display:block;max-width:100%;max-height:78vh;border-radius:12px;border:1px solid rgba(127,232,255,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lzp .lbx figcaption{color:#c9e3ec;font-size:13.5px;line-height:1.45}.lzp .lbx figcaption b{color:#fff}.lzp .lbx figcaption span{float:right;color:#6f93a3;font-weight:800}
+.lzp .lbx>button{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(67,214,232,.45);background:rgba(3,16,26,.8);color:#dff6ff;cursor:pointer}.lzp .lbx>button:hover{background:rgba(67,214,232,.18)}
+.lzp .lbx .lbc{position:absolute;right:24px;top:22px}
+@media (max-width:760px){.lzp .spn{left:12px;right:12px;width:auto;top:auto;bottom:128px;height:38vh}.lzp .lbx{padding:8px}.lzp .lbx>.lbp,.lzp .lbx>.lbn{position:absolute;bottom:18px}.lzp .lbx>.lbp{left:30%}.lzp .lbx>.lbn{right:30%}}
 .lzp .lb.far{background:transparent;border-color:transparent;color:#ffd2a0;font-weight:800;letter-spacing:.14em}
 .lzp .rl{position:absolute;z-index:2;transform:translate(-100%,-50%);color:#7fb3c6;font:700 10.5px Inter,sans-serif;letter-spacing:.08em;pointer-events:none;transition:opacity .4s}
 .lzp .card{position:absolute;right:30px;top:96px;z-index:4;width:min(320px,calc(100vw - 60px));padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.92),rgba(2,12,20,.92));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--c) 30%,transparent);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
@@ -154,10 +186,10 @@ export function open(root, opts = {}) {
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
   <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · facility 45 m below the surface · chasm 90 m deep · dome on the surface · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
   <button class="x" type="button" aria-label="Close">${ic('x', 20)}</button>${opts.admin ? `<button class="shr" type="button" title="Choose who can see this floor plan"><span class="shi">${ic('users', 18)}</span><b>Who can see</b></button><div class="acc" hidden></div>` : ''}
-  <div class="card"><button type="button" aria-label="Close card">${ic('x', 16)}</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div>
+  <div class="card"><button type="button" aria-label="Close card">${ic('x', 16)}</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div><aside class="spn" hidden aria-label="Story pictures"><header><span class="spi">${ic('image', 16)}</span><div><small>STORY PICS</small><b class="spt">All rooms</b></div><button type="button" class="spall" hidden>Show all</button><button type="button" class="spx" aria-label="Hide story pictures">${ic('x', 16)}</button></header><div class="spl"></div></aside><div class="lbx" hidden role="dialog" aria-label="Story picture"><button type="button" class="lbc" aria-label="Close">${ic('x', 20)}</button><button type="button" class="lbp" aria-label="Previous">${ic('chevron-left', 26)}</button><figure><img alt=""><figcaption></figcaption></figure><button type="button" class="lbn" aria-label="Next">${ic('chevron-right', 26)}</button></div>
   <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">${ic('chevron-left', 18)}</button><button type="button" data-w="p" aria-label="Play or pause">${ic('pause', 16)}</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
   <div class="hint">Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · tap a room</div>
-  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">${ic('box', 16)}<span>3D</span></button><button type="button" data-v="top">${ic('map', 16)}<span>TOP</span></button><button type="button" data-v="side">${ic('mountain', 16)}<span>SIDE</span></button><button type="button" data-v="walk">${ic('footprints', 16)}<span>WALK</span></button><span class="sep"></span><button type="button" data-props aria-pressed="true" title="Show or hide the props inside rooms">${ic('eye', 16)}<span>PROPS</span></button><button type="button" class="real" data-real aria-pressed="false" title="Real-world look">${ic('zap', 16)}<span>REAL</span></button></div>
+  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">${ic('box', 16)}<span>3D</span></button><button type="button" data-v="top">${ic('map', 16)}<span>TOP</span></button><button type="button" data-v="side">${ic('mountain', 16)}<span>SIDE</span></button><button type="button" data-v="walk">${ic('footprints', 16)}<span>WALK</span></button><span class="sep"></span><button type="button" data-props aria-pressed="true" title="Show or hide the props inside rooms">${ic('eye', 16)}<span>PROPS</span></button><button type="button" data-story aria-pressed="false" title="Story pictures for the room you pick">${ic('image', 16)}<span>STORY</span></button><button type="button" class="real" data-real aria-pressed="false" title="Real-world look">${ic('zap', 16)}<span>REAL</span></button></div>
   <div class="boot">INITIALISING HOLOGRAM</div>`;
   host.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   const q = (s) => el.querySelector(s);
@@ -308,7 +340,7 @@ export function open(root, opts = {}) {
 
   // ---------- picking, info card, hover ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let SEL = null, HOV = null;
-  function select(id, fly) { SEL = id; const card = q('.card'); LB.forEach((l) => l.d.classList.toggle('hot', !!l.o && l.o.z.id === id)); if (!id) { card.classList.remove('on'); return; }
+  function select(id, fly) { SEL = id; if (id && STORY.some((x) => x.z === id)) paintStory(id); const card = q('.card'); LB.forEach((l) => l.d.classList.toggle('hot', !!l.o && l.o.z.id === id)); if (!id) { card.classList.remove('on'); return; }
     const o = zoneObj[id], hx = '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString(); card.style.setProperty('--c', hx);
     card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; const has = PROPS.some((p) => p.z === id), rt = card.querySelector('.rtog'); rt.hidden = !has; if (has) { rt.dataset.z = id; rt.innerHTML = OFFR.has(id) ? `${ic('eye', 15)} Show props in this room` : `${ic('eye-off', 15)} Hide props in this room`; } card.classList.add('on');
     if (fly && view !== 'walk') { auto = false; setGoal({ t: new THREE.Vector3(o.cx, Math.max(1, o.top * 0.3), o.cz), th: rig.th, ph: view === 'top' ? VIEWS.top.ph : view === 'side' ? VIEWS.side.ph : Math.min(rig.ph, 1.0), r: Math.max(26, Math.min(rig.r, view === 'iso' ? 60 : 120)), fov: rig.fov }, 900); } }
@@ -340,12 +372,24 @@ export function open(root, opts = {}) {
   // ---------- UI wiring ----------
   $$('[data-v]').forEach((b) => (b.onclick = () => goView(b.dataset.v)));
   q('[data-real]').onclick = () => setReal(!REALW);
+  // ---------- story pictures: side panel that follows the room you pick ----------
+  let SPON = true, SPFORCE = false, SPZ = null, SPLIST = [], LBI = 0; const spn = q('.spn'), lbx = q('.lbx');
+  function paintStory(z) { if (z !== undefined) SPZ = STORY.some((x) => x.z === z) ? z : null; SPLIST = SPZ ? STORY.filter((x) => x.z === SPZ) : STORY;
+    q('.spt').textContent = SPZ ? (zoneObj[SPZ]?.z.n || 'This room') : 'All rooms · in story order'; q('.spall').hidden = !SPZ;
+    q('.spl').innerHTML = SPLIST.map((x, i) => `<button type="button" class="spc" data-i="${i}"><img src="${x.s}" alt="" loading="lazy"><span><b>${x.c} · ${H(x.t)}</b><em>${H(x.d)}</em></span></button>`).join('');
+    spn.hidden = !SPON || (!SPZ && !SPFORCE); q('[data-story]').setAttribute('aria-pressed', String(SPON && !spn.hidden)); }
+  function lb(i) { LBI = (i + SPLIST.length) % SPLIST.length; const x = SPLIST[LBI]; lbx.querySelector('img').src = x.f; lbx.querySelector('figcaption').innerHTML = `<b>${x.c} · ${H(x.t)}</b> ${H(x.d)} <span>${LBI + 1} / ${SPLIST.length}</span>`; lbx.hidden = false; }
+  q('[data-story]').onclick = () => { if (spn.hidden) { SPON = true; SPFORCE = true; } else { SPON = false; } paintStory(); };
+  q('.spx').onclick = () => { SPON = false; paintStory(); };
+  q('.spall').onclick = () => { SPFORCE = true; paintStory(null); };
+  q('.spl').addEventListener('click', (e) => { const b = e.target.closest('.spc'); if (b) lb(+b.dataset.i); });
+  q('.lbc').onclick = () => { lbx.hidden = true; }; q('.lbp').onclick = () => lb(LBI - 1); q('.lbn').onclick = () => lb(LBI + 1); lbx.addEventListener('click', (e) => { if (e.target === lbx) lbx.hidden = true; });
   q('.card button').onclick = () => select(null);
   const paintProps = () => { PROPS.forEach((p) => { if (p.g) p.g.visible = PROPSON && !OFFR.has(p.z); }); q('[data-props]').setAttribute('aria-pressed', String(PROPSON)); q('[data-props] .ico').outerHTML = ic(PROPSON ? 'eye' : 'eye-off', 16); };
   q('[data-props]').onclick = () => { PROPSON = !PROPSON; paintProps(); tip({}, null); };
   q('.rtog').onclick = (e) => { const z = e.currentTarget.dataset.z; if (OFFR.has(z)) OFFR.delete(z); else OFFR.add(z); if (!OFFR.has(z)) PROPSON = true; paintProps(); e.currentTarget.innerHTML = OFFR.has(z) ? `${ic('eye', 15)} Show props in this room` : `${ic('eye-off', 15)} Hide props in this room`; };
   q('.walk').addEventListener('click', (e) => { const w = e.target.closest('[data-w]'), d = e.target.closest('[data-b]'); if (d) { WK.play = false; return beat(+d.dataset.b); } if (!w) return; if (w.dataset.w === 'p') { WK.play = !WK.play; WK.at = performance.now(); w.innerHTML = ic(WK.play ? 'pause' : 'play', 16); } else { WK.play = false; beat(WK.i + +w.dataset.w); } });
-  const onKey = (e) => { if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
+  const onKey = (e) => { if (!lbx.hidden) { if (e.key === 'Escape') lbx.hidden = true; if (e.key === 'ArrowRight') lb(LBI + 1); if (e.key === 'ArrowLeft') lb(LBI - 1); return; } if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
   addEventListener('keydown', onKey);
   q('.x').onclick = close;
   if (opts.admin) { const acc = q('.acc'); q('.shr').onclick = async () => { if (!acc.hidden) { acc.hidden = true; return; } acc.hidden = false; acc.innerHTML = '<p>Loading…</p>';
@@ -357,6 +401,7 @@ export function open(root, opts = {}) {
     acc.querySelector('.sv').onclick = async (e) => { e.target.disabled = true; const r = await opts.rpc('prod_lz_plan_set', { p_event: opts.event, p_all: all.checked, p_emails: boxes.filter((b) => b.checked).map((b) => b.dataset.em) }); e.target.disabled = false;
       e.target.textContent = r.data?.ok ? (r.data.all ? 'Saved · everyone can see it' : `Saved · shared with ${r.data.n}`) : (r.data?.error || 'Could not save'); setTimeout(() => { e.target.textContent = 'Save'; }, 2200); }; }; }
   function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  paintStory(null);
   const ro = new ResizeObserver(size); ro.observe(el); size(); if (cam.aspect < 1) rig.r = 155 * Math.max(1, Math.sqrt(1.45 / cam.aspect));
 
   // ---------- frame loop ----------

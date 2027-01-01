@@ -519,7 +519,8 @@ async function chatSetEvent(id) {
   sb.rpc('prod_people', { p_event: id }).then(({ data }) => { if (CH.ev !== id) return; CH.people = data || []; CH.byId = Object.fromEntries(CH.people.map((x) => [x.id, x])); CH.sig = ''; chatPaint(); });
   await chatPoll(true);
 }
-function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => `<span class="mention">@${esc(CH.byId[uid]?.name || CH.ment[uid] || 'someone')}</span>`).replace(/\n/g, '<br>'); }
+const HEAD_IDS = ['4243df18', 'ac8db649', 'c20004bf', 'U001'];   // every Academic Head account is one person in chat
+function chatText(t) { return esc(t).replace(/@\[([A-Za-z0-9_-]+)\]/g, (m, uid) => { const hd = HEAD_IDS.includes(uid); return `<span class="mention${hd && ME?.role === 'admin' ? ' me' : ''}">@${esc(hd ? 'Chaitanya sir' : (CH.byId[uid]?.name || CH.ment[uid] || 'someone'))}</span>`; }).replace(/\n/g, '<br>'); }
 /* chat photos live in the PRIVATE prod-chat bucket: shown through signed URLs, signed in one batch per paint and cached for the session */
 const SIGN = {}; let SIGNQ = null;
 function chatImgUrl(path) { const s = SIGN[path]; if (s && s.exp > Date.now() + 60e3) return s.url; (SIGNQ ||= new Set()).add(path); clearTimeout(chatImgUrl.t); chatImgUrl.t = setTimeout(signFlush, 0); return s ? s.url : ''; }
@@ -2108,7 +2109,7 @@ async function load() {
 async function viewLevelZero(ev, ep) {
   setWorld('nx'); show(`${topbar('home')}<section class="nx" style="display:grid;place-items:center"><p class="nx-eb">ENTERING LEVEL ZERO…</p></section>`);
   try {
-    const m = await import('./levelzero.js?v=101'); if (ep !== EPOCH) return;
+    const m = await import('./levelzero.js?v=102'); if (ep !== EPOCH) return;
     const stop = await m.mount({ sb, event: ev, pubUrl, driveUp: (f, meta, onP) => lzIdeaVideo(ev.id, f, meta, onP), refUp: (asset, kind, f, onP) => lzRefUp(ev.id, asset, kind, f, onP), onExit: () => { LIVE.lz = null; location.hash = '#/'; } });
     if (ep !== EPOCH) { stop(); return; } LIVE.lz = stop; creditMini(true); if (PREVIEW) chatDestroy(); else chatSync(ev.id);
   } catch (e) { console.error('Level Zero', e); toast('Level Zero could not open. Please refresh.'); }
