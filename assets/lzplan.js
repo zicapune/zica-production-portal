@@ -1,0 +1,301 @@
+// Level Zero · Facility Schematic — a JARVIS-style 3D hologram of the facility layout (draft from Srija's hand-drawn plan)
+import * as THREE from './vendor/three/three.module.js';
+import { EffectComposer } from './vendor/three/EffectComposer.js';
+import { RenderPass } from './vendor/three/RenderPass.js';
+import { UnrealBloomPass } from './vendor/three/UnrealBloomPass.js';
+import { OutputPass } from './vendor/three/OutputPass.js';
+
+// plan pixels (her drawing) → metres; origin at the atrium centre
+const S = 0.06, OX = 270, OY = 760, P = (x, y) => [(x - OX) * S, (y - OY) * S];
+const C = { room: 0x43d6e8, hub: 0x7fe8ff, ring: 0x5fd0ff, lvl: 0xffb35c, bay: 0xff6f91, rock: 0x7c8fa8, dome: 0x4be39a, warn: 0xff5a4a, route: 0xffd36b, jet: 0xff9f45, sand: 0xffa860 };
+const Z = [   // id, code, name, kind, shape, height, what happens, link
+  { id: 'R1', code: '1', n: 'Wake-up · Isolation Room', k: 'room', r: [185, 895, 255, 990], h: 4, w: 'Kaizan wakes here twice: first in VR, later for real, when the same room is aged and wrecked.', l: 'Room 01 · 34 assets on the production tree' },
+  { id: 'R1B', code: '1', n: 'Checkup Room', k: 'room', r: [310, 875, 380, 960], h: 4, w: 'Medical checkup bay beside the isolation room.', l: 'Part of Room 01' },
+  { id: 'PAS', code: '1', n: 'Lift Passage', k: 'room', r: [258, 880, 306, 972], h: 4, w: 'Short passage from the atrium to the exit lift.' },
+  { id: 'LIFT', code: '✕', n: 'Collapsed Lift', k: 'warn', c: [283, 988, 20], h: 6, w: 'The exit lift. In the real world it is buried in rubble, so the only way out is the long way round.' },
+  { id: 'ATR', code: 'A', n: 'The Atrium', k: 'hub', oct: 180, h: 8, w: 'Octagonal hub with PCs, equipment and furniture. The centre sits 2–3 steps lower (+0.0 against +0.3).' },
+  { id: '2A', code: '2A', n: 'Repair Workshop', k: 'ring', s: [-159, 26], h: 4, w: 'Repair workshop. AxoN\'s battery is found on this side.' },
+  { id: '2B', code: '2B', n: 'Repair Workshop', k: 'ring', s: [177, 26], h: 4, w: 'Repair workshop.' },
+  { id: '2C', code: '2C', n: 'Repair Workshop', k: 'ring', s: [-131, 26], h: 4, w: 'Repair workshop.' },
+  { id: '3A', code: '3A', n: 'Potion Store', k: 'ring', s: [-21, 26], h: 4, w: 'Recovery potion store. Stamina is restored here.' },
+  { id: '3B', code: '3B', n: 'Potion Lab', k: 'ring', s: [5, 26], h: 4, w: 'Recovery potion lab.' },
+  { id: '3C', code: '3C', n: 'Potion Lab', k: 'ring', s: [-49, 26], h: 4, w: 'Recovery potion lab.' },
+  { id: 'C4', code: '4', n: 'Corridor 2', k: 'room', r: [306, 290, 374, 588], h: 4.5, w: 'Corridor 2. Four level gates wait at its far end.' },
+  { id: '5A', code: '5', n: 'Explore Lab', k: 'room', r: [230, 290, 305, 380], h: 4, w: 'Side room to explore.' },
+  { id: '5B', code: '5', n: 'Explore Lab', k: 'room', r: [230, 382, 305, 500], h: 4, w: 'Side lab. The PC code is hidden here.' },
+  { id: '5C', code: '5', n: 'Explore Room', k: 'room', r: [376, 290, 430, 378], h: 4, w: 'Side room to explore.' },
+  { id: 'L6', code: '6', n: 'Level 6 · Toxic Flood', k: 'lvl', r: [386, 380, 500, 500], h: 6, w: 'Flooded lab with poisoned water. Teaches air and stamina control. Memory 1 returns.' },
+  { id: 'L7', code: '7', n: 'Level 7 · Power Grid', k: 'lvl', r: [505, 355, 645, 520], h: 7, w: 'Align light rays with mirror prisms and fill 3 power cells. Teaches routing power and codes.' },
+  { id: 'L8', code: '8', n: 'Level 8 · Silent Sentries', k: 'lvl', r: [650, 380, 750, 490], h: 6, w: 'Security drones with vision cones. Teaches stealth.' },
+  { id: 'L9', code: '9', n: 'Level 9 · Flight Trial', k: 'lvl', r: [755, 410, 860, 525], h: 9, w: 'Jet-booster trial between floating pads. Then AxoN speaks in Dr. Silas\'s voice.' },
+  { id: 'B10', code: '10', n: 'Jetpack Bay 1', k: 'bay', r: [865, 320, 975, 610], h: 9, w: 'Maintenance hangar at the chasm edge. The real jetpack, the one the VR trained him for.' },
+  { id: 'CH', code: '~', n: 'The Chasm', k: 'void', r: [975, 280, 1395, 600], h: 18, w: 'A colossal cavern. The bridge has fallen, so the jetpack is the only way across.' },
+  { id: 'F11', code: '11', n: 'Rock Facility', k: 'rock', r: [1045, 150, 1300, 245], h: 6, y: 4, w: 'Facility cut into the rock wall of the chasm.' },
+  { id: 'F12', code: '12', n: 'Rock Facility', k: 'rock', r: [1150, 605, 1330, 665], h: 5, y: -6, w: 'Facility cut into the rock wall of the chasm.' },
+  { id: 'B13', code: '13', n: 'Jetpack Bay 2', k: 'bay', r: [1395, 300, 1470, 600], h: 9, w: 'Landing bay on the far side of the chasm.' },
+  { id: 'D14', code: '14', n: 'The Glass Dome', k: 'dome', c: [1472, 455, 125], h: 7.5, w: 'A sealed biodome in the cliff face, overgrown into a jungle. Silas\'s note: "You remembered. Now find me."' },
+];
+const BEATS = [
+  ['01', 'WAKE UP', 'R1', 'VR. Kaizan wakes with no memory. A pop-up says WELCOME.'],
+  ['02', 'THE ATRIUM', 'ATR', 'VR. The hub. A voice keeps repeating: "Wake up… waiting for you."'],
+  ['03', 'RECOVER STAMINA', '3A', 'VR. The potion stores and labs.'],
+  ['04', 'REVIVE AXON', '2A', 'VR. A battery from the repair workshop brings AxoN back.'],
+  ['05', 'EXPLORE · THE CODE', '5B', 'VR. Side labs. The PC code is hidden here.'],
+  ['06', 'CORRIDOR 2', 'C4', 'VR. Four level gates wait at the end.'],
+  ['07', 'LEVEL 6 · TOXIC FLOOD', 'L6', 'Teaches air and stamina control. One memory returns.'],
+  ['08', 'LEVEL 7 · POWER GRID', 'L7', 'Bounce light rays, fill 3 power cells. Teaches routing power and codes.'],
+  ['09', 'LEVEL 8 · SILENT SENTRIES', 'L8', 'Drones with vision cones. Teaches stealth.'],
+  ['10', 'LEVEL 9 · FLIGHT TRIAL', 'L9', 'The jet-booster trial. Then AxoN speaks in Dr. Silas\'s voice.'],
+  ['11', 'WAKING FOR REAL', 'R1', 'REAL. The same room, aged and wrecked.', 1],
+  ['12', 'THE COLLAPSE', 'LIFT', 'REAL. The exit lift is buried. The long way it is.', 1],
+  ['13', 'JETPACK BAY 1', 'B10', 'REAL. The real jetpack is on its rack.', 1],
+  ['14', 'THE CHASM', 'CH', 'REAL. The bridge is gone. He flies across.', 1],
+  ['15', 'JETPACK BAY 2', 'B13', 'REAL. Landing on the far side.', 1],
+  ['16', 'THE GLASS DOME', 'D14', 'REAL. An overgrown biodome. Silas\'s note: "You remembered. Now find me."', 1],
+  ['17', 'SEA OF DOMES', 'OUT', 'REAL. He bursts out into a windy desert full of domes. Credits roll as he walks toward the far signal.', 1],
+];
+const ROUTE = [[220, 945], [282, 925], [282, 860], [270, 760], [430, 700], [300, 700], [150, 700], [270, 640], [340, 560], [340, 440], [268, 440], [340, 420], [340, 330], [440, 440], [575, 440], [700, 435], [805, 465], [920, 465]];
+const FLIGHT = [[920, 465], [1060, 450], [1185, 440], [1320, 450], [1430, 455]];
+
+const CSS = `
+.lzp{position:fixed;inset:0;z-index:200;background:#020a12;color:#dff6ff;font:500 13px Inter,system-ui,sans-serif;overflow:hidden;opacity:0;transition:opacity .45s}
+.lzp.on{opacity:1}.lzp canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.lzp canvas:active{cursor:grabbing}
+.lzp::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(120,230,255,.035) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.7));mix-blend-mode:screen}
+.lzp .brk{position:absolute;width:46px;height:46px;border:2px solid rgba(67,214,232,.55);pointer-events:none}.lzp .b1{left:14px;top:14px;border-right:0;border-bottom:0}.lzp .b2{right:14px;top:14px;border-left:0;border-bottom:0}.lzp .b3{left:14px;bottom:14px;border-right:0;border-top:0}.lzp .b4{right:14px;bottom:14px;border-left:0;border-top:0}
+.lzp .hd{position:absolute;left:34px;top:28px;z-index:3;pointer-events:none}.lzp .hd small{display:block;font:700 10.5px/1 Inter,sans-serif;letter-spacing:.32em;color:#43d6e8}
+.lzp .hd h2{margin:6px 0 4px;font:800 clamp(20px,2.6vw,30px)/1 Inter,sans-serif;letter-spacing:.08em;text-shadow:0 0 18px rgba(67,214,232,.6)}.lzp .hd p{margin:0;color:#8fb3c4;font-size:12px}
+.lzp .dft{display:inline-block;margin-top:8px;padding:4px 10px;border:1px solid rgba(255,179,92,.6);border-radius:999px;color:#ffcf8f;font:700 10.5px Inter,sans-serif;letter-spacing:.12em;background:rgba(255,160,60,.08)}
+.lzp .x{position:absolute;right:30px;top:26px;z-index:4;width:42px;height:42px;border-radius:50%;border:1px solid rgba(67,214,232,.5);background:rgba(4,20,30,.7);color:#bff3ff;font-size:18px;cursor:pointer}
+.lzp .x:hover{background:rgba(67,214,232,.2)}
+.lzp .dock{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;padding:6px;border-radius:16px;background:rgba(3,16,26,.78);border:1px solid rgba(67,214,232,.35);backdrop-filter:blur(8px);box-shadow:0 0 30px rgba(67,214,232,.15)}
+.lzp .dock button{min-width:74px;height:38px;border-radius:11px;border:0;background:transparent;color:#9fd9ea;font:800 12px Inter,sans-serif;letter-spacing:.14em;cursor:pointer}
+.lzp .dock button:hover{background:rgba(67,214,232,.12)}.lzp .dock button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(67,214,232,.35),rgba(67,214,232,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(127,232,255,.7),0 0 18px rgba(67,214,232,.35)}
+.lzp .dock .sep{width:1px;background:rgba(67,214,232,.3);margin:4px 4px}
+.lzp .dock button.real[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,140,60,.4),rgba(255,120,40,.12));box-shadow:inset 0 0 0 1px rgba(255,180,110,.8),0 0 18px rgba(255,140,60,.35)}
+.lzp .hint{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:3;color:#6f93a3;font-size:11.5px;letter-spacing:.06em;pointer-events:none;white-space:nowrap}
+.lzp .lb{position:absolute;left:0;top:0;z-index:2;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer;padding:3px 8px 3px 4px;border-radius:8px;background:rgba(2,14,22,.72);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);color:#e6fbff;font:700 11px Inter,sans-serif;display:flex;gap:6px;align-items:center;transition:opacity .3s,box-shadow .2s}
+.lzp .lb b{display:grid;place-items:center;min-width:20px;height:18px;padding:0 4px;border-radius:5px;background:var(--c);color:#02121b;font:900 10.5px Inter,sans-serif}
+.lzp .lb.hot,.lzp .lb:hover{box-shadow:0 0 0 1px var(--c),0 0 16px var(--c)}.lzp .lb.mini span{display:none}.lzp .lb.off{opacity:0;pointer-events:none}
+.lzp .lb.far{background:transparent;border-color:transparent;color:#ffd2a0;font-weight:800;letter-spacing:.14em}
+.lzp .rl{position:absolute;z-index:2;transform:translate(-100%,-50%);color:#7fb3c6;font:700 10.5px Inter,sans-serif;letter-spacing:.08em;pointer-events:none;transition:opacity .4s}
+.lzp .card{position:absolute;right:30px;top:96px;z-index:4;width:min(320px,calc(100vw - 60px));padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.92),rgba(2,12,20,.92));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--c) 30%,transparent);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
+.lzp .card.on{transform:none;opacity:1;pointer-events:auto}.lzp .card small{color:var(--c);font:800 10.5px Inter,sans-serif;letter-spacing:.22em}.lzp .card h3{margin:6px 0 8px;font:800 18px Inter,sans-serif}
+.lzp .card p{margin:0 0 8px;color:#b9d6e2;line-height:1.5}.lzp .card em{display:block;font-style:normal;color:#ffd58f;font-size:12px}.lzp .card button{position:absolute;right:10px;top:10px;border:0;background:none;color:#8fb3c4;font-size:16px;cursor:pointer}
+.lzp .walk{position:absolute;left:50%;bottom:86px;transform:translate(-50%,20px);z-index:4;width:min(620px,calc(100vw - 40px));padding:14px 18px 12px;border-radius:16px;background:rgba(3,16,26,.86);border:1px solid rgba(255,211,107,.45);opacity:0;pointer-events:none;transition:.4s}
+.lzp .walk.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.lzp .walk.real{border-color:rgba(255,140,60,.7)}
+.lzp .walk small{color:#ffd36b;font:800 10.5px Inter,sans-serif;letter-spacing:.22em}.lzp .walk.real small{color:#ff9f45}.lzp .walk h4{margin:4px 0 4px;font:800 19px Inter,sans-serif;letter-spacing:.04em}.lzp .walk p{margin:0;color:#c3dde7;line-height:1.45;min-height:38px}
+.lzp .wr{display:flex;gap:8px;align-items:center;margin-top:10px}.lzp .wr button{height:32px;min-width:40px;border-radius:9px;border:1px solid rgba(255,211,107,.5);background:rgba(255,211,107,.08);color:#ffe3a1;font:800 13px Inter,sans-serif;cursor:pointer}
+.lzp .dots{flex:1;display:flex;gap:4px}.lzp .dots i{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.14);cursor:pointer}.lzp .dots i.on{background:#ffd36b;box-shadow:0 0 8px #ffd36b}.lzp .dots i.r{background:rgba(255,140,60,.25)}.lzp .dots i.r.on{background:#ff9f45;box-shadow:0 0 8px #ff9f45}
+.lzp .boot{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;font:800 12px Inter,sans-serif;letter-spacing:.4em;color:#43d6e8;transition:opacity .6s}
+@media (max-width:760px){.lzp .hd{left:20px;top:20px}.lzp .hd p{display:none}.lzp .dock{bottom:14px}.lzp .dock button{min-width:52px;font-size:11px;letter-spacing:.08em}.lzp .hint{display:none}.lzp .walk{bottom:70px}.lzp .card{top:auto;bottom:70px;right:50%;transform:translate(50%,30px)}.lzp .card.on{transform:translate(50%,0)}.lzp .lb span{display:none}}
+`;
+
+let LIVE = null;
+export function open(root) {
+  if (LIVE) return; const host = root || document.body;
+  const el = document.createElement('div'); el.className = 'lzp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Facility schematic');
+  el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
+  <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · one floor inside the rock · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
+  <button class="x" type="button" aria-label="Close">✕</button>
+  <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em></div>
+  <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">‹</button><button type="button" data-w="p" aria-label="Play or pause">❚❚</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
+  <div class="hint">Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · tap a room</div>
+  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3D</button><button type="button" data-v="top">TOP</button><button type="button" data-v="side">SIDE</button><button type="button" data-v="walk">WALK</button><span class="sep"></span><button type="button" class="real" data-real aria-pressed="false">REAL</button></div>
+  <div class="boot">INITIALISING HOLOGRAM</div>`;
+  host.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const q = (s) => el.querySelector(s);
+
+  // ---------- renderer ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setClearColor(0x020a12, 1); el.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x020a12, 0.0042);
+  const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
+  const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, cam));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.75, 0.35, 0.3); comp.addPass(bloom); comp.addPass(new OutputPass());
+
+  const add = (o, p = scene) => { p.add(o); return o; };
+  const fillM = (c, o = 0.07) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const lineM = (c, o = 0.9) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mats = [], PLANTS = [];   // every line material (for the REAL tint) and every plant (for the sway)
+  const zoneObj = {}, pick = [];
+  function solid(geo, c, key) {   // translucent body + glowing edges + brighter floor outline
+    const g = new THREE.Group(); const f = new THREE.Mesh(geo, fillM(c)); f.userData.z = key; pick.push(f); g.add(f);
+    const lm = lineM(c); mats.push({ m: lm, c: new THREE.Color(c) }); g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), lm)); return { g, f, lm };
+  }
+  const zcol = (k) => C[k] || C.room;
+
+  // ---------- zones ----------
+  const sectorShape = (a, w, r1, r2) => { const s = new THREE.Shape(), A = (a - w / 2) * Math.PI / 180, B = (a + w / 2) * Math.PI / 180;
+    s.moveTo(Math.cos(A) * r1, -Math.sin(A) * r1); s.lineTo(Math.cos(A) * r2, -Math.sin(A) * r2); s.absarc(0, 0, r2, -A, -B, true); s.lineTo(Math.cos(B) * r1, -Math.sin(B) * r1); s.absarc(0, 0, r1, -B, -A, false); return s; };
+  Z.forEach((z, i) => {
+    const col = zcol(z.k), G = new THREE.Group(); let geo, cx = 0, cz = 0, top = z.h, y0 = z.y || 0;
+    if (z.r) { const [a, b] = P(z.r[0], z.r[1]), [c, d] = P(z.r[2], z.r[3]); cx = (a + c) / 2; cz = (b + d) / 2;
+      if (z.k === 'void') {   // the chasm: an open pit with a rough rim, deep walls and a fallen bridge
+        const w = c - a, dd = d - b, rim = new THREE.Shape(), N = 40; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); const x = Math.cos(t) * w / 2 * rr, y = Math.sin(t) * dd / 2 * rr; j ? rim.lineTo(x, y) : rim.moveTo(x, y); }
+        geo = new THREE.ExtrudeGeometry(rim, { depth: 52, bevelEnabled: false, curveSegments: 4 }); geo.rotateX(Math.PI / 2); geo.translate(0, z.h, 0);
+        const S1 = solid(geo, C.rock, z.id); S1.f.material.opacity = 0.035; S1.lm.opacity = 0.35; G.add(S1.g);
+        const pts = []; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); pts.push(new THREE.Vector3(Math.cos(t) * w / 2 * rr, 0.05, Math.sin(t) * dd / 2 * rr)); }
+        const rm = lineM(C.jet, 1); mats.push({ m: rm, c: new THREE.Color(C.jet) }); G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rm));
+        for (let k = 1; k <= 5; k++) { const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x * (1 - k * 0.05), -k * 6.5, p.z * (1 - k * 0.05)))), lineM(C.rock, 0.5 - k * 0.07)); G.add(ring); }
+        const bm = fillM(C.jet, 0.22), be = lineM(C.jet, 0.95); mats.push({ m: be, c: new THREE.Color(C.jet) });
+        [[-w / 2 + 3.2, 0, 0, 0], [w / 2 - 3.2, 0, 0, 0], [-4, -11, 0.5, 0.3], [5, -17, -0.7, -0.2], [0.5, -26, 0.2, 0.9]].forEach(([x, y, rz, ry]) => { const bg = new THREE.BoxGeometry(x && !y ? 6.5 : 4.5, 0.5, 2.6); const m = new THREE.Mesh(bg, bm); m.position.set(x, y - 0.25, 0); m.rotation.set(0, ry, rz); G.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(bg), be); e.position.copy(m.position); e.rotation.copy(m.rotation); G.add(e); });
+        G.position.set(cx, 0, cz); top = z.h;
+      } else { geo = new THREE.BoxGeometry(c - a, z.h, d - b); geo.translate(0, z.h / 2, 0); const S1 = solid(geo, col, z.id); G.add(S1.g); G.position.set(cx, y0, cz);
+        const fl = new THREE.Mesh(new THREE.PlaneGeometry(c - a, d - b), fillM(col, 0.16)); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.03; G.add(fl); }
+    } else if (z.oct) { const r = z.oct * S; geo = new THREE.CylinderGeometry(r, r, z.h, 8, 1, true); geo.rotateY(Math.PI / 8); geo.translate(0, z.h / 2, 0); const S1 = solid(geo, col, z.id); G.add(S1.g);
+      const ri = r * 0.54, rim = new THREE.CylinderGeometry(ri, ri, 0.45, 8, 1, true); rim.rotateY(Math.PI / 8); rim.translate(0, -0.22, 0); const S2 = solid(rim, C.route, z.id); G.add(S2.g);
+      const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 8), fillM(col, 0.13)); fl.rotation.set(-Math.PI / 2, 0, Math.PI / 8); fl.position.y = 0.03; G.add(fl);
+      const pit = new THREE.Mesh(new THREE.CircleGeometry(ri, 8), fillM(C.route, 0.12)); pit.rotation.set(-Math.PI / 2, 0, Math.PI / 8); pit.position.y = -0.44; G.add(pit);
+      for (let k = 0; k < 3; k++) G.add(plant(Math.cos(k * 2.1) * ri * 0.55, Math.sin(k * 2.1) * ri * 0.55, 0.7, -0.44));
+      const rt = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 1, 16), fillM(C.hub, 0.35)); rt.position.y = 0.05; G.add(rt);   // centre console
+    } else if (z.s) { geo = new THREE.ExtrudeGeometry(sectorShape(z.s[0], z.s[1], 186 * S, 268 * S), { depth: z.h, bevelEnabled: false, curveSegments: 10 }); geo.rotateX(-Math.PI / 2); const S1 = solid(geo, col, z.id); G.add(S1.g);
+      const m = (z.s[0]) * Math.PI / 180; cx = Math.cos(m) * 227 * S; cz = Math.sin(m) * 227 * S;
+    } else if (z.c) { const [x, y] = P(z.c[0], z.c[1]), r = z.c[2] * S; cx = x; cz = y;
+      if (z.k === 'dome') { geo = new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); const S1 = solid(geo, col, z.id); S1.g.children[1].geometry = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(r, 2)); S1.g.children[1].geometry.computeBoundingSphere(); G.add(S1.g);
+        const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); S1.lm.clippingPlanes = [clip]; renderer.localClippingEnabled = true; clip.constant = 0;
+        const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 32), fillM(col, 0.14)); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.03; G.add(fl);
+        for (let k = 0; k < 16; k++) { const a = k * 2.39996, rr = Math.sqrt((k + 0.5) / 16) * r * 0.78; G.add(plant(Math.cos(a) * rr, Math.sin(a) * rr, 0.9 + (k % 4) * 0.35)); }
+        G.position.set(x, 0, y); top = r;
+      } else { geo = new THREE.CylinderGeometry(r, r, z.h, 24, 1, true); geo.translate(0, z.h / 2 - 3, 0); const S1 = solid(geo, col, z.id); G.add(S1.g); G.position.set(x, 0, y);
+        const rub = fillM(C.warn, 0.35); for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (k % 3) * 0.2), rub); b.position.set(Math.sin(k * 7) * r * 0.6, -1.5 + k * 0.35, Math.cos(k * 5) * r * 0.6); G.add(b); } }
+    }
+    if (z.s) G.position.set(0, 0, 0);
+    G.userData.d = i; add(G); zoneObj[z.id] = { z, G, cx, cz, top: top + y0 };
+  });
+
+  // neon plants: stem, leaves and a glowing bulb that sway
+  function plant(x, z, s = 1, y = 0) {
+    const g = new THREE.Group(), hue = [0x4be39a, 0x39f5d0, 0x8dff6a, 0x43d6e8][Math.floor(Math.abs(x * 7 + z * 3)) % 4];
+    const stem = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.15 * s, 1.1 * s, 0), new THREE.Vector3(-0.1 * s, 2.1 * s, 0.1 * s), new THREE.Vector3(0.05, 2.8 * s, 0)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(stem, 12, 0.05 * s, 5), fillM(hue, 0.6)));
+    const lf = fillM(hue, 0.26); for (let k = 0; k < 5; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.5 * s, 8, 4), lf); l.scale.set(1, 0.14, 0.38); const p = stem.getPoint(0.3 + k * 0.14); l.position.copy(p); l.rotation.set(0, k * 1.9, 0.5); l.translateX(0.38 * s); g.add(l); }
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2 * s, 10, 8), fillM(0xeaffc8, 0.55)); bulb.position.copy(stem.getPoint(1)); g.add(bulb);
+    g.position.set(x, y, z); g.userData.sway = Math.random() * 6; PLANTS.push(g); return g;
+  }
+
+  // ---------- route: the story path, with light pulses running along it ----------
+  const toV = ([x, y], h = 1.1) => { const [a, b] = P(x, y); return new THREE.Vector3(a, h, b); };
+  const walkC = new THREE.CatmullRomCurve3(ROUTE.map((p) => toV(p)), false, 'centripetal', 0.3);
+  const flyPts = FLIGHT.map((p, i) => toV(p, 1.5 + Math.sin(i / (FLIGHT.length - 1) * Math.PI) * 9)); const flyC = new THREE.CatmullRomCurve3(flyPts);
+  const outC = new THREE.CatmullRomCurve3([toV([1430, 455], 1.5), toV([1560, 455], 2.5), toV([1700, 470], 0.6), toV([2100, 470], 0.6)]);
+  const routeLine = (curve, c, n) => { const m = lineM(c, 0.55); mats.push({ m, c: new THREE.Color(c) }); add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(n)), m)); };
+  routeLine(walkC, C.route, 300); routeLine(flyC, C.jet, 120); routeLine(outC, C.sand, 80);
+  const PUL = [[walkC, C.route, 40], [flyC, C.jet, 16], [outC, C.sand, 12]].map(([curve, c, n]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const pm = new THREE.PointsMaterial({ color: c, size: 0.55, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }); add(new THREE.Points(g, pm)); return { curve, g, n }; });
+
+  // ---------- outside: cliff face, desert dunes, the sea of domes and the signal ----------
+  const cliffX = P(1545, 0)[0];
+  const dune = new THREE.PlaneGeometry(360, 260, 90, 64); dune.rotateX(-Math.PI / 2); const dp = dune.attributes.position;
+  for (let i = 0; i < dp.count; i++) { const x = dp.getX(i), z = dp.getZ(i); dp.setY(i, -3 + Math.sin(x * 0.045) * 1.6 + Math.sin(z * 0.07 + x * 0.02) * 1.2 + Math.sin(x * 0.11 + z * 0.05) * 0.5); }
+  dune.translate(cliffX + 180, 0, -8);
+  const dm = lineM(C.sand, 0.1); mats.push({ m: dm, c: new THREE.Color(C.sand) }); add(new THREE.LineSegments(new THREE.WireframeGeometry(dune), dm));
+  const domes = []; for (let k = 0; k < 18; k++) { const r = 5 + (k * 37 % 9), x = cliffX + 40 + (k * 53 % 250), z = -110 + (k * 71 % 200), dead = k % 4 === 1, broken = k % 5 === 2;
+    const g = new THREE.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, broken ? Math.PI / 3.2 : Math.PI / 2), c = dead ? 0x8a6a5a : broken ? C.warn : C.dome;
+    const m = new THREE.LineSegments(new THREE.WireframeGeometry(g), lineM(c, dead ? 0.3 : 0.55)); m.position.set(x, -2.5, z); add(m); domes.push(m);
+    if (!dead && !broken) { const gl = new THREE.Mesh(g, fillM(c, 0.08)); gl.position.copy(m.position); add(gl); } }
+  const spire = new THREE.Group(); spire.position.set(cliffX + 290, -3, -30); add(spire);
+  [[14, 18, 30], [9, 12, 34], [5, 8, 40], [2, 4, 30]].reduce((y, [a, b, h]) => { const g = new THREE.CylinderGeometry(a, b, h, 6, 1, true); g.translate(0, y + h / 2, 0); spire.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), lineM(C.hub, 0.7))); spire.add(new THREE.Mesh(g, fillM(C.hub, 0.05))); return y + h; }, 0);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 400, 8, 1, true), fillM(C.hub, 0.25)); beam.position.y = 334; spire.add(beam);
+  const cliff = new THREE.PlaneGeometry(90, 60, 12, 8); const cp = cliff.attributes.position; for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 0.3) * 1.5 + Math.cos(cp.getY(i) * 0.4) * 1.2);
+  cliff.rotateY(Math.PI / 2); cliff.translate(cliffX, 4, -8); add(new THREE.LineSegments(new THREE.WireframeGeometry(cliff), lineM(C.rock, 0.12)));
+
+  // ---------- projector base, scan sweep, dust ----------
+  const baseY = -36, base = new THREE.Group(); base.position.set(30, baseY, -10); add(base);
+  [40, 52, 66, 80].forEach((r, i) => { const g = new THREE.RingGeometry(r, r + (i % 2 ? 0.4 : 1.2), 96, 1, 0, i % 2 ? Math.PI * 1.6 : Math.PI * 2); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, fillM(i % 2 ? C.route : C.room, 0.35 - i * 0.05)); m.userData.spin = (i % 2 ? -1 : 1) * (0.02 + i * 0.01); base.add(m); });
+  const grid = new THREE.PolarGridHelper(80, 24, 10, 96, 0x134a5c, 0x0c3342); grid.material.transparent = true; grid.material.opacity = 0.5; base.add(grid);
+  const floorGrid = new THREE.GridHelper(140, 70, 0x1b6f86, 0x0b2a36); floorGrid.position.set(30, -0.05, -10); floorGrid.material.transparent = true; floorGrid.material.opacity = 0.28; add(floorGrid);
+  mats.forEach((x) => (x.o = x.m.opacity));
+  const sweep = new THREE.Mesh(new THREE.PlaneGeometry(130, 80), fillM(C.room, 0.035)); sweep.rotation.x = -Math.PI / 2; sweep.position.set(30, 0, -10); add(sweep);
+  const swE = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(130, 80)), lineM(C.room, 0.6)); sweep.add(swE);
+  const NP = 700, dust = new THREE.BufferGeometry(), da = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { da[i * 3] = -25 + Math.random() * 120; da[i * 3 + 1] = -34 + Math.random() * 56; da[i * 3 + 2] = -45 + Math.random() * 60; }
+  dust.setAttribute('position', new THREE.BufferAttribute(da, 3)); const dustM = new THREE.PointsMaterial({ color: C.room, size: 0.16, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }); add(new THREE.Points(dust, dustM));
+
+  // ---------- labels (crisp HTML, clickable) and the depth ruler ----------
+  const LB = Object.values(zoneObj).map((o) => { const d = document.createElement('div'); d.className = 'lb'; d.style.setProperty('--c', '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString()); d.innerHTML = `<b>${o.z.code}</b><span>${o.z.n}</span>`; d.onclick = (e) => { e.stopPropagation(); select(o.z.id, true); }; el.appendChild(d); return { d, o, v: new THREE.Vector3(o.cx, o.top + 0.8, o.cz) }; });
+  [['SEA OF DOMES', new THREE.Vector3(cliffX + 110, 14, -40)], ['THE SIGNAL', new THREE.Vector3(cliffX + 290, 150, -30)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
+  const RUL = [20, 10, 0, -10, -20, -30].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-22, m, 16) }; });
+  const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-21, 22, 16), new THREE.Vector3(-21, -34, 16)]), rulM));
+  [20, 10, 0, -10, -20, -30].forEach((m) => rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-21, m, 16), new THREE.Vector3(95, m, 16)]), lineM(C.rock, m ? 0.08 : 0.25))));
+
+  // ---------- camera rig: orbit around a target, tweened between views ----------
+  const rig = { t: new THREE.Vector3(30, 0, -10), th: 0.6, ph: 0.95, r: 130, fov: 42 }, goal = { ...rig, t: rig.t.clone() };
+  const VIEWS = { iso: { t: [30, 0, -10], th: 0.62, ph: 0.92, r: 125, fov: 42 }, top: { t: [30, 0, -10], th: 0, ph: 0.0008, r: 240, fov: 24 }, side: { t: [30, -6, -10], th: 0, ph: Math.PI / 2 - 0.04, r: 250, fov: 22 } };
+  let view = 'iso', auto = true, tw = null;
+  function setGoal(v, dur = 1400) { tw = { from: { t: rig.t.clone(), th: rig.th, ph: rig.ph, r: rig.r, fov: rig.fov }, to: v, s: performance.now(), d: dur }; }
+  function goView(v) { view = v; $$('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); q('.walk').classList.toggle('on', v === 'walk'); if (v !== 'walk') { WK.play = false; if (REALW) setReal(false); }
+    if (v === 'walk') return beat(0); auto = v === 'iso'; const V = VIEWS[v], port = cam.aspect < 1, fk = port ? (v === 'top' ? 1.25 : Math.max(1, Math.sqrt(1.45 / cam.aspect))) : 1; setGoal({ t: new THREE.Vector3(...V.t), th: nearest(rig.th, port && v === 'top' ? Math.PI / 2 : V.th), ph: V.ph, r: V.r * fk, fov: V.fov }); }
+  const nearest = (cur, t) => cur + ((((t - cur) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+  const $$ = (s) => [...el.querySelectorAll(s)];
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  function applyCam() { const sp = Math.sin(rig.ph); cam.position.set(rig.t.x + rig.r * sp * Math.sin(rig.th), rig.t.y + rig.r * Math.cos(rig.ph), rig.t.z + rig.r * sp * Math.cos(rig.th)); cam.up.set(0, 1, 0); cam.lookAt(rig.t); if (cam.fov !== rig.fov) { cam.fov = rig.fov; cam.updateProjectionMatrix(); } }
+
+  // ---------- walkthrough ----------
+  const WK = { i: 0, play: true, at: 0 }, dotsEl = q('.dots'); dotsEl.innerHTML = BEATS.map((b, i) => `<i class="${b[4] ? 'r' : ''}" data-b="${i}" title="${b[0]} ${b[1]}"></i>`).join('');
+  let REALW = false; function setReal(on) { REALW = on; q('[data-real]').setAttribute('aria-pressed', String(on)); }
+  function beat(i) { WK.i = (i + BEATS.length) % BEATS.length; WK.at = performance.now(); const b = BEATS[WK.i], w = q('.walk'); w.querySelector('small').textContent = `BEAT ${b[0]} / ${BEATS.length}`; w.querySelector('h4').textContent = b[1]; w.querySelector('p').textContent = b[3]; w.classList.toggle('real', !!b[4]); setReal(!!b[4]);
+    $$('.dots i').forEach((d, k) => d.classList.toggle('on', k <= WK.i)); q('[data-w="p"]').textContent = WK.play ? '❚❚' : '▶'; auto = false;
+    let t, r = 30, ph = 1.0, th; if (b[2] === 'OUT') { t = new THREE.Vector3(cliffX + 40, 2, -8); r = 70; ph = 1.35; th = Math.PI / 2 + 0.35; }
+    else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, Math.max(1, o.top * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : 20; ph = b[2] === 'CH' ? 1.05 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
+    setGoal({ t, th: nearest(rig.th, th), ph, r, fov: 46 }, 1800); select(b[2] === 'OUT' ? null : b[2], false); }
+
+  // ---------- picking, info card, hover ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let SEL = null, HOV = null;
+  function select(id, fly) { SEL = id; const card = q('.card'); LB.forEach((l) => l.d.classList.toggle('hot', !!l.o && l.o.z.id === id)); if (!id) { card.classList.remove('on'); return; }
+    const o = zoneObj[id], hx = '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString(); card.style.setProperty('--c', hx);
+    card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; card.classList.add('on');
+    if (fly && view !== 'walk') { auto = false; setGoal({ t: new THREE.Vector3(o.cx, Math.max(1, o.top * 0.3), o.cz), th: rig.th, ph: view === 'top' ? VIEWS.top.ph : view === 'side' ? VIEWS.side.ph : Math.min(rig.ph, 1.0), r: Math.max(26, Math.min(rig.r, view === 'iso' ? 60 : 120)), fov: rig.fov }, 900); } }
+  function hit(e) { const b = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false); return h.length ? h[0].object.userData.z : null; }
+
+  // ---------- input: orbit, pan, zoom, pinch ----------
+  const cv = renderer.domElement, ptr = new Map(); let drag = null, moved = 0, pinch = 0;
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; moved = 0; auto = false; tw = null; if (view === 'walk') { WK.play = false; q('[data-w="p"]').textContent = '▶'; }
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => { if (!drag) { const id = hit(e); if (id !== HOV) { HOV = id; LB.forEach((l) => l.o && l.d.classList.toggle('hot', l.o.z.id === id || l.o.z.id === SEL)); cv.style.cursor = id ? 'pointer' : ''; } return; }
+    const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) rig.r = THREE.MathUtils.clamp(rig.r * pinch / d, 12, 420); pinch = d; panBy(dx / 2, dy / 2); return; }
+    if (drag.pan) panBy(dx, dy); else { rig.th -= dx * 0.0055; rig.ph = THREE.MathUtils.clamp(rig.ph - dy * 0.0045, 0.0008, Math.PI / 2 - 0.02); } });
+  const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (!ptr.size) { if (moved < 6) { const id = hit(e); select(id, !!id); } drag = null; } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  function panBy(dx, dy) { const k = rig.r * 0.0016, right = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0), fwd = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1); if (rig.ph > 0.3) { fwd.set(-Math.sin(rig.th), 0, -Math.cos(rig.th)); } rig.t.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k); }
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); auto = false; tw = null; rig.r = THREE.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.0011), 12, 420); }, { passive: false });
+
+  // ---------- UI wiring ----------
+  $$('[data-v]').forEach((b) => (b.onclick = () => goView(b.dataset.v)));
+  q('[data-real]').onclick = () => setReal(!REALW);
+  q('.card button').onclick = () => select(null);
+  q('.walk').addEventListener('click', (e) => { const w = e.target.closest('[data-w]'), d = e.target.closest('[data-b]'); if (d) { WK.play = false; return beat(+d.dataset.b); } if (!w) return; if (w.dataset.w === 'p') { WK.play = !WK.play; WK.at = performance.now(); w.textContent = WK.play ? '❚❚' : '▶'; } else { WK.play = false; beat(WK.i + +w.dataset.w); } });
+  const onKey = (e) => { if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
+  addEventListener('keydown', onKey);
+  q('.x').onclick = close;
+  function size() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); comp.setSize(w, h); bloom.resolution.set(w / 2, h / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(size); ro.observe(el); size(); if (cam.aspect < 1) rig.r = 125 * Math.max(1, Math.sqrt(1.45 / cam.aspect));
+
+  // ---------- frame loop ----------
+  const TMPV = new THREE.Vector3(), t0 = performance.now(), tint = new THREE.Color(), amber = new THREE.Color(0xff8a3c); let raf = 0, realMix = 0;
+  function frame(now) { raf = requestAnimationFrame(frame); const t = Math.max(0, (now - t0) / 1000);
+    if (tw) { const k = Math.min(1, (now - tw.s) / tw.d), e = ease(k); rig.t.lerpVectors(tw.from.t, tw.to.t, e); rig.th = tw.from.th + (tw.to.th - tw.from.th) * e; rig.ph = tw.from.ph + (tw.to.ph - tw.from.ph) * e; rig.r = tw.from.r + (tw.to.r - tw.from.r) * e; rig.fov = tw.from.fov + (tw.to.fov - tw.from.fov) * e; if (k >= 1) tw = null; }
+    else if (auto) rig.th += 0.0009;
+    if (view === 'walk' && WK.play && now - WK.at > 6200) beat(WK.i + 1);
+    applyCam();
+    // build-up: zones rise one after another
+    Object.values(zoneObj).forEach((o) => { const k = THREE.MathUtils.clamp((t - 0.4 - o.G.userData.d * 0.07) / 0.8, 0, 1), e = 1 - Math.pow(1 - k, 3); o.G.scale.y = Math.max(0.001, e); o.G.visible = k > 0; });
+    const hotId = SEL || HOV; pick.forEach((f) => { f.material.opacity = f.userData.z === hotId ? 0.22 : (f.userData.z === 'CH' ? 0.035 : 0.07); });
+    PLANTS.forEach((p) => { p.rotation.z = Math.sin(t * 1.3 + p.userData.sway) * 0.06; p.rotation.x = Math.cos(t * 1.1 + p.userData.sway) * 0.04; });
+    PUL.forEach(({ curve, g, n }, j) => { const a = g.attributes.position.array; for (let i = 0; i < n; i++) { const u = Math.min(0.9995, ((i / n) + t * (j === 1 ? 0.06 : 0.025)) % 1), p = curve.getPoint(u, TMPV); a[i * 3] = p.x; a[i * 3 + 1] = p.y + (j === 1 ? 0 : 0.05); a[i * 3 + 2] = p.z; } g.attributes.position.needsUpdate = true; });
+    base.children.forEach((m) => { if (m.userData.spin) m.rotation.y += m.userData.spin * 0.016; });
+    const sw = (t % 7) / 7; sweep.position.y = 20 - sw * 56; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
+    const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > 22) dp2[i] = -34; } dust.attributes.position.needsUpdate = true;
+    beam.material.opacity = 0.18 + Math.sin(t * 2) * 0.07;
+    realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = 0.75 - realMix * 0.15;
+    // labels follow their zones
+    const W = el.clientWidth, H = el.clientHeight, v = new THREE.Vector3(), mini = view === 'walk' || rig.r > 95, focus = view === 'walk' ? (BEATS[WK.i] || [])[2] : null;
+    LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!(v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
+    const showR = view === 'side'; RUL.forEach((r) => { v.copy(r.v).project(cam); r.d.style.opacity = showR ? 1 : 0; r.d.style.left = ((v.x + 1) / 2 * W) + 'px'; r.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }); rulerG.visible = showR;
+    comp.render();
+  }
+  raf = requestAnimationFrame(frame); setTimeout(() => { const b = q('.boot'); if (b) b.style.opacity = 0; setTimeout(() => b && b.remove(), 700); }, 900);
+
+  function close() { cancelAnimationFrame(raf); removeEventListener('keydown', onKey); ro.disconnect(); el.classList.remove('on'); setTimeout(() => { renderer.dispose(); comp.dispose?.(); scene.traverse((o) => { o.geometry?.dispose?.(); }); el.remove(); LIVE = null; }, 450); }
+  LIVE = { close };
+}

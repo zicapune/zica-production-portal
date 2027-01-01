@@ -55,8 +55,8 @@ function avaHTML(a) {
 export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }) {
   const host = document.createElement('div'); host.id = 'lzhost'; document.body.appendChild(host);
   const R = host.attachShadow({ mode: 'open' });
-  const tpl = await fetch('assets/levelzero.html?v=90').then((r) => r.text());
-  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=90">${tpl}`;
+  const tpl = await fetch('assets/levelzero.html?v=91').then((r) => r.text());
+  R.innerHTML = `<link rel="stylesheet" href="assets/levelzero.css?v=91">${tpl}`;
   document.documentElement.style.overflow = 'hidden';
   const hudFit = () => { const t = R.querySelector('#top'), c = R.querySelector('#chips'); if (!t) return; host.style.setProperty('--th', Math.round(t.getBoundingClientRect().height) + 'px'); host.style.setProperty('--chh', Math.round(c ? c.getBoundingClientRect().height : 38) + 'px'); };
   const hudRO = new ResizeObserver(hudFit); requestAnimationFrame(() => { ['#top', '#chips'].forEach((q) => { const e = R.querySelector(q); if (e) hudRO.observe(e); }); hudFit(); });
@@ -175,7 +175,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
     CODE = {}; [...S.ideas].filter((d) => typeof d.id === 'number').sort((a, b) => a.id - b.id).forEach((d, i) => { CODE[d.id] = 'IDEA-' + String(i + 1).padStart(3, '0'); });
     clearWorld(); CREATORS = buildCreators();
     CREATORS.forEach((c) => addCreator(c));
-    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
+    podsFromAssets(); rail(); chips(); applyFilter(); nudge(); cta(); paintCF(); $('#boardB').hidden = !isStaff(); $('#planB').hidden = CAP !== 'admin' || !!PV; if (!render.once) { render.once = 1; setTimeout(heroCheck, 2500); setTimeout(newHero, 6000); } quests();
     if (FOCUS) { const f = ITEMS.find((x) => x.id === FOCUS.id); FOCUS = f || null; } paintBar();
     if (!keepCam) fitTo(ALLI ? bounds(1) : treeB());
   }
@@ -760,6 +760,7 @@ export async function mount({ sb, event, pubUrl, onExit, sound, driveUp, refUp }
       <div><p class="ah">Recently sent</p><div class="mlist">${(data.sent || []).slice(0, 14).map((x) => `<div><b>${esc(MKN[x.kind] || x.kind)}</b><span>${esc(x.name)}</span><small>${esc(agoT(x.at))}</small></div>`).join('') || '<p class="hello-s">Nothing sent yet.</p>'}</div></div></div>`;
   }
   $('#boardB').onclick = boardPanel;
+  $('#planB').onclick = () => import('./lzplan.js?v=91').then((m) => m.open(R)).catch((e) => console.error('floor plan', e));
   $('#prodB').onclick = () => { exit(); location.hash = '#/lz-work'; };
   // ---- the mission HUD: next milestone, today's daily, badges. Fixed on screen, never moves with the map
   let HUDM = null, HUDD = null, HUDG = null;
