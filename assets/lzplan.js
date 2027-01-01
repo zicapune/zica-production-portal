@@ -4,6 +4,18 @@ import { EffectComposer } from './vendor/three/EffectComposer.js';
 import { RenderPass } from './vendor/three/RenderPass.js';
 import { UnrealBloomPass } from './vendor/three/UnrealBloomPass.js';
 import { OutputPass } from './vendor/three/OutputPass.js';
+import { ICO, ic } from './icons.js';
+Object.assign(ICO, {   // extra Lucide icons (ISC licence, lucide.dev) for the floor plan
+  box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+  mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  footprints: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>', 'chevron-right': '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+  'user-round': '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+});
 
 // plan pixels (her drawing) → metres; origin at the atrium centre
 const S = 0.075, OX = 270, OY = 760, P = (x, y) => [(x - OX) * S, (y - OY) * S];
@@ -93,8 +105,8 @@ const CSS = `
 .lzp .dft{display:inline-block;margin-top:8px;padding:4px 10px;border:1px solid rgba(255,179,92,.6);border-radius:999px;color:#ffcf8f;font:700 10.5px Inter,sans-serif;letter-spacing:.12em;background:rgba(255,160,60,.08)}
 .lzp .x{position:absolute;right:30px;top:26px;z-index:4;width:42px;height:42px;border-radius:50%;border:1px solid rgba(67,214,232,.5);background:rgba(4,20,30,.7);color:#bff3ff;font-size:18px;cursor:pointer}
 .lzp .x:hover{background:rgba(67,214,232,.2)}
-.lzp .shr{position:absolute;right:84px;top:30px;z-index:4;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,211,107,.6);background:rgba(30,22,4,.7);color:#ffe3a1;font:800 12px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}.lzp .shr:hover{background:rgba(255,211,107,.15)}
-.lzp .acc{position:absolute;right:30px;top:80px;z-index:6;width:min(360px,calc(100vw - 40px));max-height:min(70vh,560px);display:flex;flex-direction:column;padding:16px;border-radius:16px;background:linear-gradient(160deg,rgba(8,30,42,.97),rgba(3,14,22,.97));border:1px solid rgba(255,211,107,.5);box-shadow:0 0 40px rgba(0,0,0,.6)}
+.lzp .shr{position:absolute;right:84px;top:24px;z-index:4;cursor:pointer}
+.lzp .acc{position:absolute;right:30px;top:90px;z-index:6;width:min(360px,calc(100vw - 40px));max-height:min(70vh,560px);display:flex;flex-direction:column;padding:16px;border-radius:16px;background:linear-gradient(160deg,rgba(8,30,42,.97),rgba(3,14,22,.97));border:1px solid rgba(255,211,107,.5);box-shadow:0 0 40px rgba(0,0,0,.6)}
 .lzp .acc h4{margin:0 0 4px;font:800 15px Inter,sans-serif}.lzp .acc p{margin:0 0 10px;color:#8fb3c4;font-size:12px;line-height:1.45}.lzp .acc .ev{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,211,107,.08);font-weight:800;margin-bottom:8px}
 .lzp .acc .bt{display:flex;gap:6px;margin-bottom:8px}.lzp .acc .bt button,.lzp .acc .sv{height:30px;padding:0 12px;border-radius:9px;border:1px solid rgba(67,214,232,.45);background:rgba(67,214,232,.08);color:#bff3ff;font:800 12px Inter,sans-serif;cursor:pointer}
 .lzp .acc .ls{overflow:auto;flex:1;min-height:80px;border-top:1px solid rgba(67,214,232,.15);padding-top:6px}.lzp .acc label{display:flex;gap:10px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer;font-size:13px}.lzp .acc label:hover{background:rgba(67,214,232,.07)}.lzp .acc label small{margin-left:auto;color:#6f93a3;font-size:11px}.lzp .acc input{width:16px;height:16px;accent-color:#ffd36b}
@@ -112,6 +124,15 @@ const CSS = `
 .lzp .ptip{position:absolute;z-index:7;max-width:min(280px,calc(100vw - 24px));padding:10px 12px;border-radius:12px;background:rgba(3,16,26,.95);border:1px solid rgba(127,232,255,.55);box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;font-size:clamp(12px,1vw + 6px,14px)}
 .lzp .ptip small{color:#43d6e8;font:800 10.5px Inter,sans-serif;letter-spacing:.14em}.lzp .ptip h5{margin:3px 0 5px;font:800 1.05em Inter,sans-serif}.lzp .ptip p{margin:0 0 5px;color:#c9e3ec;line-height:1.45}.lzp .ptip p b{color:#ffd36b}.lzp .ptip em{font-style:normal;color:#6f93a3;font-size:.85em}
 .lzp .card .rtog{position:static;display:block;margin-top:10px;height:32px;padding:0 12px;border-radius:9px;border:1px solid rgba(67,214,232,.45);background:rgba(67,214,232,.08);color:#bff3ff;font:800 12px Inter,sans-serif;cursor:pointer}
+.lzp .ico{display:block;flex:none}.lzp .acc[hidden],.lzp .ptip[hidden]{display:none}
+.lzp .dock button{display:inline-flex;align-items:center;justify-content:center;gap:7px}.lzp .dock button .ico{opacity:.85}.lzp .dock button[aria-pressed="true"] .ico{opacity:1;filter:drop-shadow(0 0 6px rgba(127,232,255,.8))}
+.lzp .x{display:grid;place-items:center}.lzp .card>button:first-child{display:grid;place-items:center;width:28px;height:28px;border-radius:50%}.lzp .card>button:first-child:hover{background:rgba(255,255,255,.08);color:#fff}
+.lzp .wr button{display:grid;place-items:center}
+.lzp .shr{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;padding:6px 12px 5px;border-radius:14px;border:1px solid rgba(67,214,232,.45);background:rgba(3,16,26,.8);color:#e6fbff;backdrop-filter:blur(8px)}
+.lzp .shr .shi{color:#43d6e8;display:grid;place-items:center}.lzp .shr b{font:800 10px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#7fe6f2}.lzp .shr:hover{background:rgba(67,214,232,.12)}
+.lzp .card .rtog{display:inline-flex;align-items:center;gap:7px}
+.lzp .ptip .pt{display:flex;gap:10px;align-items:flex-start}.lzp .ptip .pt>i{flex:none;width:64px;height:64px;border-radius:10px;background:#0b2130 center/cover no-repeat;border:1px solid rgba(127,232,255,.35);display:grid;place-items:center;color:#43d6e8}
+.lzp .ptip .who{display:flex;align-items:center;gap:5px;margin-top:2px}.lzp .ptip .who .ico{color:#43d6e8}
 .lzp .lb.far{background:transparent;border-color:transparent;color:#ffd2a0;font-weight:800;letter-spacing:.14em}
 .lzp .rl{position:absolute;z-index:2;transform:translate(-100%,-50%);color:#7fb3c6;font:700 10.5px Inter,sans-serif;letter-spacing:.08em;pointer-events:none;transition:opacity .4s}
 .lzp .card{position:absolute;right:30px;top:96px;z-index:4;width:min(320px,calc(100vw - 60px));padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.92),rgba(2,12,20,.92));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--c) 30%,transparent);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
@@ -132,11 +153,11 @@ export function open(root, opts = {}) {
   const el = document.createElement('div'); el.className = 'lzp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Facility schematic');
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
   <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · chasm 45 m deep · dome 15.5 m · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
-  <button class="x" type="button" aria-label="Close">✕</button>${opts.admin ? '<button class="shr" type="button">👥 Who can see this</button><div class="acc" hidden></div>' : ''}
-  <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div>
-  <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">‹</button><button type="button" data-w="p" aria-label="Play or pause">❚❚</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
+  <button class="x" type="button" aria-label="Close">${ic('x', 20)}</button>${opts.admin ? `<button class="shr" type="button" title="Choose who can see this floor plan"><span class="shi">${ic('users', 18)}</span><b>Who can see</b></button><div class="acc" hidden></div>` : ''}
+  <div class="card"><button type="button" aria-label="Close card">${ic('x', 16)}</button><small></small><h3></h3><p></p><em></em><button type="button" class="rtog" hidden></button></div><div class="ptip" hidden role="tooltip"></div>
+  <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">${ic('chevron-left', 18)}</button><button type="button" data-w="p" aria-label="Play or pause">${ic('pause', 16)}</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
   <div class="hint">Drag to rotate · right-drag or two fingers to pan · scroll or pinch to zoom · tap a room</div>
-  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">3D</button><button type="button" data-v="top">TOP</button><button type="button" data-v="side">SIDE</button><button type="button" data-v="walk">WALK</button><span class="sep"></span><button type="button" data-props aria-pressed="true" title="Show or hide the props inside rooms">PROPS</button><button type="button" class="real" data-real aria-pressed="false">REAL</button></div>
+  <div class="dock" role="group" aria-label="View"><button type="button" data-v="iso" aria-pressed="true">${ic('box', 16)}<span>3D</span></button><button type="button" data-v="top">${ic('map', 16)}<span>TOP</span></button><button type="button" data-v="side">${ic('mountain', 16)}<span>SIDE</span></button><button type="button" data-v="walk">${ic('footprints', 16)}<span>WALK</span></button><span class="sep"></span><button type="button" data-props aria-pressed="true" title="Show or hide the props inside rooms">${ic('eye', 16)}<span>PROPS</span></button><button type="button" class="real" data-real aria-pressed="false" title="Real-world look">${ic('zap', 16)}<span>REAL</span></button></div>
   <div class="boot">INITIALISING HOLOGRAM</div>`;
   host.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   const q = (s) => el.querySelector(s);
@@ -275,7 +296,7 @@ export function open(root, opts = {}) {
   const WK = { i: 0, play: true, at: 0 }, dotsEl = q('.dots'); dotsEl.innerHTML = BEATS.map((b, i) => `<i class="${b[4] ? 'r' : ''}" data-b="${i}" title="${b[0]} ${b[1]}"></i>`).join('');
   let REALW = false; function setReal(on) { REALW = on; q('[data-real]').setAttribute('aria-pressed', String(on)); }
   function beat(i) { WK.i = (i + BEATS.length) % BEATS.length; WK.at = performance.now(); const b = BEATS[WK.i], w = q('.walk'); w.querySelector('small').textContent = `BEAT ${b[0]} / ${BEATS.length}${WK.i < 8 ? ' · JAN 15 TARGET' : ''}`; w.querySelector('h4').textContent = b[1]; w.querySelector('p').textContent = b[3]; w.classList.toggle('real', !!b[4]); setReal(!!b[4]);
-    $$('.dots i').forEach((d, k) => d.classList.toggle('on', k <= WK.i)); q('[data-w="p"]').textContent = WK.play ? '❚❚' : '▶'; auto = false;
+    $$('.dots i').forEach((d, k) => d.classList.toggle('on', k <= WK.i)); q('[data-w="p"]').innerHTML = ic(WK.play ? 'pause' : 'play', 16); auto = false;
     let t, r = 30, ph = 1.0, th; if (b[2] === 'OUT') { t = new THREE.Vector3(cliffX + 40, 2, -8); r = 70; ph = 1.35; th = Math.PI / 2 + 0.35; }
     else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, Math.max(1, o.top * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : ['R1', 'PAS'].includes(b[2]) ? 19 : 20; ph = b[2] === 'CH' ? 1.05 : ['R1', 'PAS'].includes(b[2]) ? 0.62 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
     setGoal({ t, th: nearest(rig.th, th), ph, r, fov: 46 }, 1800); select(b[2] === 'OUT' ? null : b[2], false); }
@@ -284,15 +305,15 @@ export function open(root, opts = {}) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let SEL = null, HOV = null;
   function select(id, fly) { SEL = id; const card = q('.card'); LB.forEach((l) => l.d.classList.toggle('hot', !!l.o && l.o.z.id === id)); if (!id) { card.classList.remove('on'); return; }
     const o = zoneObj[id], hx = '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString(); card.style.setProperty('--c', hx);
-    card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; const has = PROPS.some((p) => p.z === id), rt = card.querySelector('.rtog'); rt.hidden = !has; if (has) { rt.dataset.z = id; rt.textContent = OFFR.has(id) ? '◉ Show props in this room' : '○ Hide props in this room'; } card.classList.add('on');
+    card.querySelector('small').textContent = `ZONE ${o.z.code}`; card.querySelector('h3').textContent = o.z.n; card.querySelector('p').textContent = o.z.w; card.querySelector('em').textContent = o.z.l || ''; const has = PROPS.some((p) => p.z === id), rt = card.querySelector('.rtog'); rt.hidden = !has; if (has) { rt.dataset.z = id; rt.innerHTML = OFFR.has(id) ? `${ic('eye', 15)} Show props in this room` : `${ic('eye-off', 15)} Hide props in this room`; } card.classList.add('on');
     if (fly && view !== 'walk') { auto = false; setGoal({ t: new THREE.Vector3(o.cx, Math.max(1, o.top * 0.3), o.cz), th: rig.th, ph: view === 'top' ? VIEWS.top.ph : view === 'side' ? VIEWS.side.ph : Math.min(rig.ph, 1.0), r: Math.max(26, Math.min(rig.r, view === 'iso' ? 60 : 120)), fov: rig.fov }, 900); } }
   function hitProp(e) { const b = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(propPick.filter((m) => m.parent.visible && m.parent.parent.visible), false); return h.length ? h[0].object.userData.prop : null; }
   function propInfo(p) { const a = AS[p.id]; let who;
     if (!a) who = opts.assets ? 'Not on the production tree yet' : '';
     else if (a.status === 'Not Built') who = '⛔ Not to be built';
-    else if ((a.team || []).length) who = a.team.map((m) => `<b>${H(m.name || '')}</b>${m.status ? ' · ' + H(m.status) : ''}`).join('<br>');
+    else if ((a.team || []).length) who = a.team.map((m) => `<span class="who">${ic('user-round', 13)}<b>${H(m.name || '')}</b>${m.status ? ' · ' + H(m.status) : ''}</span>`).join('');
     else who = (a.interest || []).length ? `Open · ${a.interest.length} asked for it` : 'Open · nobody assigned yet';
-    return `<small>${H(p.id)}${a && a.category ? ' · ' + H(a.category) : ''}</small><h5>${H(p.n)}</h5>${who ? `<p>${who}</p>` : ''}<em>Rough placement · to be confirmed</em>`; }
+    return `<div class="pt">${a && a.thumb ? `<i style="background-image:url('${H(a.thumb)}')"></i>` : `<i class="nt">${ic('box', 26)}</i>`}<div><small>${H(p.id)}${a && a.category ? ' · ' + H(a.category.replace(' & Materials', '').replace(' & Animation', '')) : ''}</small><h5>${H(((a && a.name) || p.n).replace(/^RC-[A-Z]\d{2}\s*/, ''))}</h5>${who ? `<p>${who}</p>` : ''}<em>Rough placement · to be confirmed</em></div></div>`; }
   const H = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function tip(e, p) { const t = q('.ptip'); if (!p) { t.hidden = true; return; } t.innerHTML = propInfo(p); t.hidden = false; const W = el.clientWidth, Hh = el.clientHeight, r = t.getBoundingClientRect(), x = Math.min(W - r.width - 12, e.clientX + 16), y = Math.min(Hh - r.height - 12, e.clientY + 16); t.style.left = Math.max(12, x) + 'px'; t.style.top = Math.max(12, y) + 'px'; }
   function hit(e) { const b = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(ndc, cam); const h = ray.intersectObjects(pick, false); return h.length ? h[0].object.userData.z : null; }
@@ -315,10 +336,10 @@ export function open(root, opts = {}) {
   $$('[data-v]').forEach((b) => (b.onclick = () => goView(b.dataset.v)));
   q('[data-real]').onclick = () => setReal(!REALW);
   q('.card button').onclick = () => select(null);
-  const paintProps = () => { PROPS.forEach((p) => { if (p.g) p.g.visible = PROPSON && !OFFR.has(p.z); }); q('[data-props]').setAttribute('aria-pressed', String(PROPSON)); };
+  const paintProps = () => { PROPS.forEach((p) => { if (p.g) p.g.visible = PROPSON && !OFFR.has(p.z); }); q('[data-props]').setAttribute('aria-pressed', String(PROPSON)); q('[data-props] .ico').outerHTML = ic(PROPSON ? 'eye' : 'eye-off', 16); };
   q('[data-props]').onclick = () => { PROPSON = !PROPSON; paintProps(); tip({}, null); };
-  q('.rtog').onclick = (e) => { const z = e.target.dataset.z; if (OFFR.has(z)) OFFR.delete(z); else OFFR.add(z); if (!OFFR.has(z)) PROPSON = true; paintProps(); e.target.textContent = OFFR.has(z) ? '◉ Show props in this room' : '○ Hide props in this room'; };
-  q('.walk').addEventListener('click', (e) => { const w = e.target.closest('[data-w]'), d = e.target.closest('[data-b]'); if (d) { WK.play = false; return beat(+d.dataset.b); } if (!w) return; if (w.dataset.w === 'p') { WK.play = !WK.play; WK.at = performance.now(); w.textContent = WK.play ? '❚❚' : '▶'; } else { WK.play = false; beat(WK.i + +w.dataset.w); } });
+  q('.rtog').onclick = (e) => { const z = e.currentTarget.dataset.z; if (OFFR.has(z)) OFFR.delete(z); else OFFR.add(z); if (!OFFR.has(z)) PROPSON = true; paintProps(); e.currentTarget.innerHTML = OFFR.has(z) ? `${ic('eye', 15)} Show props in this room` : `${ic('eye-off', 15)} Hide props in this room`; };
+  q('.walk').addEventListener('click', (e) => { const w = e.target.closest('[data-w]'), d = e.target.closest('[data-b]'); if (d) { WK.play = false; return beat(+d.dataset.b); } if (!w) return; if (w.dataset.w === 'p') { WK.play = !WK.play; WK.at = performance.now(); w.innerHTML = ic(WK.play ? 'pause' : 'play', 16); } else { WK.play = false; beat(WK.i + +w.dataset.w); } });
   const onKey = (e) => { if (e.key === 'Escape') close(); if (view === 'walk' && e.key === 'ArrowRight') beat(WK.i + 1); if (view === 'walk' && e.key === 'ArrowLeft') beat(WK.i - 1); };
   addEventListener('keydown', onKey);
   q('.x').onclick = close;
