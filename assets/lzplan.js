@@ -9,10 +9,10 @@ import { OutputPass } from './vendor/three/OutputPass.js';
 const S = 0.075, OX = 270, OY = 760, P = (x, y) => [(x - OX) * S, (y - OY) * S];
 const C = { room: 0x43d6e8, hub: 0x7fe8ff, ring: 0x5fd0ff, lvl: 0xffb35c, bay: 0xff6f91, rock: 0x7c8fa8, dome: 0x4be39a, warn: 0xff5a4a, route: 0xffd36b, jet: 0xff9f45, sand: 0xffa860 };
 const Z = [   // id, code, name, kind, shape, height, what happens, link
-  { id: 'R1', code: '1', n: 'Wake-up · Isolation Room', k: 'room', r: [185, 895, 255, 990], h: 4, w: 'Kaizan wakes here twice: first in VR, later for real, when the same room is aged and wrecked.', l: 'Room 01 · 34 assets on the production tree' },
-  { id: 'R1B', code: '1', n: 'Checkup Room', k: 'room', r: [310, 875, 380, 960], h: 4, w: 'Medical checkup bay beside the isolation room.', l: 'Part of Room 01' },
-  { id: 'PAS', code: '1', n: 'Lift Passage', k: 'room', r: [258, 880, 306, 972], h: 4, w: 'Short passage from the atrium to the exit lift.' },
-  { id: 'LIFT', code: '✕', n: 'Collapsed Lift', k: 'warn', c: [283, 988, 20], h: 6, w: 'The exit lift. In the real world it is buried in rubble, so the only way out is the long way round.' },
+  { id: 'R1', code: '1', n: 'Wake-up Room', k: 'room', r: [185, 945, 255, 1040], h: 4, w: 'The pod stands in the bottom-left corner, its head against the wall. He wakes here in first person, steps out of the pod\'s right side and runs for the door on the right wall. Later he wakes here again for real, with the room aged and wrecked.', l: 'Room 01 · rough prop placement shown · 34 assets on the production tree' },
+  { id: 'R1B', code: '1', n: 'Checkup Room', k: 'room', r: [310, 925, 380, 1010], h: 4, w: 'Side room across the corridor, from Srija\'s layout. What happens here is still open.' },
+  { id: 'PAS', code: '1', n: 'Corridor', k: 'room', r: [258, 930, 306, 1022], h: 4, w: 'The short corridor from the wake-up room door to the atrium. The shutter slams shut behind them here.' },
+  { id: 'LIFT', code: '✕', n: 'Collapsed Area', k: 'warn', c: [283, 1038, 20], h: 6, w: 'The part of the facility that caved in at the end of the corridor (Srija\'s collapsed area). The way back is blocked.' },
   { id: 'ATR', code: 'A', n: 'The Atrium', k: 'hub', oct: 180, h: 8, w: 'Octagonal hub with PCs, equipment and furniture. The centre sits 2–3 steps lower (+0.0 against +0.3).' },
   { id: '2A', code: '2A', n: 'Repair Workshop', k: 'ring', s: [-159, 26], h: 4, w: 'Repair workshop. AxoN\'s battery is found on this side.' },
   { id: '2B', code: '2B', n: 'Repair Workshop', k: 'ring', s: [177, 26], h: 4, w: 'Repair workshop.' },
@@ -36,25 +36,44 @@ const Z = [   // id, code, name, kind, shape, height, what happens, link
   { id: 'D14', code: '14', n: 'The Glass Dome', k: 'dome', c: [1472, 455, 125], h: 7.5, w: 'A sealed biodome in the cliff face, overgrown into a jungle. Silas\'s note: "You remembered. Now find me."' },
 ];
 const BEATS = [
-  ['01', 'WAKE UP', 'R1', 'VR. Kaizan wakes with no memory. A pop-up says WELCOME.'],
-  ['02', 'THE ATRIUM', 'ATR', 'VR. The hub. A voice keeps repeating: "Wake up… waiting for you."'],
-  ['03', 'RECOVER STAMINA', '3A', 'VR. The potion stores and labs.'],
-  ['04', 'REVIVE AXON', '2A', 'VR. A battery from the repair workshop brings AxoN back.'],
-  ['05', 'EXPLORE · THE CODE', '5B', 'VR. Side labs. The PC code is hidden here.'],
-  ['06', 'CORRIDOR 2', 'C4', 'VR. Four level gates wait at the end.'],
-  ['07', 'LEVEL 6 · TOXIC FLOOD', 'L6', 'Teaches air and stamina control. One memory returns.'],
-  ['08', 'LEVEL 7 · POWER GRID', 'L7', 'Bounce light rays, fill 3 power cells. Teaches routing power and codes.'],
-  ['09', 'LEVEL 8 · SILENT SENTRIES', 'L8', 'Drones with vision cones. Teaches stealth.'],
-  ['10', 'LEVEL 9 · FLIGHT TRIAL', 'L9', 'The jet-booster trial. Then AxoN speaks in Dr. Silas\'s voice.'],
-  ['11', 'WAKING FOR REAL', 'R1', 'REAL. The same room, aged and wrecked.', 1],
-  ['12', 'THE COLLAPSE', 'LIFT', 'REAL. The exit lift is buried. The long way it is.', 1],
-  ['13', 'JETPACK BAY 1', 'B10', 'REAL. The real jetpack is on its rack.', 1],
-  ['14', 'THE CHASM', 'CH', 'REAL. The bridge is gone. He flies across.', 1],
-  ['15', 'JETPACK BAY 2', 'B13', 'REAL. Landing on the far side.', 1],
-  ['16', 'THE GLASS DOME', 'D14', 'REAL. An overgrown biodome. Silas\'s note: "You remembered. Now find me."', 1],
-  ['17', 'SEA OF DOMES', 'OUT', 'REAL. He bursts out into a windy desert full of domes. Credits roll as he walks toward the far signal.', 1],
+  ['01', 'EMERGENCY WAKE', 'R1', 'VR · first person. He opens his eyes in the pod, head against the wall. AxoN\'s light in his face, red alarms, "SECTOR B4 – EVACUATE".'],
+  ['02', 'FOLLOW THE LIGHT', 'R1', 'VR · third person from here. He steps out of the pod\'s right side; AxoN leads him across the collapsing room to the door.'],
+  ['03', 'NO WAY BACK', 'PAS', 'VR. Through the door into the short corridor. The shutter slams shut behind them.'],
+  ['04', 'THE ATRIUM', 'ATR', 'VR. Safe for now, in the calm hub.'],
+  ['05', 'HEALTH POTION', 'ATR', 'VR. He recovers at the medical kiosk.'],
+  ['06', 'LOW BATTERY', 'ATR', 'VR. AxoN flickers, warns him and drops.'],
+  ['07', 'AXON\'S BATTERY', 'ATR', 'VR. A new battery brings AxoN back.'],
+  ['08', 'AUDIO LOGS', 'ATR', 'VR. The PC unlocks recorded messages. The January 15 target ends here.'],
+  ['09', 'EXPLORE · THE CODE', '5B', 'VR. Side labs. The code for the level gates is hidden here.'],
+  ['10', 'CORRIDOR 2', 'C4', 'VR. Four level gates wait at the end.'],
+  ['11', 'LEVEL 6 · TOXIC FLOOD', 'L6', 'Teaches air and stamina control. One memory returns.'],
+  ['12', 'LEVEL 7 · POWER GRID', 'L7', 'Bounce light rays, fill 3 power cells. Teaches routing power and codes.'],
+  ['13', 'LEVEL 8 · SILENT SENTRIES', 'L8', 'Drones with vision cones. Teaches stealth.'],
+  ['14', 'LEVEL 9 · FLIGHT TRIAL', 'L9', 'The jet-booster trial.'],
+  ['15', 'THE GLITCH', 'L9', 'VR. The world breaks into pixels. It was all VR.'],
+  ['16', 'WAKING FOR REAL', 'R1', 'REAL. The same room, aged and wrecked. The real Dr. Silas is there.', 1],
+  ['17', 'JETPACK BAY 1', 'B10', 'REAL. The real jetpack, the one the VR trained him for.', 1],
+  ['18', 'THE CHASM', 'CH', 'REAL. The bridge is gone. He flies across.', 1],
+  ['19', 'JETPACK BAY 2', 'B13', 'REAL. Landing on the far side.', 1],
+  ['20', 'THE GLASS DOME', 'D14', 'REAL. An overgrown biodome. What he finds here is still open.', 1],
+  ['21', 'SEA OF DOMES', 'OUT', 'REAL. He bursts out into a windy desert full of domes. Credits roll as he walks toward the far signal.', 1],
 ];
-const ROUTE = [[220, 945], [215, 885], [132, 898], [75, 770], [45, 772], [75, 770], [101, 662], [172, 591], [270, 568], [340, 585], [452, 690], [482, 679], [452, 690], [340, 585], [340, 470], [268, 470], [340, 460], [440, 450], [575, 450], [700, 450], [805, 465], [920, 465]];   // same order as plan 1.01
+// rough prop placement inside rooms (plan pixels, height in metres, y = height above the floor)
+const PROPS = [
+  { z: 'R1', id: 'P020', n: 'Sleeping Pod (head to the wall)', r: [188, 1003, 214, 1038], h: 1.3, c: 0x7fe8ff },
+  { z: 'R1', id: 'P021', n: 'Bedside Console', r: [217, 1022, 227, 1036], h: 1.0 },
+  { z: 'R1', id: 'P001', n: 'Vitals Monitor', r: [186, 984, 189, 999], y: 1.3, h: 0.6 },
+  { z: 'R1', id: 'E008', n: 'Sliding Door (exit)', r: [251, 953, 259, 979], h: 2.6, c: 0xff5a4a },
+  { z: 'R1', id: 'E009', n: 'Door Access Panel', r: [248, 982, 251, 986], y: 1.1, h: 0.35, c: 0xff5a4a },
+  { z: 'R1', id: 'P014', n: 'Wall Screen (EVACUATE)', r: [208, 945, 234, 948], y: 1.5, h: 0.8, c: 0xff5a4a },
+  { z: 'R1', id: 'P003', n: 'Desk', r: [193, 949, 212, 958], h: 0.75 },
+  { z: 'R1', id: 'P004', n: 'Chair', r: [199, 960, 206, 967], h: 0.9 },
+  { z: 'R1', id: 'P010', n: 'Computer Monitor', r: [197, 950, 208, 952], y: 0.75, h: 0.45 },
+  { z: 'R1', id: 'P005', n: 'Cupboard', r: [186, 961, 191, 980], h: 2.0 },
+  { z: 'R1', id: 'P007', n: 'Lab Counter', r: [222, 948, 245, 956], h: 0.95 },
+  { z: 'R1', id: 'P012', n: 'Microscope', r: [226, 949, 231, 954], y: 0.95, h: 0.4 },
+];
+const ROUTE = [[218, 1015], [238, 985], [255, 966], [282, 958], [282, 925], [270, 860], [170, 840], [132, 898], [75, 770], [45, 772], [75, 770], [101, 662], [172, 591], [270, 568], [340, 585], [452, 690], [482, 679], [452, 690], [340, 585], [340, 470], [268, 470], [340, 460], [440, 450], [575, 450], [700, 450], [805, 465], [920, 465]];   // same order as plan 1.01
 const FLIGHT = [[920, 465], [1060, 450], [1185, 440], [1320, 450], [1430, 455]];
 
 const CSS = `
@@ -82,6 +101,7 @@ const CSS = `
 .lzp .lb{position:absolute;left:0;top:0;z-index:2;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer;padding:3px 8px 3px 4px;border-radius:8px;background:rgba(2,14,22,.72);border:1px solid color-mix(in srgb,var(--c) 60%,transparent);color:#e6fbff;font:700 11px Inter,sans-serif;display:flex;gap:6px;align-items:center;transition:opacity .3s,box-shadow .2s}
 .lzp .lb b{display:grid;place-items:center;min-width:20px;height:18px;padding:0 4px;border-radius:5px;background:var(--c);color:#02121b;font:900 10.5px Inter,sans-serif}
 .lzp .lb.hot,.lzp .lb:hover{box-shadow:0 0 0 1px var(--c),0 0 16px var(--c)}.lzp .lb.mini span{display:none}.lzp .lb.off{opacity:0;pointer-events:none}
+.lzp .lb.pl{font-size:10px;padding:2px 6px 2px 3px;opacity:.95}.lzp .lb.pl b{min-width:0;height:15px;font-size:9.5px}
 .lzp .lb.far{background:transparent;border-color:transparent;color:#ffd2a0;font-weight:800;letter-spacing:.14em}
 .lzp .rl{position:absolute;z-index:2;transform:translate(-100%,-50%);color:#7fb3c6;font:700 10.5px Inter,sans-serif;letter-spacing:.08em;pointer-events:none;transition:opacity .4s}
 .lzp .card{position:absolute;right:30px;top:96px;z-index:4;width:min(320px,calc(100vw - 60px));padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,rgba(6,28,40,.92),rgba(2,12,20,.92));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 34px color-mix(in srgb,var(--c) 30%,transparent);transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
@@ -169,6 +189,10 @@ export function open(root, opts = {}) {
     G.userData.d = i; add(G); zoneObj[z.id] = { z, G, cx, cz, top: top + y0 };
   });
 
+  PROPS.forEach((p) => { const o = zoneObj[p.z]; if (!o) return; const [a, b] = P(p.r[0], p.r[1]), [c, d] = P(p.r[2], p.r[3]), col = p.c || 0xcfefff;
+    const g = new THREE.BoxGeometry(Math.max(0.12, c - a), p.h, Math.max(0.12, d - b)); g.translate((a + c) / 2 - o.cx, (p.y || 0) + p.h / 2, (b + d) / 2 - o.cz);
+    o.G.add(new THREE.Mesh(g, fillM(col, 0.09))); const lm = lineM(col, 0.95); mats.push({ m: lm, c: new THREE.Color(col) }); o.G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), lm));
+    p.v = new THREE.Vector3((a + c) / 2, (p.y || 0) + p.h + 0.25, (b + d) / 2); });
   // neon plants: stem, leaves and a glowing bulb that sway
   function plant(x, z, s = 1, y = 0) {
     const g = new THREE.Group(), hue = [0x4be39a, 0x39f5d0, 0x8dff6a, 0x43d6e8][Math.floor(Math.abs(x * 7 + z * 3)) % 4];
@@ -218,6 +242,7 @@ export function open(root, opts = {}) {
 
   // ---------- labels (crisp HTML, clickable) and the depth ruler ----------
   const LB = Object.values(zoneObj).map((o) => { const d = document.createElement('div'); d.className = 'lb'; d.style.setProperty('--c', '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString()); d.innerHTML = `<b>${o.z.code}</b><span>${o.z.n}</span>`; d.onclick = (e) => { e.stopPropagation(); select(o.z.id, true); }; el.appendChild(d); return { d, o, v: new THREE.Vector3(o.cx, o.top + 0.8, o.cz) }; });
+  PROPS.forEach((p) => { if (!p.v) return; const d = document.createElement('div'); d.className = 'lb mini pl'; d.style.setProperty('--c', '#' + new THREE.Color(p.c || 0xcfefff).getHexString()); d.innerHTML = `<b>${p.id}</b><span>${p.n}</span>`; el.appendChild(d); LB.push({ d, v: p.v, prop: p.z }); });
   [['SEA OF DOMES', new THREE.Vector3(cliffX + 110, 14, -40)], ['THE SIGNAL', new THREE.Vector3(cliffX + 290, 150, -30)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
   const RUL = [20, 10, 0, -10, -20, -30, -40].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-28, m, 20) }; });
   const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, 22, 20), new THREE.Vector3(-27, -46, 20)]), rulM));
@@ -238,10 +263,10 @@ export function open(root, opts = {}) {
   // ---------- walkthrough ----------
   const WK = { i: 0, play: true, at: 0 }, dotsEl = q('.dots'); dotsEl.innerHTML = BEATS.map((b, i) => `<i class="${b[4] ? 'r' : ''}" data-b="${i}" title="${b[0]} ${b[1]}"></i>`).join('');
   let REALW = false; function setReal(on) { REALW = on; q('[data-real]').setAttribute('aria-pressed', String(on)); }
-  function beat(i) { WK.i = (i + BEATS.length) % BEATS.length; WK.at = performance.now(); const b = BEATS[WK.i], w = q('.walk'); w.querySelector('small').textContent = `BEAT ${b[0]} / ${BEATS.length}`; w.querySelector('h4').textContent = b[1]; w.querySelector('p').textContent = b[3]; w.classList.toggle('real', !!b[4]); setReal(!!b[4]);
+  function beat(i) { WK.i = (i + BEATS.length) % BEATS.length; WK.at = performance.now(); const b = BEATS[WK.i], w = q('.walk'); w.querySelector('small').textContent = `BEAT ${b[0]} / ${BEATS.length}${WK.i < 8 ? ' · JAN 15 TARGET' : ''}`; w.querySelector('h4').textContent = b[1]; w.querySelector('p').textContent = b[3]; w.classList.toggle('real', !!b[4]); setReal(!!b[4]);
     $$('.dots i').forEach((d, k) => d.classList.toggle('on', k <= WK.i)); q('[data-w="p"]').textContent = WK.play ? '❚❚' : '▶'; auto = false;
     let t, r = 30, ph = 1.0, th; if (b[2] === 'OUT') { t = new THREE.Vector3(cliffX + 40, 2, -8); r = 70; ph = 1.35; th = Math.PI / 2 + 0.35; }
-    else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, Math.max(1, o.top * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : 20; ph = b[2] === 'CH' ? 1.05 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
+    else { const o = zoneObj[b[2]]; t = new THREE.Vector3(o.cx, Math.max(1, o.top * 0.35), o.cz); r = b[2] === 'CH' ? 48 : b[2] === 'ATR' ? 30 : ['B10', 'B13', 'C4', 'D14'].includes(b[2]) ? 26 : ['R1', 'PAS'].includes(b[2]) ? 19 : 20; ph = b[2] === 'CH' ? 1.05 : ['R1', 'PAS'].includes(b[2]) ? 0.62 : 0.9; th = b[2] === 'CH' ? 0.5 : 0.35 + WK.i * 0.18; if (b[2] === 'LIFT') ph = 0.7; }
     setGoal({ t, th: nearest(rig.th, th), ph, r, fov: 46 }, 1800); select(b[2] === 'OUT' ? null : b[2], false); }
 
   // ---------- picking, info card, hover ----------
@@ -294,17 +319,17 @@ export function open(root, opts = {}) {
     applyCam();
     // build-up: zones rise one after another
     Object.values(zoneObj).forEach((o) => { const k = THREE.MathUtils.clamp((t - 0.4 - o.G.userData.d * 0.07) / 0.8, 0, 1), e = 1 - Math.pow(1 - k, 3); o.G.scale.y = Math.max(0.001, e); o.G.visible = k > 0; });
-    const hotId = SEL || HOV; pick.forEach((f) => { f.material.opacity = f.userData.z === hotId ? 0.22 : (f.userData.z === 'CH' ? 0.035 : 0.07); });
+    const hotId = SEL || HOV; pick.forEach((f) => { f.material.opacity = f.userData.z === hotId ? (rig.r < 40 ? 0.05 : 0.16) : (f.userData.z === 'CH' ? 0.035 : 0.07); });
     PLANTS.forEach((p) => { p.rotation.z = Math.sin(t * 1.3 + p.userData.sway) * 0.06; p.rotation.x = Math.cos(t * 1.1 + p.userData.sway) * 0.04; });
     PUL.forEach(({ curve, g, n }, j) => { const a = g.attributes.position.array; for (let i = 0; i < n; i++) { const u = Math.min(0.9995, ((i / n) + t * (j === 1 ? 0.06 : 0.025)) % 1), p = curve.getPoint(u, TMPV); a[i * 3] = p.x; a[i * 3 + 1] = p.y + (j === 1 ? 0 : 0.05); a[i * 3 + 2] = p.z; } g.attributes.position.needsUpdate = true; });
     base.children.forEach((m) => { if (m.userData.spin) m.rotation.y += m.userData.spin * 0.016; });
     const sw = (t % 7) / 7; sweep.position.y = 20 - sw * 66; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
     const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > 22) dp2[i] = -45; } dust.attributes.position.needsUpdate = true;
     beam.material.opacity = 0.18 + Math.sin(t * 2) * 0.07;
-    realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = 0.75 - realMix * 0.15;
+    realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = (0.75 - realMix * 0.15) * THREE.MathUtils.clamp(rig.r / 70, 0.3, 1);
     // labels follow their zones
     const W = el.clientWidth, H = el.clientHeight, v = new THREE.Vector3(), mini = view === 'walk' || rig.r > 118, focus = view === 'walk' ? (BEATS[WK.i] || [])[2] : null;
-    LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!(v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
+    LB.forEach((l) => { v.copy(l.v); v.project(cam); const off = !!((l.prop && l.prop !== hotId && l.prop !== focus) || v.z > 1 || (!l.far && l.o && !l.o.G.visible) || (l.far && view === 'top')); l.d.classList.toggle('off', off); if (off) return; if (!l.prop) l.d.classList.toggle('mini', mini && !l.far && !(l.o && (l.o.z.id === hotId || l.o.z.id === focus))); l.d.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`; });
     const showR = view === 'side'; RUL.forEach((r) => { v.copy(r.v).project(cam); r.d.style.opacity = showR ? 1 : 0; r.d.style.left = ((v.x + 1) / 2 * W) + 'px'; r.d.style.top = ((1 - v.y) / 2 * H) + 'px'; }); rulerG.visible = showR;
     comp.render();
   }
