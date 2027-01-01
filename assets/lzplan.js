@@ -30,8 +30,8 @@ const Z = [   // id, code, name, kind, shape, height, what happens, link
   { id: 'L9', code: '9', n: 'Level 9 · Flight Trial', k: 'lvl', r: [755, 410, 860, 525], h: 9, w: 'Jet-booster trial between floating pads. Then AxoN speaks in Dr. Silas\'s voice.' },
   { id: 'B10', code: '10', n: 'Jetpack Bay 1', k: 'bay', r: [865, 320, 975, 610], h: 9, w: 'Maintenance hangar at the chasm edge. The real jetpack, the one the VR trained him for.' },
   { id: 'CH', code: '~', n: 'The Chasm', k: 'void', r: [975, 280, 1395, 600], h: 18, w: 'A colossal cavern. The bridge has fallen, so the jetpack is the only way across.' },
-  { id: 'F11', code: '11', n: 'Rock Facility', k: 'rock', r: [1045, 150, 1300, 245], h: 6, y: 4, w: 'Facility cut into the rock wall of the chasm.' },
-  { id: 'F12', code: '12', n: 'Rock Facility', k: 'rock', r: [1150, 605, 1330, 665], h: 5, y: -6, w: 'Facility cut into the rock wall of the chasm.' },
+  { id: 'F11', code: '11', n: 'Rock Facility', k: 'rock', r: [1045, 150, 1300, 245], h: 6, y: -9, w: 'Facility cut into the rock wall of the chasm.' },
+  { id: 'F12', code: '12', n: 'Rock Facility', k: 'rock', r: [1150, 605, 1330, 665], h: 5, y: -22, w: 'Facility cut into the rock wall of the chasm.' },
   { id: 'B13', code: '13', n: 'Jetpack Bay 2', k: 'bay', r: [1395, 300, 1470, 600], h: 9, w: 'Landing bay on the far side of the chasm.' },
   { id: 'D14', code: '14', n: 'The Glass Dome', k: 'dome', c: [1472, 455, 125], h: 7.5, w: 'A sealed biodome in the cliff face, overgrown into a jungle. Silas\'s note: "You remembered. Now find me."' },
 ];
@@ -95,7 +95,7 @@ export function open(root) {
   if (LIVE) return; const host = root || document.body;
   const el = document.createElement('div'); el.className = 'lzp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Facility schematic');
   el.innerHTML = `<style>${CSS}</style><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
-  <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · one floor inside the rock · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
+  <div class="hd"><small>PATH TO OBLIVION · LEVEL ZERO</small><h2>FACILITY SCHEMATIC</h2><p>Layout by Srija · matches plan 1.01 · chasm 45 m deep · dome 15.5 m · 1 unit = 1 metre</p><span class="dft">DRAFT · TO BE CONFIRMED</span></div>
   <button class="x" type="button" aria-label="Close">✕</button>
   <div class="card"><button type="button" aria-label="Close card">✕</button><small></small><h3></h3><p></p><em></em></div>
   <div class="walk"><small></small><h4></h4><p></p><div class="wr"><button type="button" data-w="-1" aria-label="Previous">‹</button><button type="button" data-w="p" aria-label="Play or pause">❚❚</button><button type="button" data-w="1" aria-label="Next">›</button><div class="dots"></div></div></div>
@@ -132,11 +132,11 @@ export function open(root) {
     if (z.r) { const [a, b] = P(z.r[0], z.r[1]), [c, d] = P(z.r[2], z.r[3]); cx = (a + c) / 2; cz = (b + d) / 2;
       if (z.k === 'void') {   // the chasm: an open pit with a rough rim, deep walls and a fallen bridge
         const w = c - a, dd = d - b, rim = new THREE.Shape(), N = 40; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); const x = Math.cos(t) * w / 2 * rr, y = Math.sin(t) * dd / 2 * rr; j ? rim.lineTo(x, y) : rim.moveTo(x, y); }
-        geo = new THREE.ExtrudeGeometry(rim, { depth: 52, bevelEnabled: false, curveSegments: 4 }); geo.rotateX(Math.PI / 2); geo.translate(0, z.h, 0);
+        geo = new THREE.ExtrudeGeometry(rim, { depth: 63, bevelEnabled: false, curveSegments: 4 }); geo.rotateX(Math.PI / 2); geo.translate(0, z.h, 0);
         const S1 = solid(geo, C.rock, z.id); S1.f.material.opacity = 0.035; S1.lm.opacity = 0.35; G.add(S1.g);
         const pts = []; for (let j = 0; j <= N; j++) { const t = j / N * Math.PI * 2, rr = 1 + 0.06 * Math.sin(t * 5) + 0.04 * Math.sin(t * 11); pts.push(new THREE.Vector3(Math.cos(t) * w / 2 * rr, 0.05, Math.sin(t) * dd / 2 * rr)); }
         const rm = lineM(C.jet, 1); mats.push({ m: rm, c: new THREE.Color(C.jet) }); G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rm));
-        for (let k = 1; k <= 5; k++) { const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x * (1 - k * 0.05), -k * 6.5, p.z * (1 - k * 0.05)))), lineM(C.rock, 0.5 - k * 0.07)); G.add(ring); }
+        for (let k = 1; k <= 5; k++) { const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => new THREE.Vector3(p.x * (1 - k * 0.05), -k * 8.5, p.z * (1 - k * 0.05)))), lineM(C.rock, 0.5 - k * 0.07)); G.add(ring); }
         const bm = fillM(C.jet, 0.22), be = lineM(C.jet, 0.95); mats.push({ m: be, c: new THREE.Color(C.jet) });
         [[-w / 2 + 3.2, 0, 0, 0], [w / 2 - 3.2, 0, 0, 0], [-4, -11, 0.5, 0.3], [5, -17, -0.7, -0.2], [0.5, -26, 0.2, 0.9]].forEach(([x, y, rz, ry]) => { const bg = new THREE.BoxGeometry(x && !y ? 6.5 : 4.5, 0.5, 2.6); const m = new THREE.Mesh(bg, bm); m.position.set(x, y - 0.25, 0); m.rotation.set(0, ry, rz); G.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(bg), be); e.position.copy(m.position); e.rotation.copy(m.rotation); G.add(e); });
         G.position.set(cx, 0, cz); top = z.h;
@@ -151,11 +151,11 @@ export function open(root) {
     } else if (z.s) { geo = new THREE.ExtrudeGeometry(sectorShape(z.s[0], z.s[1], 186 * S, 268 * S), { depth: z.h, bevelEnabled: false, curveSegments: 10 }); geo.rotateX(-Math.PI / 2); const S1 = solid(geo, col, z.id); G.add(S1.g);
       const m = (z.s[0]) * Math.PI / 180; cx = Math.cos(m) * 227 * S; cz = Math.sin(m) * 227 * S;
     } else if (z.c) { const [x, y] = P(z.c[0], z.c[1]), r = z.c[2] * S; cx = x; cz = y;
-      if (z.k === 'dome') { geo = new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); const S1 = solid(geo, col, z.id); S1.g.children[1].geometry = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(r, 2)); S1.g.children[1].geometry.computeBoundingSphere(); G.add(S1.g);
+      if (z.k === 'dome') { const hy = 15.5 / r; geo = new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, hy, 1); const S1 = solid(geo, col, z.id); S1.g.children[1].geometry = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(r, 2).scale(1, hy, 1)); S1.g.children[1].geometry.computeBoundingSphere(); G.add(S1.g);
         const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); S1.lm.clippingPlanes = [clip]; renderer.localClippingEnabled = true; clip.constant = 0;
         const fl = new THREE.Mesh(new THREE.CircleGeometry(r, 32), fillM(col, 0.14)); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.03; G.add(fl);
         for (let k = 0; k < 16; k++) { const a = k * 2.39996, rr = Math.sqrt((k + 0.5) / 16) * r * 0.78; G.add(plant(Math.cos(a) * rr, Math.sin(a) * rr, 0.9 + (k % 4) * 0.35)); }
-        G.position.set(x, 0, y); top = r;
+        G.position.set(x, 0, y); top = r * hy;
       } else { geo = new THREE.CylinderGeometry(r, r, z.h, 24, 1, true); geo.translate(0, z.h / 2 - 3, 0); const S1 = solid(geo, col, z.id); G.add(S1.g); G.position.set(x, 0, y);
         const rub = fillM(C.warn, 0.35); for (let k = 0; k < 7; k++) { const b = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + (k % 3) * 0.2), rub); b.position.set(Math.sin(k * 7) * r * 0.6, -1.5 + k * 0.35, Math.cos(k * 5) * r * 0.6); G.add(b); } }
     }
@@ -200,26 +200,26 @@ export function open(root) {
   cliff.rotateY(Math.PI / 2); cliff.translate(cliffX, 4, -8); add(new THREE.LineSegments(new THREE.WireframeGeometry(cliff), lineM(C.rock, 0.12)));
 
   // ---------- projector base, scan sweep, dust ----------
-  const baseY = -36, base = new THREE.Group(); base.position.set(38, baseY, -12); add(base);
+  const baseY = -47, base = new THREE.Group(); base.position.set(38, baseY, -12); add(base);
   [50, 65, 82, 100].forEach((r, i) => { const g = new THREE.RingGeometry(r, r + (i % 2 ? 0.4 : 1.2), 96, 1, 0, i % 2 ? Math.PI * 1.6 : Math.PI * 2); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, fillM(i % 2 ? C.route : C.room, 0.35 - i * 0.05)); m.userData.spin = (i % 2 ? -1 : 1) * (0.02 + i * 0.01); base.add(m); });
   const grid = new THREE.PolarGridHelper(100, 24, 10, 96, 0x134a5c, 0x0c3342); grid.material.transparent = true; grid.material.opacity = 0.5; base.add(grid);
   const floorGrid = new THREE.GridHelper(176, 88, 0x1b6f86, 0x0b2a36); floorGrid.position.set(38, -0.05, -12); floorGrid.material.transparent = true; floorGrid.material.opacity = 0.28; add(floorGrid);
   mats.forEach((x) => (x.o = x.m.opacity));
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(165, 100), fillM(C.room, 0.035)); sweep.rotation.x = -Math.PI / 2; sweep.position.set(38, 0, -12); add(sweep);
   const swE = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(165, 100)), lineM(C.room, 0.6)); sweep.add(swE);
-  const NP = 700, dust = new THREE.BufferGeometry(), da = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { da[i * 3] = -31 + Math.random() * 150; da[i * 3 + 1] = -34 + Math.random() * 56; da[i * 3 + 2] = -56 + Math.random() * 75; }
+  const NP = 700, dust = new THREE.BufferGeometry(), da = new Float32Array(NP * 3); for (let i = 0; i < NP; i++) { da[i * 3] = -31 + Math.random() * 150; da[i * 3 + 1] = -45 + Math.random() * 67; da[i * 3 + 2] = -56 + Math.random() * 75; }
   dust.setAttribute('position', new THREE.BufferAttribute(da, 3)); const dustM = new THREE.PointsMaterial({ color: C.room, size: 0.16, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }); add(new THREE.Points(dust, dustM));
 
   // ---------- labels (crisp HTML, clickable) and the depth ruler ----------
   const LB = Object.values(zoneObj).map((o) => { const d = document.createElement('div'); d.className = 'lb'; d.style.setProperty('--c', '#' + new THREE.Color(zcol(o.z.k === 'void' ? 'jet' : o.z.k)).getHexString()); d.innerHTML = `<b>${o.z.code}</b><span>${o.z.n}</span>`; d.onclick = (e) => { e.stopPropagation(); select(o.z.id, true); }; el.appendChild(d); return { d, o, v: new THREE.Vector3(o.cx, o.top + 0.8, o.cz) }; });
   [['SEA OF DOMES', new THREE.Vector3(cliffX + 110, 14, -40)], ['THE SIGNAL', new THREE.Vector3(cliffX + 290, 150, -30)]].forEach(([t, v]) => { const d = document.createElement('div'); d.className = 'lb far'; d.textContent = t; el.appendChild(d); LB.push({ d, v, far: 1 }); });
-  const RUL = [20, 10, 0, -10, -20, -30].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-28, m, 20) }; });
-  const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, 22, 20), new THREE.Vector3(-27, -34, 20)]), rulM));
-  [20, 10, 0, -10, -20, -30].forEach((m) => rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, m, 20), new THREE.Vector3(120, m, 20)]), lineM(C.rock, m ? 0.08 : 0.25))));
+  const RUL = [20, 10, 0, -10, -20, -30, -40].map((m) => { const d = document.createElement('div'); d.className = 'rl'; d.textContent = (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' m'; el.appendChild(d); return { d, v: new THREE.Vector3(-28, m, 20) }; });
+  const rulerG = new THREE.Group(); add(rulerG); const rulM = lineM(C.rock, 0.6); rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, 22, 20), new THREE.Vector3(-27, -46, 20)]), rulM));
+  [20, 10, 0, -10, -20, -30, -40].forEach((m) => rulerG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-27, m, 20), new THREE.Vector3(120, m, 20)]), lineM(C.rock, m ? 0.08 : 0.25))));
 
   // ---------- camera rig: orbit around a target, tweened between views ----------
   const rig = { t: new THREE.Vector3(38, 0, -12), th: 0.6, ph: 0.95, r: 160, fov: 42 }, goal = { ...rig, t: rig.t.clone() };
-  const VIEWS = { iso: { t: [38, 0, -12], th: 0.62, ph: 0.92, r: 155, fov: 42 }, top: { t: [38, 0, -12], th: 0, ph: 0.0008, r: 250, fov: 24 }, side: { t: [38, -6, -12], th: 0, ph: Math.PI / 2 - 0.04, r: 300, fov: 22 } };
+  const VIEWS = { iso: { t: [38, 0, -12], th: 0.62, ph: 0.92, r: 155, fov: 42 }, top: { t: [38, 0, -12], th: 0, ph: 0.0008, r: 250, fov: 24 }, side: { t: [38, -11, -12], th: 0, ph: Math.PI / 2 - 0.04, r: 330, fov: 22 } };
   let view = 'iso', auto = true, tw = null;
   function setGoal(v, dur = 1400) { tw = { from: { t: rig.t.clone(), th: rig.th, ph: rig.ph, r: rig.r, fov: rig.fov }, to: v, s: performance.now(), d: dur }; }
   function goView(v) { view = v; $$('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); q('.walk').classList.toggle('on', v === 'walk'); if (v !== 'walk') { WK.play = false; if (REALW) setReal(false); }
@@ -284,8 +284,8 @@ export function open(root) {
     PLANTS.forEach((p) => { p.rotation.z = Math.sin(t * 1.3 + p.userData.sway) * 0.06; p.rotation.x = Math.cos(t * 1.1 + p.userData.sway) * 0.04; });
     PUL.forEach(({ curve, g, n }, j) => { const a = g.attributes.position.array; for (let i = 0; i < n; i++) { const u = Math.min(0.9995, ((i / n) + t * (j === 1 ? 0.06 : 0.025)) % 1), p = curve.getPoint(u, TMPV); a[i * 3] = p.x; a[i * 3 + 1] = p.y + (j === 1 ? 0 : 0.05); a[i * 3 + 2] = p.z; } g.attributes.position.needsUpdate = true; });
     base.children.forEach((m) => { if (m.userData.spin) m.rotation.y += m.userData.spin * 0.016; });
-    const sw = (t % 7) / 7; sweep.position.y = 20 - sw * 56; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
-    const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > 22) dp2[i] = -34; } dust.attributes.position.needsUpdate = true;
+    const sw = (t % 7) / 7; sweep.position.y = 20 - sw * 66; sweep.material.opacity = 0.035 * Math.sin(sw * Math.PI); swE.material.opacity = 0.5 * Math.sin(sw * Math.PI);
+    const dp2 = dust.attributes.position.array; for (let i = 1; i < dp2.length; i += 3) { dp2[i] += 0.012; if (dp2[i] > 22) dp2[i] = -45; } dust.attributes.position.needsUpdate = true;
     beam.material.opacity = 0.18 + Math.sin(t * 2) * 0.07;
     realMix += ((REALW ? 1 : 0) - realMix) * 0.06; mats.forEach(({ m, c }, i) => { tint.copy(c).lerp(amber, realMix * 0.75); m.color.copy(tint); m.opacity = (x => REALW ? (Math.sin(t * 9 + i * 1.7) > 0.93 ? x * 0.15 : x * 0.85) : x)(mats[i].o ?? 0.9); }); dustM.color.copy(tint.setHex(C.room).lerp(amber, realMix)); bloom.strength = 0.75 - realMix * 0.15;
     // labels follow their zones
